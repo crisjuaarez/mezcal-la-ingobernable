@@ -226,11 +226,11 @@ const N={
  prod:[
   {id:'plata',n:'Plata',$:800,d:'750 ml, con hojuelas de plata'},
   {id:'oro',n:'Oro 24K',$:900,d:'750 ml, con hojuelas de oro de 24K'},
-  {id:'rosa',n:'Oro Rosa',$:900,d:'750 ml, con hojuelas de oro rosa'},
+  {id:'rosa',n:'Oro Rosa',$:900,d:'750 ml, con hojuelas de oro rosa de 24K'},
   {id:'caja',n:'Caja de regalo',$:1800,d:'Botella a tu elección, llavero y caballitos exclusivos de la marca, más botana sorpresa.'},
   {id:'pers',n:'Caja personalizada',$:2100,d:'Con nombre o letras especiales. Botella a tu elección, llavero y caballitos exclusivos de la marca, más botana sorpresa.'}],
  entrega:null,paqueteria:null,garantia:null,factura:null,certificado:null,maestro:null,fundacion:null,
- horno:null,molienda:null,cata:null,mayoreo:null,tiempoPers:null,maxLetras:null,grados:null,fichaMetal:null,caballitos:null,alergenos:null,purezaPlata:null,purezaRosa:null,puntoVenta:null};
+ horno:null,molienda:null,cata:null,mayoreo:null,tiempoPers:null,maxLetras:null,grados:null,fichaMetal:null,caballitos:null,alergenos:null,purezaPlata:null,puntoVenta:null};
 </script>
 
 <script>
@@ -241,7 +241,7 @@ const PASOS=[
  ['Molienda','La piedra aplasta el maguey cocido hasta sacarle la fibra y el jugo dulce.'],
  ['Fermentación','Las levaduras se comen el azúcar. Lo que sueltan es alcohol y el gas que hace las burbujas.'],
  ['Destilación','El fuego evapora el alcohol, el agua fría lo regresa a líquido y el mezcal cae gota a gota.'],
- ['Botella','Se embotella en tres ediciones: con hojuelas de plata, de oro de 24K o de oro rosa.']];
+ ['Botella','Se embotella en tres ediciones: con hojuelas de plata, de oro de 24K o de oro rosa de 24K.']];
 const quieto=matchMedia('(prefers-reduced-motion:reduce)');
 let uid=0;
 const lim=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(p,a,b)=>lim((p-a)/(b-a)),sua=k=>k*k*(3-2*k),az=i=>{const s=Math.sin(i*127.1+3.7)*43758.5;return s-Math.floor(s)};
@@ -450,7 +450,7 @@ function leerProductos(s){
  let x=' '+s+' ';
  x=x.replace(/media docena( de)?/g,' 6 ').replace(/(una |1 )?docena( de)?/g,' 12 ')
   .replace(/cajas? (de regalo )?(personalizad\w*|con (el |mi |su |un |tu )?(nombre|letras?|iniciales))/g,' @pers ').replace(/personaliza\w*/g,' @pers ')
-  .replace(/oros? rosas?|\brosas?\b|rose/g,' @rosa ').replace(/\bplatas?\b|platead\w+/g,' @plata ').replace(/\boros?\b|24 ?k|dorad\w+/g,' @oro ').replace(/\bcajas?\b|estuches?/g,' @caja ');
+  .replace(/(24 ?k )?(oros? rosas?|\brosas?\b|rose)( de)?( 24 ?k)?/g,' @rosa ').replace(/\bplatas?\b|platead\w+/g,' @plata ').replace(/\boros?\b|24 ?k|dorad\w+/g,' @oro ').replace(/\bcajas?\b|estuches?/g,' @caja ');
  x=x.replace(/@(caja|pers)((?:\s+(?!@|\d|dos\b|tres\b|cuatro\b|cinco\b|seis\b)\S+)*?)\s+(?:con|de|botella)(?:\s+(?:la|una|un|su|de|el|botella|edicion|mezcal|hojuelas))*\s+@(oro|plata|rosa)/g,(m,c,e,b)=>/\b(y|mas) una?\b/.test(e)?m:`@${c}:${b}${e} `);
  const r=[];let n=null,sueltas=0;
  const w=x.trim().split(/\s+/);w.forEach((k,i)=>{if(k in NUM)n=NUM[k];else if(/^\d{1,3}$/.test(k)&&!/^(ml|anos|grados|dias|mil|pesos|de)$/.test(w[i+1]||'')&&k>0)n=+k;
@@ -586,7 +586,7 @@ const mini=p=>p.id=='caja'||p.id=='pers'?`<svg viewBox="-80 -140 160 150" aria-h
 let dichos=[],escena=null,enChat=false,ultima='',tarjeta=null,ocupado=0;
 
 const filas=l=>l.map(p=>`<div class="prod">${mini(p)}<h3>${p.n}</h3><span class="pr">${px(p)}</span><p>${corch(p.d)}</p><div class="cant" data-p="${p.id}"><button type="button" class="menos" aria-label="Quitar ${p.n}"><span>−</span></button><output aria-live="off">0</output><button type="button" class="mas" aria-label="Agregar ${p.n}"><span>+</span></button></div>${cajas[p.id]?`<div class="elige" data-caja="${p.id}"></div>`:''}</div>`).join('');
-const TXT={oro:()=>'<b>Oro de 24K.</b> Amarillo encendido, brillo cálido.',plata:()=>`<b>Plata.</b> Brillo blanco y frío. Pureza: ${dato('purezaPlata','pureza de la plata')}.`,rosa:()=>`<b>Oro rosa.</b> Tono cobrizo, brillo suave. Pureza: ${dato('purezaRosa','kilates del oro rosa')}.`};
+const TXT={oro:()=>'<b>Oro de 24K.</b> Amarillo encendido, brillo cálido.',plata:()=>`<b>Plata.</b> Brillo blanco y frío. Pureza: ${dato('purezaPlata','pureza de la plata')}.`,rosa:()=>'<b>Oro rosa de 24K.</b> Tono cobrizo, brillo suave.'};
 function vitrina(ed){
  const d=el('div','carta vit'),u='v'+(++uid);
  d.innerHTML=`<svg viewBox="-150 -220 300 232" role="img"><defs><radialGradient id="${u}"><stop offset="0" stop-color="var(--h2)" stop-opacity=".5"/><stop offset="1" stop-color="var(--h2)" stop-opacity="0"/></radialGradient><clipPath id="${u}c"><circle r="56"/></clipPath></defs>

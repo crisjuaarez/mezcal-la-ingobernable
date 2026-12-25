@@ -62,7 +62,7 @@ Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marc
 - [ ] Días de entrega y paquetería
 - [ ] Garantía si la botella llega rota
 - [ ] Ficha de grado alimenticio de las hojuelas (oro, plata y oro rosa)
-- [ ] Pureza de la plata y kilates del oro rosa
+- [ ] Pureza de la plata
 - [ ] Grados de alcohol de cada edición
 - [ ] Número de caballitos por caja y alérgenos de la botana
 - [ ] Factura, certificado y lote
