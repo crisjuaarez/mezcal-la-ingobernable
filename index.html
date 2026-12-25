@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Mezcal La Ingobernable</title>
+<meta name="claude:search" content="Landing conversacional de un mezcal artesanal de Guerrero. La página principal es un chat con la asistente Brava: responde precios, envíos, pago y proceso, arma el pedido y lo deja escrito en WhatsApp. De fondo, un corte transversal animado del cerro dorado y la tierra cobriza explica en seis pasos cómo se hace el mezcal.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Herr+Von+Muellerhoff&text=MezcaldZihuqo%20&display=swap">
+<style>
+/* Paleta: el degradado del logo (oro arriba, cobre abajo) hecho paisaje; rojo del moño como único acento. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1c0b06);--ink:light-dark(#2a0f08,#ffeed0);--ink2:light-dark(#6b4030,#d9b594);
+--card:light-dark(#fff3d3,#32160c);--linea:light-dark(#ecd49a,#5a2c19);--campo:light-dark(#fff,#2a120a);
+--cielo:light-dark(#f4b223,#24101a);--cielo2:light-dark(#ffd873,#93381d);--sol:light-dark(#fff0b8,#ffe3a6);
+--lejos:light-dark(#e6912c,#6f2a1f);--cerca:light-dark(#c9671f,#4a1b18);
+--oro:#f4b223;--tinta:#2a0f08;--crema:#fff1d3;--rojo:#c4122f;--rojo2:light-dark(#c4122f,#ff8f8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Antonio,"Arial Narrow",Impact,sans-serif;font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
+p{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body class="inicio">
+
+<style>
+#app{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);container:app/size;overflow:hidden}
+#marco{position:absolute;inset:0;display:grid;grid-template:"cab" auto "hero" auto "log" auto "barra" auto "form" auto "opc" auto "pro" minmax(0,1fr)/minmax(0,1fr);
+ padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.inicio #app{background:var(--cielo)}
+#fondo{position:absolute;inset:0}#fondo svg,.lienzo svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.g{padding-inline:clamp(14px,4cqw,32px)}
+header{grid-area:cab;display:flex;align-items:center;gap:8px;min-height:54px;padding-top:env(safe-area-inset-top,0px);z-index:2}
+.marca{background:none;padding:4px 0;text-align:left;font:700 21px/1 Antonio,"Arial Narrow",sans-serif;text-transform:uppercase;min-height:44px;display:grid;align-content:center;gap:3px;margin-right:auto;white-space:nowrap}
+.marca small{font:500 13px/1 "Hanken Grotesk",sans-serif;text-transform:none}
+.enl{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:22px;background:none;color:inherit;text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
+.enl:hover{background:color-mix(in srgb,var(--tinta) 12%,transparent)}
+.platica header{background:var(--oro);color:var(--tinta)}
+.platica header :focus-visible{outline-color:var(--tinta)}
+.inicio #nueva{display:none}.enl svg{flex:none}
+@container app (max-width:480px){#nueva span{display:none}}
+</style>
+<div id="app">
+<div id="fondo" aria-hidden="true"></div>
+<div id="marco">
+<header class="g">
+  <button class="marca" id="marca" type="button" aria-label="La Ingobernable, ir al inicio">La Ingobernable<small>Mezcal de Zihuaquio</small></button>
+  <button class="enl" id="nueva" type="button" aria-label="Nueva plática"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5M18.500 3.500l2 2L13 13l-3 1 1-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nueva plática</span></button>
+  <a class="enl" id="waCab" target="_blank" rel="noopener" href="https://wa.me/527471419114">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3.5 20.5l1.3-4.4A8.6 8.6 0 1 1 8 19.3z"/><path fill="currentColor" d="M9 7.6c.3-.3.9-.3 1.1.1l.8 1.7c.1.3 0 .6-.6 1.2.5 1.200 1.700 2.300 2.900 2.800.6-.7.9-.8 1.200-.7l1.700.8c.4.2.4.8.1 1.100-.8.9-1.900 1.200-3 .8-2.500-.8-4.500-2.800-5.100-5.100-.2-1 .1-1.900.9-2.700z"/></svg>WhatsApp</a>
+</header>
+
+<style>
+#hero{grid-area:hero;text-align:center;padding-top:clamp(4px,2.6cqh,34px);z-index:1}
+#hero h1{font-size:clamp(28px,min(11.5cqw,7cqh),60px)}
+@container app (max-height:780px) and (max-width:480px){#hero h1{font-size:9cqw}}
+#hero p{max-width:44em;margin:clamp(4px,1cqh,12px) auto 0;font-size:clamp(15px,1.9cqh,18px);line-height:1.4;text-wrap:balance}
+.platica #hero,.platica #opciones,.platica #proceso,.platica #fondo{display:none}
+#form{grid-area:form;z-index:2;padding-block:clamp(8px,1.8cqh,20px) 0}
+.caja{display:flex;align-items:flex-end;gap:6px;max-width:720px;margin:auto;background:var(--campo);border-radius:28px;padding:6px 6px 6px 20px;box-shadow:0 0 0 1.5px var(--linea)}
+.inicio .caja{box-shadow:0 6px 0 color-mix(in srgb,var(--tinta) 22%,transparent),0 0 0 1.5px light-dark(transparent,#84402f)}
+.caja:focus-within{box-shadow:0 0 0 3px var(--ink)}
+.caja textarea{flex:1;border:0;background:none;resize:none;outline:0;font-size:16px;line-height:24px;padding:10px 0;max-height:120px;height:44px}
+.caja textarea::placeholder{color:var(--ink2);opacity:1}
+#enviar{flex:none;width:44px;height:44px;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center}
+#enviar:hover{background:#a30d25}
+#opciones{grid-area:opc;z-index:1;padding-top:clamp(8px,1.4cqh,14px)}
+#opciones div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:720px;margin:auto}
+#opciones button,.chip{min-height:44px;border-radius:22px;padding:6px 14px;font-weight:500;font-size:15px;line-height:1.2;background:light-dark(#fff3cf,#6b3226);color:var(--ink)}
+#opciones button:hover,.chip:hover{background:light-dark(#fff,#84402f)}
+@container app (min-width:700px){#opciones div{grid-template-columns:repeat(4,auto);justify-content:center}#opciones button{padding-inline:20px}}
+</style>
+<section id="hero" class="g">
+  <h1>¿Qué mezcal te sirvo hoy?</h1>
+  <p>Soy Brava. Te cotizo, te cuento cómo se hace y te dejo el pedido escrito en WhatsApp.</p>
+</section>
+
+<style>
+#log{display:none;grid-area:log;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;scrollbar-gutter:stable both-edges}
+.platica #log{display:block}
+.platica #marco{grid-template-rows:auto 0 minmax(0,1fr) auto auto 0 0}
+#hilo{max-width:720px;margin:auto;padding-block:20px 28px;display:flex;flex-direction:column;gap:18px}
+.yo{align-self:flex-end;max-width:85%;background:var(--oro);color:var(--tinta);border-radius:20px 20px 4px 20px;padding:10px 16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.ella{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px}
+.ella>.av{width:34px;height:34px;grid-row:1/3}
+.ella>b{line-height:34px;font-size:15px}
+.ella>.cuerpo{grid-column:2;display:grid;gap:12px;overflow-wrap:break-word}
+.cuerpo ul{margin:0;padding-left:1.1em;display:grid;gap:4px}
+.falta{background:light-dark(#ffe08a,#6b4a10);color:var(--ink);border-radius:4px;padding:0 4px;font-weight:500;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:none;box-shadow:inset 0 0 0 1.5px var(--linea)}.chip:hover{background:var(--card)}
+.puntos{display:flex;gap:5px;height:34px;align-items:center}.puntos i{width:8px;height:8px;border-radius:50%;background:var(--ink2);animation:pt 1s infinite}.puntos i:nth-child(2){animation-delay:.15s}.puntos i:nth-child(3){animation-delay:.3s}
+@keyframes pt{40%{transform:translateY(-6px)}80%{transform:none}}
+.entra{animation:en .35s ease-out}@keyframes en{from{opacity:0;transform:translateY(10px)}}
+.carta{background:var(--card);border-radius:18px;overflow:hidden}
+.prod{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px}
+.prod+.prod{border-top:1.5px solid var(--linea)}
+.prod>svg{width:52px;height:68px;grid-row:1/3}
+@container app (max-width:560px){.prod{grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px}.prod>svg{grid-row:1/4}.prod p{grid-column:2/4}.prod .cant{grid-column:2/4;margin:0 -6px -6px 0}.ella>.cuerpo{grid-column:1/-1}.ella>.av{grid-row:auto}.ella>b{align-self:center}}
+.prod h3{font-size:20px;align-self:end}.prod p{font-size:14px;line-height:1.35;color:var(--ink2);align-self:start}
+.prod .pr{font:700 20px/1 Antonio,sans-serif;text-align:right;align-self:end;font-variant-numeric:tabular-nums}
+.cant{display:flex;align-items:center;justify-content:flex-end;align-self:start}
+.cant button{width:44px;height:44px;border-radius:50%;background:none;font-size:24px;line-height:1;display:grid;place-items:center}
+.cant button span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink2)}
+.cant button:hover span{background:var(--oro);color:var(--tinta)}
+.cant output{min-width:18px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.cant.cero .menos,.cant.cero output{visibility:hidden}
+.vit>svg{display:block;width:100%;max-height:min(340px,56cqh);background:#1d0a06;cursor:pointer}
+@container app (max-width:350px){.prod h3{font-size:17px}}
+.elige{grid-column:1/-1;display:grid;gap:8px}.elige .metal{padding:8px 0 0}.elige .metal p{grid-column:1/-1;font-size:14px;font-weight:500;color:var(--ink)}.elige .pend p{color:var(--rojo2);font-weight:700}
+.ren small{display:block;font-size:14px;color:var(--ink2);margin-bottom:4px}
+@container app (max-width:430px){.trae{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.trae{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 10px 12px;border-bottom:1.5px solid var(--linea);text-align:center;font-weight:500;font-size:15px;line-height:1.2}
+.trae svg{display:block;height:92px;width:100%;margin-bottom:6px}
+.metal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 14px 0}
+.metal button{min-height:48px;border-radius:14px;background:var(--campo);font-weight:500;font-size:15px;line-height:1.15;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:inset 0 0 0 1.5px var(--linea)}
+.metal button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink);font-weight:700}
+.metal i{flex:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--h1) 8%,var(--h2) 45%,var(--h3) 92%);box-shadow:0 0 0 1px #2a0f0833}
+.metal button{white-space:nowrap}@container app (max-width:420px){.metal button{font-size:14px;gap:5px;padding:4px 2px}.metal i{width:16px;height:16px}}
+.vtx{padding:12px 14px 14px;display:grid;gap:12px}.vtx .acc .btn{flex:1 1 118px;padding:6px 10px;line-height:1.2}@container app (max-width:350px){.metal button{flex-direction:column;gap:3px;padding:6px 2px}}
+.pie{padding:12px 14px;border-top:1.5px solid var(--linea);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 22px;border-radius:24px;background:var(--rojo);color:#fff;font-weight:700;text-decoration:none;text-align:center}
+.btn:hover{background:#a30d25}.btn.sec{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink2)}.btn.sec:hover{background:light-dark(#fff,#43201f)}
+.ped{padding:16px;display:grid;gap:14px}
+.ped h3{font-size:24px}
+.ren{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 0}.ren span:nth-child(even){text-align:right;padding-left:12px;font-variant-numeric:tabular-nums}
+.ren .tot{font:700 26px/1.2 Antonio,sans-serif;padding-top:8px;margin-top:6px;border-top:1.5px solid var(--linea)}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.campos label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.campos input{height:46px;border-radius:12px;border:1.5px solid var(--linea);background:var(--campo);padding:0 12px;font-size:16px;width:100%}
+.campos input::placeholder{color:var(--ink2);opacity:.85}
+.edad{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.edad input{width:24px;height:24px;accent-color:var(--rojo);flex:none;margin:0}
+.err{color:var(--rojo2);font-weight:700;font-size:15px}
+.acc{display:flex;flex-wrap:wrap;gap:10px}.acc .btn{flex:1 1 180px}
+.ped details{font-size:15px}.ped summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.ped pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.45 "Hanken Grotesk",sans-serif;background:var(--campo);border-radius:12px;padding:12px}
+.placa{display:flex;justify-content:center}.placa svg{width:min(170px,100%);height:auto}
+#barra{display:none;grid-area:barra}
+.platica #barra.si{display:block}
+#barra button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;max-width:720px;margin:auto;min-height:46px;padding:6px 18px;border-radius:16px;background:light-dark(#2a0f08,#6b3226);color:var(--crema);font-size:15px;text-align:left}#barra button:hover{background:light-dark(#4a1b0d,#84402f)}
+@container app (max-width:350px){#barra em{display:none}}#barra em{font-style:normal}
+#barra b{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#legal{display:none;text-align:center;font-size:13px;line-height:1.3;color:var(--ink2);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+.platica #legal{display:block}
+</style>
+<div id="log" class="g" tabindex="-1" role="log" aria-live="polite" aria-label="Plática con Brava"><div id="hilo"></div></div>
+<div id="barra" class="g"><button type="button"><span></span><b>Ver pedido</b></button></div>
+<form id="form" class="g" autocomplete="off">
+  <div class="caja">
+    <label class="sr" for="msg">Escríbele a Brava</label>
+    <textarea id="msg" rows="1" maxlength="500" enterkeyhint="send" placeholder="Ej.: 2 Oro a Monterrey"></textarea>
+    <button id="enviar" type="submit" aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <p id="legal">Solo para mayores de 18 años. Evita el exceso.</p>
+</form>
+<nav id="opciones" class="g" aria-label="Preguntas rápidas"><div>
+  <button type="button">¿Cuánto cuesta?</button>
+  <button type="button">Quiero regalarlo</button>
+  <button type="button">¿Cómo lo hacen?</button>
+  <button type="button">¿Hacen envíos?</button>
+</div></nav>
+
+<style>
+#proceso{grid-area:pro;display:flex;flex-direction:column;min-height:0;z-index:1}
+#escenario{flex:1;min-height:0;margin-top:8px}
+.panel{color:var(--crema);max-width:1100px;width:100%;margin:auto;display:grid;gap:4px 28px}
+.panel :focus-visible{outline-color:var(--crema)}
+.pasos{display:grid}.pasos p{grid-area:1/1;visibility:hidden;font-size:15px;line-height:1.38;text-wrap:pretty}.pasos p.si{visibility:visible}
+.pasos b{font:700 20px/1.2 Antonio,sans-serif;display:block}
+.ctrl{display:flex;align-items:center;margin-left:-10px}
+.ctrl>button{flex:none;width:44px;height:44px;border-radius:50%;background:none;display:grid;place-items:center}
+.ctrl>button:hover{background:#ffffff26}
+.ctrl ol{list-style:none;margin:0 0 0 6px;padding:0;flex:1;display:grid;grid-template-columns:repeat(6,minmax(24px,1fr));gap:2px}
+.ctrl li button{width:100%;height:44px;padding:0;background:none;display:grid;align-content:center;gap:5px;font-size:14px;line-height:1.1;text-align:left;color:inherit}
+.ctrl li i{display:block;margin-right:2px;height:5px;border-radius:3px;background:#ffffff47;overflow:hidden}.ctrl li i::before{content:"";display:block;height:100%;width:calc(var(--v,0)*100%);background:var(--oro)}
+.ctrl li span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.panel .mayor{font-size:13px;opacity:.85}
+#panel{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+@container app (min-width:700px) and (min-height:481px){
+ .inicio .panel{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center}.inicio .panel .mayor{grid-column:1/-1;text-align:center}
+ .inicio #panel{padding-bottom:14px}}
+@container app (min-width:1000px) and (min-height:481px){.inicio .ctrl li span{position:static;width:auto;height:auto;clip-path:none;white-space:nowrap}.inicio .ctrl ol{grid-template-columns:repeat(6,auto);gap:10px}}
+/* Teléfono parado y teclado abierto: quedan pregunta, campo y opciones */
+@container app (max-height:480px) and (max-aspect-ratio:12/10){#hero p,#panel{display:none}#hero h1{font-size:28px}}
+@container app (max-height:330px) and (max-aspect-ratio:12/10){#opciones div{display:flex;overflow-x:auto;scrollbar-width:none}#opciones button{flex:none}.platica header,.platica #legal{display:none}.platica #form{padding-bottom:8px}}
+/* Muy chicos (320 × 568) */
+@container app (max-height:620px) and (min-height:481px) and (max-width:480px){#hero p{display:none}header{min-height:46px}#opciones button{padding-inline:6px}.pasos p{font-size:14px;line-height:1.3}.pasos b{font-size:17px}}
+/* Teléfono acostado: plática a la izquierda, proceso a la derecha */
+@container app (max-height:480px) and (min-aspect-ratio:12/10){
+ .inicio #marco{grid-template:"cab pro" auto "hero pro" minmax(0,1fr) "form pro" auto "opc pro" minmax(0,1.4fr)/minmax(0,1fr) minmax(0,1fr)}
+ .inicio #fondo{left:50%}.inicio #barra{display:none}
+ #hero p{display:none}#hero h1{font-size:clamp(24px,10cqh,40px)}#hero{padding-top:0;align-self:end}header{min-height:44px}#opciones div{grid-template-columns:repeat(2,minmax(0,1fr))}.marca{font-size:18px}.marca small{display:none}
+ #opciones button{padding-inline:4px;font-size:14px}.pasos p{font-size:14px;line-height:1.3}.pasos b{display:inline;font-size:16px;margin-right:4px}.panel .mayor{display:none}
+ #panel{padding-inline:14px}.platica #legal{padding:3px 0 calc(4px + env(safe-area-inset-bottom,0px))}#hilo{padding-block:10px 14px}
+ .platica #marco{grid-template:"cab cab" auto "log log" minmax(0,1fr) "form barra" auto/minmax(0,1fr) auto}#barra{padding-left:0;align-self:start;padding-top:10px}#barra button{display:grid;gap:0;min-height:48px;line-height:1.25;padding:4px 16px;font-size:14px}#barra em{display:none}.platica #form{padding-top:6px}}
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (max-width:640px){#panel{padding-inline:10px}.ctrl>button{width:36px}}
+@container app (max-height:240px) and (min-aspect-ratio:12/10){
+ header{display:none}.inicio #marco{grid-template-columns:minmax(0,1fr) 0}.inicio #proceso,.inicio #fondo{display:none}#hero{padding-top:6px}
+ #opciones div{display:flex;overflow-x:auto;scrollbar-width:none}#opciones button{flex:none;padding-inline:14px}.platica #legal{display:none}.platica #form{padding-bottom:6px}}
+.verproc{background:#3a150b;border-radius:18px;overflow:hidden}.lienzo{position:relative;height:clamp(200px,44cqh,340px);background:var(--cielo)}
+.verproc .panel{padding:12px 14px 6px}.verproc .mayor{display:none}@container app (max-width:400px){.verproc .ctrl>button{width:36px}}
+/* Dibujo */
+.et text{font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:var(--et,14px)}.et{opacity:0;transition:opacity .4s}.et.si{opacity:1}.sinet .et{display:none}
+.et.c text{fill:var(--ink);paint-order:stroke;stroke:var(--cielo2);stroke-width:4px;stroke-linejoin:round}.et.t text{fill:var(--crema)}
+.et path{fill:none;stroke-width:1.500;stroke-linecap:round}.et.c path{stroke:var(--ink)}.et.t path{stroke:var(--crema)}
+</style>
+<section id="proceso" aria-label="Cómo se hace, en seis pasos">
+  <div id="escenario"></div>
+  <div id="panel" class="panel g"></div>
+</section>
+</div></div>
+
+<script>
+/* ───────── 1. Datos del negocio ─────────
+   null = falta. Se muestra entre corchetes y Brava dice que no lo sabe.
+   Al llenarlo aquí, el corchete desaparece en toda la página. */
+const METAL=['plata','oro','rosa']; // ediciones, en el orden en que se muestran
+const N={
+ wa:'527471419114',waTxt:'+52 747 141 9114',envio:200,
+ prod:[
+  {id:'plata',n:'Plata',$:800,d:'750 ml, con hojuelas de plata'},
+  {id:'oro',n:'Oro 24K',$:900,d:'750 ml, con hojuelas de oro de 24K'},
+  {id:'rosa',n:'Oro Rosa',$:900,d:'750 ml, con hojuelas de oro rosa'},
+  {id:'caja',n:'Caja de regalo',$:1800,d:'Botella a tu elección, llavero y caballitos exclusivos de la marca, más botana sorpresa.'},
+  {id:'pers',n:'Caja personalizada',$:2100,d:'Con nombre o letras especiales. Botella a tu elección, llavero y caballitos exclusivos de la marca, más botana sorpresa.'}],
+ entrega:null,paqueteria:null,garantia:null,factura:null,certificado:null,maestro:null,fundacion:null,
+ horno:null,molienda:null,cata:null,mayoreo:null,tiempoPers:null,maxLetras:null,grados:null,fichaMetal:null,caballitos:null,alergenos:null,purezaPlata:null,purezaRosa:null,puntoVenta:null};
+</script>
+
+<script>
+/* ───────── 2. La escena: corte transversal del cerro ───────── */
+const PASOS=[
+ ['Maguey','El cupreata crece por años en el cerro. Se le quitan las pencas y queda la piña, donde guarda el azúcar.'],
+ ['Horno','Las piñas se tapan con tierra sobre piedra caliente. El calor vuelve dulce el maguey y le deja su ahumado.'],
+ ['Molienda','La piedra aplasta el maguey cocido hasta sacarle la fibra y el jugo dulce.'],
+ ['Fermentación','Las levaduras se comen el azúcar. Lo que sueltan es alcohol y el gas que hace las burbujas.'],
+ ['Destilación','El fuego evapora el alcohol, el agua fría lo regresa a líquido y el mezcal cae gota a gota.'],
+ ['Botella','Se embotella en tres ediciones: con hojuelas de plata, de oro de 24K o de oro rosa.']];
+const quieto=matchMedia('(prefers-reduced-motion:reduce)');
+let uid=0;
+const lim=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(p,a,b)=>lim((p-a)/(b-a)),sua=k=>k*k*(3-2*k),az=i=>{const s=Math.sin(i*127.1+3.7)*43758.5;return s-Math.floor(s)};
+const mez=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+
+function penca(L,A,c1,c2){ // hoja ancha con dientes color cobre: el rasgo del cupreata
+ const hw=t=>A*Math.sin(Math.PI*Math.pow(t,.72))+A*.3*(1-t),I=[],D=[];let di='';
+ for(let i=0;i<=16;i++){const t=i/16,y=(-L*t).toFixed(1),w=i==16?0:hw(t);I.push((-w).toFixed(1)+','+y);D.push(w.toFixed(1)+','+y);
+  if(i>1&&i<15&&i%2){for(const s of[-1,1])di+=`M${(s*(w-2)).toFixed(1)},${+y+4}L${(s*(w+6)).toFixed(1)},${+y-3}L${(s*(w-2)).toFixed(1)},${+y-4}Z`}}
+ return `<path d="${di}M-3,${-L+5}L0,${-L-13}L3,${-L+5}Z" fill="#a8431a"/><path d="M${I.join('L')}L${D.slice().reverse().join('L')}Z" fill="${c1}"/><path d="M0,0L${D.join('L')}Z" fill="${c2}"/><path d="M${(-A*.42).toFixed(1)},${-L*.16}Q${(-A*.5).toFixed(1)},${-L*.5} -2,${-L*.88}M${(-A*.2).toFixed(1)},${-L*.1}Q${(-A*.2).toFixed(1)},${-L*.5} -1,${-L*.8}" stroke="#fff" stroke-opacity=".2" stroke-width="1.600" fill="none"/>`}
+const pina=(r,c='#ead9a0')=>`<ellipse rx="${r}" ry="${r*.9}" fill="${c}"/><path d="M${-r*.8},${-r*.4}L${r*.4},${r*.8}M${-r*.45},${-r*.78}L${r*.8},${r*.4}M${r*.8},${-r*.4}L${-r*.4},${r*.8}M${r*.45},${-r*.78}L${-r*.8},${r*.4}" stroke="#7a4a1c" stroke-opacity=".55" stroke-width="${r*.07}" fill="none"/><path d="M${r*.2},${r*.88}A${r},${r*.9} 0 0 0 ${r*.55},${-r*.75}A${r*1.1},${r} 0 0 1 ${r*.2},${r*.88}Z" fill="#5b2a10" fill-opacity=".28"/>`;
+const llama=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s})"><g class="fl"><path d="M-10,0C-14,-14 -4,-18 -3,-34C6,-24 14,-16 10,0Z" fill="#f0501c"/><path d="M-5,0C-7,-8 -1,-11 0,-20C5,-13 7,-8 5,0Z" fill="#ffd34d"/></g></g>`;
+/* Hojuelas: cada una es una lámina arrugada de tres caras; el metal son tres tonos (luz, medio, sombra) */
+const MET={oro:['#fff8cf','#f8bf27','#ad6c08'],plata:['#ffffff','#c9d3db','#74838f'],rosa:['#ffeae1','#f0a08a','#a0473c']},
+ LIQ={oro:'#fbe9b6',plata:'#e6eef1',rosa:'#fbe0d5'},NOMB={oro:'ORO 24K',plata:'PLATA',rosa:'ORO ROSA'},VOL={oro:'750 ML',plata:'750 ML',rosa:'750 ML'};
+const vm=t=>`--h1:${MET[t][0]};--h2:${MET[t][1]};--h3:${MET[t][2]};--lq:${LIQ[t]}`;
+function hojuela(i,s){const v=[...Array(6)].map((_,k)=>{const a=k*1.047+az(i*7+k)*.7,r=s*(.55+az(i*3+k*5)*.65);return(r*Math.cos(a)).toFixed(1)+','+(r*.82*Math.sin(a)).toFixed(1)}),c=(s*(az(i+2)-.5)*.6).toFixed(1)+','+(s*(az(i+6)-.5)*.5).toFixed(1);
+ return `<path d="M${v.join('L')}Z" fill="var(--h2)"/><path d="M${v[2]}L${v[3]}L${v[4]}L${c}Z" fill="var(--h3)"/><path d="M${v[4]}L${v[5]}L${v[0]}L${c}Z" fill="var(--h1)"/>`}
+/* La misma hojuela vista de cerca: orilla rasgada, dobleces y filo de luz */
+function lamina(i,s){const n=18,v=[...Array(n)].map((_,k)=>{const a=k/n*6.283,r=s*(.62+.26*Math.sin(a*2+i)+.3*az(i*11+k*3));return[r*1.120*Math.cos(a),r*.84*Math.sin(a)]}),j=p=>p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L'),m=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],o=[0,0];
+ const A=m(o,v[2],.35),B=m(o,v[11],.4),C=m(o,v[7],.45),D=m(o,v[15],.5);
+ return `<path d="M${j(v)}Z" fill="var(--h2)"/><path d="M${j([v[0],v[1],v[2],v[3],A,D,v[16],v[17]])}Z" fill="var(--h1)" fill-opacity=".8"/><path d="M${j([v[6],v[7],v[8],v[9],B,C])}Z" fill="var(--h1)" fill-opacity=".45"/><path d="M${j([v[10],v[11],v[12],v[13],v[14],D,B])}Z" fill="var(--h3)" fill-opacity=".75"/><path d="M${j([v[3],v[4],v[5],v[6],C,A])}Z" fill="var(--h3)" fill-opacity=".38"/>
+ <path d="M${j([v[16],D,A,v[3]])}M${j([v[9],B,C,v[6]])}M${j([A,C])}M${j([D,B])}" stroke="var(--h1)" stroke-width="${(s*.045).toFixed(2)}" fill="none" stroke-linejoin="round"/><path d="M${j([v[12],B,m(B,v[13],.5)])}M${j([m(A,v[4],.3),m(A,v[4],.9)])}M${j([m(C,v[8],.2),m(C,v[8],.8)])}" stroke="var(--h3)" stroke-width="${(s*.04).toFixed(2)}" fill="none"/><path d="M${j(v.slice(11,18))}" stroke="var(--h1)" stroke-width="${(s*.05).toFixed(2)}" fill="none" stroke-linejoin="round"/>`}
+const CUERPO='M-62,0Q-70,0 -70,-10L-70,-118C-70,-150 -44,-158 -18,-164L-18,-186L18,-186L18,-164C44,-158 70,-150 70,-118L70,-10Q70,0 62,0Z';
+const laurel=[-1,1].map(l=>`<path d="M${l*58},-10C${l*62},-50 ${l*62},-90 ${l*56},-122" stroke="#9a4c19" stroke-width="1.300" fill="none"/>`+[...Array(9)].map((_,i)=>`<path transform="translate(${l*(59.5+(i%2?3:-3))},${-16-i*12}) rotate(${l*(i%2?30:-16)})" d="M0,4C5,0 5,-9 0,-14C-5,-9 -5,0 0,4Z" fill="${i%2?'#d08534':'#a3521c'}"/>`).join('')).join('');
+const greca=[...Array(5)].map((_,i)=>{const x=-20.5+i*8.4;return`M${x},-187.500V-193H${x+6.2}V-188.500H${x+2.6}V-190.800H${x+4.2}`}).join('');
+function botella(t,o={}){ // base en 0,0; alto 208. o: n hojuelas, s tamaño, et opacidad de etiqueta, noche, libre (hereda el metal)
+ const u='b'+(++uid),n=o.n==null?20:o.n,z=o.s||1;let f='';
+ for(let i=0;i<n;i++){const x=(-64+az(i)*128).toFixed(1),y=(-7-az(i+50)*132).toFixed(1);f+=`<g class="hj" data-x="${x}" data-y="${y}" transform="translate(${x},${y}) rotate(${(az(i+7)*360)|0})">${hojuela(i,(2.600+az(i+90)*4.200)*z)}</g>`}
+ const N=o.noche;
+ return `<g${o.libre?'':` style="${vm(t)}"`}><clipPath id="${u}"><path d="${CUERPO}"/></clipPath><path d="${CUERPO}" fill="#fff" fill-opacity="${N?.05:.62}"/>
+ <g clip-path="url(#${u})"><rect class="liq" x="-72" y="-146" width="144" height="160" fill="var(--${N?'h2':'lq'})" fill-opacity="${N?.13:1}"/><path d="M-72,-146H72V-142H-72Z" class="lin" fill="#fff" fill-opacity="${N?.35:.7}"/><g class="hojas">${f}</g></g>
+ <g opacity="${N?.8:.9}">${laurel}</g>
+ <g clip-path="url(#${u})"><path d="M-60,-6L-60,-112C-60,-130 -52,-139 -44,-143L-50,-6Z" fill="#fff" fill-opacity="${N?.2:.42}"/><path d="M62,0V-112C62,-134 48,-146 32,-156L70,-150V0Z" fill="#7a2f10" fill-opacity=".2"/><path d="M-70,0V-9H70V0Z" fill="#fff" fill-opacity=".25"/></g>
+ <path d="${CUERPO}" fill="none" stroke="${N?'#fff1d3':'#5b2a10'}" stroke-opacity="${N?.65:.5}" stroke-width="2"/><path d="M-20,-168H20" stroke="${N?'#fff1d3':'#5b2a10'}" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+ <rect x="-22" y="-208" width="44" height="28" rx="4" fill="#6b2415"/><path d="M-14,-207v12M-5,-207v12M5,-207v12" stroke="#8e3a22" stroke-width="2.500"/><rect x="-22" y="-195" width="44" height="9.500" fill="#fff1d3"/><path d="${greca}" stroke="#2a0f08" stroke-width="1" fill="none"/><path d="M13,-208h5a4,4 0 0 1 4,4v24h-9z" fill="#2a0f08" fill-opacity=".28"/>
+ <path d="M0,-138L43,-127L51,-104L45,-72L51,-37L0,-18L-51,-37L-45,-72L-51,-104L-43,-127Z" fill="#1d0a06" fill-opacity="${o.et||1}" stroke="var(--h2)" stroke-width="2.500"/><path d="M0,-133L39.500,-123L46.500,-103.500L41,-72L46.500,-40L0,-23L-46.500,-40L-41,-72L-46.500,-103.500L-39.500,-123Z" fill="none" stroke="var(--h3)" stroke-width=".9"/>
+ <g transform="translate(0,-104) scale(.15)">${[-62,62,-32,32,0].map(a=>`<g transform="rotate(${a})">${penca(125,26,'var(--h1)','var(--h2)')}</g>`).join('')}</g>
+ <g text-anchor="middle" font-family="Antonio,Arial Narrow,sans-serif" fill="#fff1d3"><text y="-88.500" font-family="Herr Von Muellerhoff,cursive" font-size="13.500" textLength="74" lengthAdjust="spacingAndGlyphs">Mezcal de Zihuaquio</text>
+ <text y="-73.500" font-weight="700" font-size="13" textLength="80" lengthAdjust="spacingAndGlyphs">LA INGOBERNABLE</text><text y="-67" font-size="4.400" letter-spacing=".25">HECHO EN EL ESTADO DE GUERRERO</text>
+ <text class="edi" y="-48" font-weight="700" font-size="17" fill="var(--h2)">${NOMB[t]}</text><text y="-40.500" font-size="5.400" letter-spacing=".2">MEZCAL ARTESANAL</text><text y="-34" font-size="5.400" letter-spacing=".2">100% AGAVE CUPREATA</text><text class="vol" y="-28" font-size="4.200">${VOL[t]}</text></g></g>`}
+const destello=(x,y,s,c='')=>`<path class="des ${c}" transform="translate(${x},${y}) scale(${s})" d="M0,-10C1,-2 2,-1 10,0C2,1 1,2 0,10C-1,2 -2,1 -10,0C-2,-1 -1,-2 0,-10Z" fill="#fff"/>`;
+const mono=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s})"><path d="M-6,4C-20,30 -26,44 -34,56L-22,54L-16,64C-8,44 0,24 2,6Z" fill="#96091f"/><path d="M6,4C20,30 24,44 34,54L22,54L18,66C8,44 0,24 -2,6Z" fill="#b00f29"/><path d="M0,0C-14,-26 -44,-30 -46,-8C-46,16 -16,14 0,0Z" fill="#c4122f"/><path d="M0,0C14,-26 44,-30 46,-8C46,16 16,14 0,0Z" fill="#d8203c"/><path d="M-8,-3C-18,-16 -34,-18 -36,-8C-34,2 -18,4 -8,-3ZM8,-3C18,-16 34,-18 36,-8C34,2 18,4 8,-3Z" fill="#7d0819"/><ellipse rx="9" ry="10" fill="#e23a52"/></g>`;
+const regalo=t=>{const s=(t||'').slice(0,18);return `<rect x="-70" y="-92" width="140" height="92" rx="4" fill="#dc9a22"/><rect x="40" y="-92" width="30" height="92" fill="#a8641a" fill-opacity=".45"/><rect x="-74" y="-104" width="148" height="26" rx="4" fill="#f4bd3a"/><rect x="-74" y="-82" width="148" height="4" fill="#8a4a12" fill-opacity=".5"/>${t==null?'<rect x="-9" y="-104" width="18" height="104" fill="#c4122f"/>':`<rect x="-54" y="-62" width="108" height="42" rx="4" fill="#220d08" stroke="#fff1d3" stroke-width="1.500"/><text y="-34" text-anchor="middle" font-family="Antonio,Arial Narrow,sans-serif" font-weight="700" font-size="${s.length>10?13:s.length>6?18:22}" fill="#f4b223">${esc(s||'Tu nombre')}</text>`}${mono(0,-106,.62)}`};
+const et=(x,y,l,a,t,g)=>`<g class="et ${t}">${g?`<path d="${g}"/>`:''}<text x="${x}" y="${y}" text-anchor="${a}">${l.map((s,i)=>`<tspan x="${x}" dy="${i?'1.12em':0}">${s}</tspan>`).join('')}</text></g>`;
+
+const DESDE=[[.3,.56],[.46],[],[],[],[.06,.31,.35]],W=430,CAJA=[[-205,80],[-94,188],[-198,60],[-208,60],[-250,44],[-240,48]],REPOSO=[.61,.86,.55,.6,.7,.66],DUR=[9,9,7,9,9,15];
+const HOJAS=[[-80,.74],[80,.74],[-58,.92],[58,.92],[-34,1],[34,1],[0,1.05],[-69,.62],[69,.62],[-46,.8],[46,.8],[-18,.86],[18,.86],[0,.68]];
+const PIN=[[-52,104],[-17,106],[18,104],[53,106],[-36,70],[0,70],[36,70],[-18,37],[18,37]];
+const ruta=(()=>{const r=[];for(let i=0;i<8;i++)r.push([-88,-106-i*10]);
+ for(let i=1;i<=24;i++){const t=i/24,q=1-t;r.push([q*q*q*-88+3*q*q*t*-88+3*q*t*t*20+t*t*t*80,q*q*q*-180+3*q*q*t*-222+3*q*t*t*-216+t*t*t*-128])}
+ for(let i=1;i<=56;i++)r.push([80+27*Math.sin(i/56*Math.PI*7),-128+i/56*78]);
+ for(let i=1;i<=8;i++)r.push([80+i*8.4,-50+i*.5]);return r})();
+const lruta=ruta.reduce((a,p,i)=>(a.push(i?a[i-1]+Math.hypot(p[0]-ruta[i-1][0],p[1]-ruta[i-1][1]):0),a),[]);
+const enRuta=u=>{const d=u*lruta[lruta.length-1];let i=1;while(i<ruta.length-1&&lruta[i]<d)i++;const k=(d-lruta[i-1])/(lruta[i]-lruta[i-1]||1);return[ruta[i-1][0]+(ruta[i][0]-ruta[i-1][0])*k,ruta[i-1][1]+(ruta[i][1]-ruta[i-1][1])*k]};
+const trazo=(a,b)=>'M'+ruta.slice(a,b).map(p=>p.map(v=>v.toFixed(1)).join(',')).join('L');
+
+const ARTE=[
+()=>`<g class="crece"><path d="M0,0C-6,20 -30,34 -58,44M0,0C-2,26 -14,48 -20,72M0,0C4,24 14,44 22,68M0,0C8,18 34,30 60,40M-30,33C-36,46 -40,54 -52,62M34,29C40,42 44,50 56,56" stroke="#e8b98a" stroke-width="3.500" fill="none" stroke-linecap="round"/>
+ ${HOJAS.map(([a,s],i)=>(i==7?`<g transform="translate(0,-34)">${pina(44)}<g class="azu">${[...Array(9)].map((_,j)=>`<rect x="${(-26+az(j)*50).toFixed(0)}" y="${(-26+az(j+20)*48).toFixed(0)}" width="7" height="7" rx="1.500" fill="#fff" stroke="#c4122f" stroke-width="1.500"/>`).join('')}</g></g>`:'')+`<g class="hj1" data-a="${a}" data-s="${s}">${i<7?penca(130,29,'#2c7d4b','#1c5f3b'):penca(130,30,'#58a653','#37894a')}</g>`).join('')}</g>
+ <g class="mar"><g class="ala"><path d="M0,0C-6,-16 -24,-20 -24,-8C-24,0 -12,2 0,2ZM0,2C-10,2 -18,8 -14,15C-9,20 -2,10 0,4Z" fill="#c4122f"/><path d="M-5,-4C-10,-11 -19,-14 -20,-8C-19,-3 -11,-1 -5,-4Z" fill="#ffb23e"/></g><g class="ala"><path d="M0,0C6,-16 24,-20 24,-8C24,0 12,2 0,2ZM0,2C10,2 18,8 14,15C9,20 2,10 0,4Z" fill="#a80f29"/><path d="M5,-4C10,-11 19,-14 20,-8C19,-3 11,-1 5,-4Z" fill="#ffb23e"/></g><path d="M0,-7V10M0,-7L-4,-14M0,-7L4,-14" stroke="#2a0f08" stroke-width="2.200" stroke-linecap="round" fill="none"/></g>
+ <g class="coa"><rect x="-4" y="-120" width="8" height="112" rx="3" fill="#6b3a1a"/><path d="M-18,-10H18C20,14 10,24 0,26C-10,24 -20,14 -18,-10Z" fill="#dfe3e2"/><path d="M0,-10H18C20,14 10,24 0,26Z" fill="#a7b1b1"/></g>
+ ${et(112,-150,['Pencas anchas,','dientes cobrizos'],'middle','c')}${et(-80,-66,['Piña'],'end','c','M-76,-70L-46,-54')}`,
+()=>`<path d="M-98,-2L-80,160Q0,176 80,160L98,-2Z" fill="#210a05"/>
+ ${[...Array(9)].map((_,i)=>[-1,1].map(s=>`<ellipse cx="${s*(97-i*2.200)}" cy="${8+i*18}" rx="9" ry="10" fill="${i%2?'#8b6a58':'#a5806a'}"/>`).join('')).join('')}
+ <path d="M-66,158L50,148M-46,150L66,160M-60,150L20,160" stroke="#5a2c14" stroke-width="11" stroke-linecap="round"/>${[-48,-18,14,44].map((x,i)=>llama(x,154,.8+az(i)*.3)).join('')}
+ ${[-58,-30,-2,26,54].map((x,i)=>`<ellipse class="pie" cx="${x}" cy="${133+i%2*3}" rx="16" ry="10" fill="#8b7468"/>`).join('')}
+ <g class="calor" stroke="#ff9a4d" stroke-width="3" fill="none" stroke-linecap="round">${[-34,0,34].map(x=>`<path d="M${x},122c-8,-14 8,-22 0,-36s8,-22 0,-36s6,-16 0,-28" stroke-dasharray="14 12"/>`).join('')}</g>
+ ${[...Array(9)].map((_,i)=>`<circle class="brasa" r="${1.500+az(i)*1.500}" fill="${i%2?'#ffd34d':'#ff8a3c'}"/>`).join('')}${PIN.map(([x,y])=>`<g class="pn" data-x="${x}" data-y="${y}">${pina(17.500)}</g>`).join('')}
+ <g class="tapa"><path d="M-112,2Q0,-14 112,2L108,10Q0,0 -108,10Z" fill="#d6b25a"/><path d="M-124,3C-84,-34 -40,-46 0,-46C40,-46 84,-34 124,3Q0,-12 -124,3Z" fill="#a2481d"/><path d="M0,-46C40,-46 84,-34 124,3Q70,-4 34,-6C60,-22 40,-40 0,-46Z" fill="#6f2c12"/></g>
+ <g class="humo" fill="none" stroke="var(--crema)" stroke-width="5" stroke-linecap="round" stroke-opacity=".75"><path d="M-14,-54c-10,-12 10,-20 0,-34"/><path d="M18,-52c-10,-12 10,-20 0,-34"/></g>
+ ${et(-108,34,['Tierra','que tapa'],'end','t','M-104,28L-86,4')}${et(110,66,['Piñas'],'start','t','M106,62L62,70')}${et(-104,130,['Piedra','caliente'],'end','t','M-100,126L-72,132')}${et(104,150,['Leña'],'start','t','M100,146L66,154')}`,
+()=>`<path d="M-140,-12V4C-140,24 140,24 140,4V-12Z" fill="#7d5f52"/><path d="M20,19C90,18 140,12 140,4V-12H60Z" fill="#5a4038"/><ellipse cy="-12" rx="140" ry="22" fill="#b79a89"/><ellipse cy="-12" rx="124" ry="17" fill="#6b3a22"/>
+ <ellipse class="jugo" cy="-11" rx="118" ry="14" fill="#f0a52a"/><g class="fibra" stroke="#f2cf8c" stroke-width="2.500" fill="none" stroke-linecap="round">${[...Array(22)].map((_,i)=>{const a=az(i)*6.28,r=.35+az(i+30)*.6,x=112*r*Math.cos(a),y=-12+13*r*Math.sin(a);return`<path d="M${x.toFixed(1)},${y.toFixed(1)}q6,${(-6+az(i+9)*10).toFixed(1)} 15,${(-2+az(i+5)*4).toFixed(1)}"/>`}).join('')}</g>
+ <g class="trozos">${[...Array(11)].map((_,i)=>{const a=i*.571,x=92*Math.cos(a),y=-14+11*Math.sin(a);return`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path class="tz" d="M-13,4L-10,-9L4,-13L14,-3L9,6Z" fill="${i%2?'#b5651d':'#94490f'}"/></g>`}).join('')}</g>
+ <rect class="po1" x="-7" y="-158" width="14" height="146" rx="3" fill="#6b3a1a"/>
+ <g class="rueda"><path class="eje" stroke="#8a4f24" stroke-width="10" stroke-linecap="round"/><path class="canto" fill="#8b7468"/><ellipse class="c2" ry="58" fill="#8b7468"/><g class="cara"><circle r="58" fill="#cbb3a3"/><circle r="58" fill="none" stroke="#a58a7a" stroke-width="7"/><path d="M0,-46V46M-46,0H46M-33,-33L33,33M-33,33L33,-33" stroke="#a58a7a" stroke-width="4"/><circle r="11" fill="#5a3216"/></g></g>
+ <rect class="po2" x="-7" y="-158" width="14" height="146" rx="3" fill="#7d4720"/>
+ ${et(20,-172,['Piedra que gira'],'middle','c')}${et(-100,48,['Maguey cocido'],'middle','t','M-100,34L-88,2')}${et(92,48,['Fibra y jugo dulce'],'middle','t','M92,34L70,-4')}`,
+()=>`<path d="M-96,-156L-80,0H80L96,-156Z" fill="#8a4f24"/><path d="M-84,-156L-70,-10H70L84,-156Z" fill="#3b1a0d"/><path class="mosto" d="M-81,-128L-70,-10H70L81,-128Z" fill="#e99a2b"/>
+ <g class="part">${[...Array(24)].map((_,i)=>`<circle class="bu" r="${(3+az(i+3)*4).toFixed(1)}" fill="none" stroke="#fff6dc" stroke-width="2"/>`).join('')}${[...Array(24)].map((_,i)=>`<g class="mo"><rect class="az" x="-5.500" y="-5.500" width="11" height="11" rx="2" fill="#fff"/><path class="al" d="M0,-9C5,-2 7,1 7,4A7,7 0 0 1 -7,4C-7,1 -5,-2 0,-9Z" fill="#a80f29"/></g>`).join('')}</g>
+ <path class="nata" d="M-82,-132q8,-12 20,-6q8,-12 22,-4q10,-10 22,-1q10,-9 22,0q12,-8 22,2q12,-8 22,1q12,-6 34,8l-2,10q-80,8 -160,0z" fill="#d9b06a"/>
+ <path d="M-96,-156L-80,0H-70L-84,-156ZM96,-156L80,0H70L84,-156Z" fill="#a8652f"/><path d="M-93,-124h13l1,10h-13zM93,-124h-13l-1,10h13zM-84,-34h11l1,10h-11zM84,-34h-11l-1,10h11z" fill="#4a3a34"/><rect x="-80" y="-10" width="160" height="10" fill="#6b3a1a"/>
+ ${et(-106,-84,['Azúcar'],'end','c','M-102,-88L-52,-84')}${et(106,-60,['Alcohol'],'start','c','M102,-64L54,-60')}${et(0,-180,['Burbujas de gas'],'middle','c')}${et(-98,-22,['Tina','de madera'],'end','c')}`,
+()=>`<path d="M-152,0L-146,-66H-30L-24,0Z" fill="#c98a55"/><path d="M-60,-66H-30L-24,0H-52Z" fill="#9c5f35"/><path d="M-116,0V-22A28,24 0 0 1 -60,-22V0Z" fill="#210a05"/>${[-102,-88,-73].map((x,i)=>llama(x,-1,.72+i%2*.25)).join('')}
+ <path d="M-136,-92C-136,-54 -40,-54 -40,-92C-40,-120 -62,-130 -68,-138H-108C-114,-130 -136,-120 -136,-92Z" fill="#c4601f"/><path d="M-126,-92C-126,-64 -50,-64 -50,-92C-50,-114 -68,-122 -74,-134H-102C-108,-122 -126,-114 -126,-92Z" fill="#4a1b0d"/><path d="M-126,-94C-126,-64 -50,-64 -50,-94Q-88,-88 -126,-94Z" fill="#e99a2b"/>
+ <path d="M-110,-138C-116,-172 -102,-190 -88,-192C-74,-190 -60,-172 -66,-138Z" fill="#e07a2e"/><path d="M-88,-192C-74,-190 -60,-172 -66,-138H-80C-74,-160 -78,-180 -88,-192Z" fill="#a8481a"/><path d="M-102,-138C-106,-166 -98,-180 -88,-182C-78,-180 -70,-166 -74,-138Z" fill="#4a1b0d"/>
+ <path d="M32,-140L38,0H122L128,-140Z" fill="#8a4f24"/><path d="M41,-132L46,-8H114L119,-132Z" fill="#9fdbe0"/><path d="M80,-132L80,-8H114L119,-132Z" fill="#7cc6d0"/>
+ <path d="${trazo(6,33)}" stroke="#a8481a" stroke-width="17" fill="none"/><path d="${trazo(6,33)}" stroke="#4a1b0d" stroke-width="10" fill="none"/><path d="${trazo(31)}" stroke="#a8481a" stroke-width="9" fill="none" stroke-linejoin="round"/>
+ <path d="M32,-140L38,0H46L41,-140ZM128,-140L122,0H114L119,-140Z" fill="#a8652f"/>
+ <path d="M140,0C126,-6 128,-28 142,-33H160C174,-28 176,-6 162,0Z" fill="#b5521f"/><path d="M152,-33H160C174,-28 176,-6 162,0H154C166,-10 164,-26 152,-33Z" fill="#7d3010"/>
+ <g>${[...Array(18)].map(()=>'<circle class="va"/>').join('')}</g><path class="go" d="M0,-6C3,-1 5,1 5,3A5,5 0 0 1 -5,3C-5,1 -3,-1 0,-6Z" fill="#fff6dc" stroke="#a80f29" stroke-width="1.500"/>
+ ${et(-14,-226,['Vapor de alcohol'],'middle','c')}${et(112,-158,['Agua fría'],'middle','c')}${et(150,28,['Mezcal'],'middle','t','M150,14L150,3')}${et(-88,28,['Fuego'],'middle','t','M-88,14L-88,3')}`,
+()=>`<path d="M-176,0H176V10H-176Z" fill="#8a4f24"/><path d="M-52,10H-38V44H-52ZM146,10H160V44H146Z" fill="#6b3a1a"/><g transform="translate(118,0) scale(.72)">${regalo()}</g>
+ <g transform="translate(-122,0)"><path d="M-20,-48L-16,0H16L20,-48Z" fill="#fff" fill-opacity=".6"/><path d="M-18.500,-32L-16,-3H16L18.500,-32Z" fill="#f7e7b4"/><path d="M-20,-48L-16,0H16L20,-48" fill="none" stroke="#5b2a10" stroke-opacity=".5" stroke-width="2"/><g transform="translate(34,-13)"><path d="M-18,8A20,20 0 0 1 18,8Z" transform="rotate(-14)" fill="#f07a1c"/><path d="M-14,7A15,15 0 0 1 14,7Z" transform="rotate(-14)" fill="#ffc05c"/></g></g>
+ <path class="chorro" d="M-3,-300H3V-10H-3Z" fill="#f3e3ae"/><g class="bot">${botella('plata',{libre:1,n:46,s:1.150,et:.84})}</g>
+ <g class="lupa"><path d="M-92,-102L-60,-84" stroke="var(--ink)" stroke-width="1.500"/><circle cx="-128" cy="-118" r="46" fill="#1d0a06"/><g transform="translate(-128,-118)"><g class="gran">${lamina(5,33)}</g><g class="gr2" transform="translate(-24,22)">${lamina(11,10)}</g><g class="gr3" transform="translate(25,-24)">${lamina(17,8)}</g>${destello(12,-14,.9)}</g><circle cx="-128" cy="-118" r="46" fill="none" stroke="var(--h2)" stroke-width="5"/><path d="M-160,-132A35,35 0 0 1 -134,-153" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+ ${et(-92,-152,['Mezcal'],'end','c','M-88,-156L-60,-140')}${et(-128,-55,['Oro 24K'],'middle','c')}${et(128,-190,['Al agitar,','flotan'],'middle','c','M106,-168L62,-126')}${et(-122,34,['Derecho, a sorbos'],'middle','t')}`];
+
+function crearEscena(host,stage,panel,op={}){
+ const u='e'+(++uid),q=(s,r=svg)=>[...r.querySelectorAll(s)];
+ const sierra=(n,b,a,k)=>{let d='M-1400,30';for(let i=0;i<=n;i++){const x=-1400+i*5400/n;d+=`L${x.toFixed(0)},${(-b-a*(.5+.5*Math.sin(i*1.900+k))*(.55+.45*Math.sin(i*.73+k*2))).toFixed(0)}`}return d+'L4000,30Z'};
+ const mata=(x,s)=>`<g transform="translate(${x},2) scale(${s})">${[-72,72,-40,40,0].map((a,i)=>`<g transform="rotate(${a})">${penca(100,24,i%2?'#2c7d4b':'#3c9150','#1c5f3b')}</g>`).join('')}</g>`;
+ const organo=(x,s)=>`<path transform="translate(${x},4) scale(${s})" d="M-7,0V-92a7,7 0 0 1 14,0V0ZM-28,-30V-70a6,6 0 0 1 12,0V-40H-7V-28H-22a6,6 0 0 1 -6,-6ZM28,-44V-84a6,6 0 0 0 -12,0V-54H7V-42H22a6,6 0 0 0 6,-6Z" fill="#24633f"/>`;
+ host.innerHTML=`<svg aria-hidden="true" focusable="false"><defs>
+ <linearGradient id="${u}c" gradientUnits="userSpaceOnUse" x1="0" y1="-420" x2="0" y2="0"><stop offset="0" stop-color="var(--cielo)"/><stop offset="1" stop-color="var(--cielo2)"/></linearGradient>
+ <linearGradient id="${u}t" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="330"><stop offset="0" stop-color="#96401a"/><stop offset=".45" stop-color="#6a2811"/><stop offset="1" stop-color="#3a150b"/></linearGradient><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a150b" stop-opacity="0"/><stop offset=".22" stop-color="#3a150b" stop-opacity=".92"/><stop offset="1" stop-color="#2a0f08"/></linearGradient></defs>
+ <g class="mundo"><rect x="-3000" y="-4000" width="9000" height="4010" fill="url(#${u}c)"/><circle class="sol" cx="120" cy="-96" r="92" fill="var(--sol)"/>
+ ${[[-150,-196,1],[96,-236,.7],[250,-178,.9],[-330,-226,.8]].map(([x,y,z])=>`<path class="nub" data-x="${x}" data-y="${y}" data-z="${z}" d="M-44,10C-62,10 -60,-8 -42,-7C-40,-22 -16,-26 -8,-14C2,-26 26,-22 26,-7C46,-10 50,10 34,10Z" fill="var(--sol)" fill-opacity=".5"/>`).join('')}
+ <path class="lj" d="${sierra(44,54,120,1)}" fill="var(--lejos)"/><path class="cr" d="${sierra(70,18,74,4)}" fill="var(--cerca)"/>
+ <path d="M-3000,0Q-1500,-8 0,0T3000,0T6000,0V4000H-3000Z" fill="url(#${u}t)"/>
+ <g fill="none" stroke="#2a0f08" stroke-opacity=".28" stroke-width="5"><path d="M-3000,96${'q110,-22 220,0t220,0'.repeat(14)}"/><path d="M-3000,206${'q150,26 300,0t300,0'.repeat(12)}"/></g>
+ <g fill="#c98a55" fill-opacity=".5">${[...Array(70)].map((_,i)=>`<ellipse cx="${(-900+i*62+az(i)*40).toFixed(0)}" cy="${(24+az(i+11)*250).toFixed(0)}" rx="${(4+az(i+2)*9).toFixed(0)}" ry="${(3+az(i+4)*5).toFixed(0)}"/>`).join('')}</g>
+ ${[-560,-380,-190,-10,428,860,1290,1722,2600,2760,3000,3240].map((x,i)=>i%3==1?organo(x,.7+az(i)*.4):mata(x,.34+az(i+3)*.2)).join('')}
+ ${ARTE.map((f,i)=>`<g class="est" transform="translate(${W/2+W*i},0)">${f()}</g>`).join('')}</g><rect class="hondo" x="0" width="100%" fill="url(#${u}h)"/></svg>`;
+ const svg=host.firstChild,mundo=svg.querySelector('.mundo'),est=q('.est'),sol=svg.querySelector('.sol'),lj=svg.querySelector('.lj'),cr=svg.querySelector('.cr');
+ const T=(e,v)=>e.setAttribute('transform',v),O=(e,v)=>e.setAttribute('opacity',v);
+ /* nodos vivos */
+ const e=est.map(g=>s=>q(s,g));
+ const [h1,crece,coa,azu]=[e[0]('.hj1'),e[0]('.crece')[0],e[0]('.coa')[0],e[0]('.azu')[0]];
+ const pn=e[1]('.pn'),pnE=pn.map(g=>g.querySelector('ellipse')),pie=e[1]('.pie'),tapa=e[1]('.tapa')[0],humo=e[1]('.humo')[0],calor=e[1]('.calor')[0],fl=q('.fl');
+ const [rueda,eje,canto,c2,cara,po2,jugo,fibra]=['.rueda','.eje','.canto','.c2','.cara','.po2','.jugo','.fibra'].map(s=>e[2](s)[0]),tz=e[2]('.tz');
+ const mo=e[3]('.mo'),bu=e[3]('.bu'),mosto=e[3]('.mosto')[0],nata=e[3]('.nata')[0],va=e[4]('.va'),go=e[4]('.go')[0];
+ const liq=e[5]('.liq')[0],hojas=e[5]('.hojas')[0],hj=e[5]('.hj'),chorro=e[5]('.chorro')[0],g6=est[5],lin6=e[5]('.lin')[0],[edT,volT,lupa,gran,gr2,gr3,des]=['.edi','.vol','.lupa','.gran','.gr2','.gr3','.des'].map(s=>e[5](s)[0]),lupT=e[5]('.et')[1].querySelector('tspan'),mar=e[0]('.mar')[0],alas=e[0]('.ala'),brasa=e[1]('.brasa'),nub=q('.nub');let edi='';
+ const DIB=[
+ (p,t)=>{T(mar,`translate(${-122+16*Math.sin(t*.9)},${-150+9*Math.sin(t*1.700)}) rotate(${-12+8*Math.sin(t*1.100)}) scale(.9)`);const al=.35+.65*Math.abs(Math.cos(t*7));alas.forEach(x=>T(x,`scale(${al},1)`));const k=.16+.84*sua(lin(p,0,.36));T(crece,`scale(${k})`);
+  h1.forEach((g,i)=>{const a=+g.dataset.a,s=+g.dataset.s,o=[0,1,4,5,8,9,12,2,3,6,7,10,11,13][i],c=lin(p,.44+o*.024,.54+o*.024),d=a<0||(a==0&&i%2)?-1:1;T(g,`translate(${d*70*c},${-20+70*c*c}) rotate(${a+d*50*c}) scale(${s})`);O(g,1-lin(c,.5,1))});
+  O(coa,p>.42&&p<.84?1:0);const m=Math.sin(t*9),l=p<.63?-1:1;T(coa,`translate(${l*84},${-30+m*8}) rotate(${l*(30+m*14)})`);O(azu,lin(p,.8,.9))},
+ (p,t)=>{pn.forEach((g,i)=>{const c=sua(lin(p,.04+i*.03,.14+i*.03));T(g,`translate(${g.dataset.x},${-170+(+g.dataset.y+170)*c})`);O(g,c>0?1:0);pnE[i].setAttribute('fill',mez('#ead9a0','#b5611c',lin(p,.52+i*.01,.92)))});
+  const c=sua(lin(p,.38,.48));T(tapa,`translate(0,${-90*(1-c)})`);O(tapa,c);O(humo,lin(p,.55,.65)*(.6+.4*Math.sin(t*2)));T(humo,`translate(0,${-(t*8%10)})`);O(calor,lin(p,.5,.6));calor.setAttribute('stroke-dashoffset',-t*22);
+  brasa.forEach((b,i)=>{const v=(t*(.22+az(i)*.2)+az(i+5))%1;b.setAttribute('cx',-60+az(i+9)*120+6*Math.sin(t*2+i));b.setAttribute('cy',140-v*110);O(b,1-v)});
+  pie.forEach((x,i)=>x.setAttribute('fill',mez('#8b7468','#e8481c',.45+.55*lin(p,0,.3)*(.8+.2*Math.sin(t*3+i)))))},
+ (p,t)=>{const a=1.250+p*Math.PI*5,c=Math.cos(a),f=Math.sin(a),x=72*c,y=-74+7*f,rx=58*(.24+.76*Math.abs(f)),s=f>=0?1:-1,g=11*c*s;
+  eje.setAttribute('d',`M0,-78L${x+g*2.600},${y}`);canto.setAttribute('d',`M${x-g},${y-58}H${x+g}V${y+58}H${x-g}Z`);c2.setAttribute('cx',x-g);c2.setAttribute('cy',y);c2.setAttribute('rx',rx);
+  T(cara,`translate(${x+g},${y}) scale(${rx/58},1) rotate(${-a*76})`);po2.setAttribute('visibility',f<0?'visible':'hidden');
+  tz.forEach((z,i)=>T(z,`scale(${1-.92*lin(p,.08+i*.05,.3+i*.055)})`));O(fibra,lin(p,.2,.7));O(jugo,lin(p,.25,.9)*.95)},
+ (p,t)=>{mo.forEach((g,i)=>{const c=i==0?2:i==1?.12:.1+.72*az(i+40),x0=i==0?-46:i==1?48:(-60+az(i)*120),y0=i==0?-84:i==1?-58:(-22-az(i+60)*92),x=x0+(i<2?1:6)*Math.sin(t*1.300+i),y=y0+(i<2?1:4)*Math.cos(t*1.100+i*2),k=lin(p,c,c+.05);T(g,`translate(${x},${y})`);
+   g.firstChild.setAttribute('opacity',1-k);g.lastChild.setAttribute('opacity',k);const v=(t*.42+az(i+70))%1,b=bu[i];T(b,`translate(${x0+8+5*Math.sin(t*3+i)},${y0+(-126-y0)*v})`);O(b,p>c?1-lin(v,.85,1):0)});
+  mosto.setAttribute('fill',mez('#e99a2b','#f3c67a',lin(p,.1,.9)));T(nata,`translate(0,${-5*lin(p,.1,.6)+1.500*Math.sin(t*2.500)})`)},
+ (p,t)=>{va.forEach((c,i)=>{const v=(t*.085+i/18)%1,[x,y]=enRuta(v),f=v>.56;c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',f?3:4.500);c.setAttribute('fill',f?'#fff6dc':'#ffffff');O(c,(f?1:.8)*lin(p,v*.45,v*.45+.04))});
+  const v=(t*1.600)%1;T(go,`translate(151,${-42+16*v*v})`);O(go,p>.46&&v<.9?1:0)},
+ (p,t)=>{const n=sua(lin(p,.01,.24));liq.setAttribute('y',-146*n);lin6.setAttribute('transform',`translate(0,${146*(1-n)})`);O(chorro,p>.005&&p<.245?1:0);chorro.setAttribute('d',`M-3,-900H3V${-146*n-2}H-3Z`);
+  const k=p<.28?-1:p<.52?0:p<.76?1:2,ed=METAL[Math.max(k,0)],p0=[.28,.52,.76][k]||0;
+  if(edi!=ed){edi=ed;g6.setAttribute('style',vm(ed));edT.textContent=NOMB[ed];volT.textContent=VOL[ed];lupT.textContent={oro:'Oro 24K',plata:'Plata',rosa:'Oro rosa'}[ed]||''}
+  O(hojas,k<0?0:k<2?1-lin(p,p0+.22,p0+.24):1);O(lupa,k<0?0:k?1:lin(p,p0+.02,p0+.06));if(k<0)return;
+  hj.forEach((h,i)=>{const c=sua(lin(p,p0+az(i+33)*.05,p0+.045+az(i+33)*.07));T(h,`translate(${(h.dataset.x*c+6*c*Math.sin(t*.8+i)).toFixed(1)},${(-185+(+h.dataset.y+185)*c+7*c*Math.cos(t*.7+i*1.700)).toFixed(1)}) rotate(${(t*26*(i%2?1:-1)+i*40).toFixed(0)}) scale(1,${(.3+.7*Math.abs(Math.cos(t*.9+i))).toFixed(2)})`)});
+  const g=Math.abs(Math.cos(t*.7));T(gran,`rotate(${t*12}) scale(1,${.55+.45*g})`);T(gr2,`translate(${-24+3*Math.sin(t)},22) rotate(${-t*30})`);T(gr3,`translate(25,${-24+3*Math.cos(t)}) rotate(${t*36})`);T(des,`translate(${12*Math.cos(t*.5)},${-14+6*Math.sin(t*.6)}) scale(${.3+1.100*Math.pow(g,6)}) rotate(${t*20})`)}];
+ /* panel */
+ panel.innerHTML=`<div class="pasos">${PASOS.map(([a,b])=>`<p><b>${a}</b> ${b}</p>`).join('')}</div>
+ <div class="ctrl"><button type="button" aria-label="Paso anterior"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="play"></button><button type="button" aria-label="Paso siguiente"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <ol>${PASOS.map(([a],i)=>`<li><button type="button" aria-label="Paso ${i+1} de 6: ${a}"><i></i><span>${a}</span></button></li>`).join('')}</ol></div><p class="mayor">Solo para mayores de 18 años. Evita el exceso.</p>`;
+ const ps=q('.pasos p',panel),[ant,play,sig]=panel.querySelectorAll('.ctrl>button'),tabs=q('li button',panel),caja=panel.querySelector('.pasos');
+ let primera=true,paso=op.paso||0,p=0,t=2,anda=!quieto.matches,raf=0,ult=0,cam={x:W/2+W*paso,y:0,s:1},meta,de,kc=1,vivo=true;
+ const medir=()=>{const a=host.getBoundingClientRect(),b=stage.getBoundingClientRect(),[y0,y1]=CAJA[paso];if(!a.width)return;
+  const h=Math.max(b.height,24),w=b.width||a.width,s=lim(Math.min(w/384,h/(y1-y0)),.2,1.700);
+  meta={x:W/2+W*paso,y:(y0+y1)/2,s};svg.ox=(b.width?b.left-a.left+b.width/2:a.width/2);svg.oy=(b.height?b.top-a.top+h/2:a.height-20);
+  const hy=b.height?b.bottom-a.top-6:a.height,ho=svg.querySelector('.hondo');ho.setAttribute('y',hy);ho.setAttribute('height',Math.max(0,a.height-hy+12));
+  svg.classList.toggle('sinet',s<.68);svg.style.setProperty('--et',(lim(13.500*Math.max(1,s*.92),13,17)/s).toFixed(1)+'px')};
+ const pintaCam=()=>{T(mundo,`translate(${svg.ox},${svg.oy}) scale(${cam.s}) translate(${-cam.x},${-cam.y})`);T(sol,`translate(${cam.x},0)`);nub.forEach(n=>T(n,`translate(${cam.x*.85+ +n.dataset.x+W/2*.15},${n.dataset.y}) scale(${n.dataset.z})`));T(lj,`translate(${cam.x*.55},0)`);T(cr,`translate(${cam.x*.25},0)`)};
+ const pinta=()=>{DIB[paso](p,t);DESDE[paso].forEach((d,i)=>e[paso]('.et')[i].style.visibility=p<d||(!i&&(paso==5&&p>.28||!paso&&p>.62&&!quieto.matches))?'hidden':'');fl.forEach((f,i)=>T(f,`scale(${1+.08*Math.sin(t*9+i)},${1+.2*Math.sin(t*11+i*2)})`));tabs[paso].style.setProperty('--v',p.toFixed(3))};
+ const botones=()=>{play.setAttribute('aria-label',anda?'Pausar':'Reproducir');play.innerHTML=anda?'<svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';caja.setAttribute('aria-live',anda?'off':'polite')};
+ const ir=(n,suave=true)=>{const v=paso;if(v!=n){DIB[v](REPOSO[v],t)}paso=(n+6)%6;p=anda&&!quieto.matches?(primera?.32:0):REPOSO[paso];primera=false;
+  ps.forEach((x,i)=>x.classList.toggle('si',i==paso));tabs.forEach((x,i)=>{x.style.setProperty('--v',i<paso?1:0);i==paso?x.setAttribute('aria-current','step'):x.removeAttribute('aria-current')});
+  est.forEach((g,i)=>q('.et',g).forEach(l=>l.classList.toggle('si',i==paso)));
+  medir();if(!meta)return;if(suave&&!quieto.matches){de={...cam};kc=0}else{cam={...meta};kc=1}pinta();pintaCam();if(quieto.matches)tabs[paso].style.setProperty('--v',1);arranca()};
+ let espera=0;
+ const cuadro=n=>{raf=0;if(!vivo)return;const dt=Math.min(.05,(n-ult)/1000);ult=n;
+  if(kc<1){kc=Math.min(1,kc+dt/1.100);const k=sua(kc);for(const c of'xys')cam[c]=de[c]+(meta[c]-de[c])*k;pintaCam()}
+  if(anda&&!quieto.matches){t+=dt;p+=dt/DUR[paso];if(p>=1){ir(paso+1);return}pinta()}
+  arranca()};
+ const arranca=()=>{if(!raf&&vivo&&!document.hidden&&(kc<1||(anda&&!quieto.matches))){ult=performance.now();raf=requestAnimationFrame(cuadro)}
+  clearTimeout(espera);if(anda&&quieto.matches&&vivo)espera=setTimeout(()=>ir(paso+1),6500)};
+ const marcha=v=>{anda=v;botones();if(v&&!quieto.matches&&p>=.99)p=0;arranca()};
+ ant.onclick=()=>ir(paso-1);sig.onclick=()=>ir(paso+1);play.onclick=()=>marcha(!anda);tabs.forEach((x,i)=>x.onclick=()=>ir(i));
+ const cambia=()=>{if(quieto.matches)anda=false;botones();ir(paso,false)},vis=()=>arranca();
+ quieto.addEventListener('change',cambia);document.addEventListener('visibilitychange',vis);
+ const ro=new ResizeObserver(()=>{medir();if(!meta)return;if(kc>=1)cam={...meta};pintaCam()});ro.observe(stage);ro.observe(host);
+ DIB.forEach((f,i)=>f(REPOSO[i],2));botones();ir(paso,false);
+ return{pausa:()=>marcha(false),ver:(n,q)=>{anda=false;botones();ir(n,false);if(q!=null){p=q;t=2+q*9;pinta()}},get paso(){return paso},get anda(){return anda},
+  fin(){vivo=false;cancelAnimationFrame(raf);clearTimeout(espera);ro.disconnect();quieto.removeEventListener('change',cambia);document.removeEventListener('visibilitychange',vis)}}}
+</script>
+
+<script>
+/* ───────── 3. Brava: entiende, cotiza y contesta ─────────
+   Motor local sin red. Para conectar un modelo, sustituye responder() y conserva su forma de salida:
+   {t:[párrafos HTML], c:[cartas], q:[preguntas sugeridas]} */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=n=>'$'+n.toLocaleString('es-MX'),P=id=>N.prod.find(p=>p.id==id),FP='<mark class="falta">[precio]</mark>',px=(p,n=1)=>p.$==null?FP:$(p.$*n);
+const corch=s=>s.replace(/\[[^\]]+\]/g,m=>`<mark class="falta">${m}</mark>`);
+const dato=(k,n)=>N[k]?esc(N[k]):`<mark class="falta">[${n}]</mark>`;
+const waURL=t=>`https://wa.me/${N.wa}?text=${encodeURIComponent(t)}`;
+let bloqueo=false,cajas={caja:[],pers:[]},pedido={},datos={nombre:'',ciudad:'',grabado:'',mayor:false};
+const suma=()=>N.prod.reduce((a,p)=>a+(pedido[p.id]||0)*p.$,0),piezas=()=>N.prod.reduce((a,p)=>a+(pedido[p.id]||0),0);
+const sinPrecio=()=>N.prod.filter(p=>pedido[p.id]&&p.$==null).map(p=>p.n).join(' y ');
+const totalH=()=>`<b>${$(suma()+N.envio)}</b>${sinPrecio()?`, más la ${sinPrecio()}: ${FP}. Ese precio no lo tengo y te lo confirman por WhatsApp`:''}`;
+/* cajas.caja[i] = botella elegida para la caja i; vacío = por elegir */
+const faltaBot=()=>['caja','pers'].filter(k=>{for(let i=0;i<(pedido[k]||0);i++)if(!cajas[k][i])return true});
+const ponCajas=(k,n,b)=>{n=lim(n,0,99);const l=cajas[k];for(let i=pedido[k]||0;i<n;i++)l[i]=b||l[i]||l[i-1];l.length=Math.min(l.length,Math.max(n,1));pedido[k]=n};
+const botTxt=k=>{const n=pedido[k]||0,c={};for(let i=0;i<n;i++){const b=cajas[k][i]||'x';c[b]=(c[b]||0)+1}return[...METAL,'x'].filter(b=>c[b]).map(b=>(n>1?c[b]+' ':'')+(b=='x'?'por elegir':P(b).n)).join(', ')};
+const limpia=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ$ ]+/g,' ').replace(/\s+/g,' ').trim();
+const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,doce:12,quince:15,veinte:20};
+const LUGARES='Acapulco,Aguascalientes,Baja California Sur,Baja California,Cabo San Lucas,Campeche,Cancún,Celaya,Chetumal,Chiapas,Chihuahua,Chilpancingo,Ciudad de México,CDMX,Ciudad Juárez,Coahuila,Colima,Cuernavaca,Culiacán,Durango,Ensenada,Estado de México,Guadalajara,Guanajuato,Hermosillo,Hidalgo,Iguala,Irapuato,Jalisco,La Paz,León,Los Cabos,Mazatlán,Mérida,Mexicali,Michoacán,Monterrey,Morelia,Morelos,Nayarit,Nuevo León,Oaxaca,Pachuca,Playa del Carmen,Puebla,Puerto Vallarta,Querétaro,Quintana Roo,Reynosa,Saltillo,San Luis Potosí,Sinaloa,Sonora,Tabasco,Tamaulipas,Tampico,Tepic,Tijuana,Tlaxcala,Toluca,Torreón,Tuxtla Gutiérrez,Veracruz,Villahermosa,Xalapa,Yucatán,Zacatecas,Zapopan,Zihuatanejo'.split(',').map(l=>[l,limpia(l)]).sort((a,b)=>b[1].length-a[1].length);
+const lugar=s=>(LUGARES.find(([,k])=>new RegExp(`\\b${k}\\b`).test(s))||[])[0];
+
+function leerProductos(s){
+ let x=' '+s+' ';
+ x=x.replace(/media docena( de)?/g,' 6 ').replace(/(una |1 )?docena( de)?/g,' 12 ')
+  .replace(/cajas? (de regalo )?(personalizad\w*|con (el |mi |su |un |tu )?(nombre|letras?|iniciales))/g,' @pers ').replace(/personaliza\w*/g,' @pers ')
+  .replace(/oros? rosas?|\brosas?\b|rose/g,' @rosa ').replace(/\bplatas?\b|platead\w+/g,' @plata ').replace(/\boros?\b|24 ?k|dorad\w+/g,' @oro ').replace(/\bcajas?\b|estuches?/g,' @caja ');
+ x=x.replace(/@(caja|pers)((?:\s+(?!@|\d|dos\b|tres\b|cuatro\b|cinco\b|seis\b)\S+)*?)\s+(?:con|de|botella)(?:\s+(?:la|una|un|su|de|el|botella|edicion|mezcal|hojuelas))*\s+@(oro|plata|rosa)/g,(m,c,e,b)=>/\b(y|mas) una?\b/.test(e)?m:`@${c}:${b}${e} `);
+ const r=[];let n=null,sueltas=0;
+ const w=x.trim().split(/\s+/);w.forEach((k,i)=>{if(k in NUM)n=NUM[k];else if(/^\d{1,3}$/.test(k)&&!/^(ml|anos|grados|dias|mil|pesos|de)$/.test(w[i+1]||'')&&k>0)n=+k;
+  else if(k[0]=='@'){const [id,b]=k.slice(1).split(':'),y=r.find(a=>a.id==id&&(!b||a.b==b));if(y){if(n)y.n=n}else r.push({id,b,n:n||0});n=null}
+  else if(/^(botellas?|mezcales|piezas?)$/.test(k)&&n)sueltas=n});
+ if(r.some(a=>a.id=='pers')){const i=r.findIndex(a=>a.id=='caja');if(i>=0){const c=r.splice(i,1)[0],y=r.find(a=>a.id=='pers');y.n=y.n||c.n;y.b=y.b||c.b}}
+ return{r,sueltas:r.length?0:sueltas,n0:r.length?0:n}}
+
+const TEMAS=[
+ ['menor',/soy menor|menor de edad|tengo (1[0-7]|[6-9]) anos/],
+ ['salud',/embaraz|lactan|medicament|pastilla|antibiot|diabet|hipertens|presion alta|\bcruda\b|\bresaca\b|cura (la|el)|para la salud/],
+ ['manejar',/manej|conduci/],
+ ['contenido',/llavero|caballito|botana|que botella|(elegir|escoger|elijo|escojo).*botella|botella.*(elegir|escoger|elijo|escojo)|cacahuate|alerg|que (trae|incluye|lleva|viene|contiene)|contenido/],
+ ['comestible',/(comestible|se comen?\b|tragar|de verdad|\breal|hacen? dano|grado alimen).*(oro|plata|hojuela)|(oro|plata|hojuela).*(comestible|se comen?\b|tragar|de verdad|\breal|hacen? dano|grado alimen|se puede)/],
+ ['hojuelas',/hojuela|laminilla|chispa|\bbrill/],
+ ['documentos',/factur|document|certific|\brfc\b|denominacion|\bnom\b|\bnorma\b|\blote\b|permiso|legal|original|autentic|cofepris|registro|adulter/],
+ ['garantia',/garanti|\brot[ao]s?\b|quebr|devol|reembols|llega mal|se rompe|danad/],
+ ['pago',/\bpag[oau]|pagar|transfer|tarjeta|efectivo|oxxo|paypal|mercado ?pago|meses|deposit|clabe|contra ?entrega|\bcuenta\b/],
+ ['entrega',/\benvi[oa]|\benvian|entreg|llega|paqueter|tarda|cuantos dias|mandan|domicilio|cobertura|rastre|\bguia\b|recoger|tienda|ubicad|donde (estan|venden|compro)|mi ciudad/],
+ ['proceso',/proceso|como (lo |se |los )?(hacen|hace|elabora|produce)|elabora|destil|ferment|\bhorno|molienda|\btina\b|alambique|paso a paso/],
+ ['mayoreo',/mayoreo|mayorista|distribu|revend|evento|\bboda|restaurant|\bbar\b|descuento|promo|rebaja/],
+ ['quienes',/quien(es)? (son|eres|esta|los|hace)|historia|de donde|origen|la marca|maestro|mezcalero|zihuaquio|ambiente|sustentab|sobre ustedes|eres (un )?(bot|robot|persona|ia)/],
+ ['humano',/humano|asesor|hablar con|alguien|whats|telefono|llamar|contacto/],
+ ['sabor',/\bsabe\b|sabor|notas|ahumad|como (se )?(toma|sirve|tomo)|tomarlo|coctel|marid|naranja|suave|fuerte/],
+ ['grados',/grado|cuanto alcohol|graduacion/],
+ ['maguey',/cupreata|papalote|maguey|agave/],
+ ['cual',/diferencia|recomiend|cual (es|me|elijo)|mejor/],
+ ['regalo',/regal|navidad|reyes|cumple|aniversario|mi (papa|mama|novi|jefe|espos|herman|amig|suegr)|para un detalle/],
+ ['precios',/precio|cuanto|cuesta|\bvale|cotiz|costo|lista|catalogo|presentacion|que venden|productos|botellas/],
+ ['pedido',/mi pedido|carrito|total|comprar|ordenar|\bpedir|finaliz|cerrar|quiero (uno|una|mezcal)|ver pedido/],
+ ['gracias',/gracias|perfecto|\bok\b|excelente|listo|\bsale\b|\bva\b/],
+ ['hola',/^(hola|buen[ao]s|que tal|hey|ola|que onda)/]];
+
+const NOSE='Ese dato no lo tengo y no te lo voy a inventar.';
+const R={
+ menor:()=>(bloqueo=true,pedido={},cajas={caja:[],pers:[]},{t:['Aquí nos despedimos: vendemos solo a mayores de 18 años.']}),
+ salud:()=>({t:['De salud no doy consejo. El mezcal es una bebida fuerte, no una medicina: si hay embarazo, lactancia o tratamiento de por medio, mejor no lo tomes y pregúntale a tu médico.'],q:['Quiero regalarlo']}),
+ manejar:()=>({t:['Si manejas, no tomes. La botella no se echa a perder por esperarte.']}),
+ comestible:()=>({t:[`La etiqueta de la Oro dice 24K. La ficha que diga si las hojuelas son de grado alimenticio: ${dato('fichaMetal','ficha del oro, la plata y el oro rosa')}. ${N.fichaMetal?'':NOSE+' Pídela por WhatsApp antes de comprar.'}`],c:N.fichaMetal?[]:['pregunta'],q:['¿Cómo son las hojuelas?','¿Cuánto cuesta?']}),
+ hojuelas:(s,r=[])=>({t:['Son láminas delgadas y arrugadas que flotan en el mezcal. Con el reposo, la mayoría se asienta: agita con suavidad antes de servir para que caigan en el vaso.'],c:['hojuelas:'+((r.find(a=>['oro','plata','rosa'].includes(a.id))||{}).id||'oro')],d:[`¿Grado alimenticio? ${dato('fichaMetal','ficha del oro, la plata y el oro rosa')}. ${N.fichaMetal?'':'Pídela por WhatsApp antes de comprar.'}`],q:['¿Cuánto cuesta?','¿Cuál me recomiendas?']}),
+ documentos:s=>({t:[/factur|rfc/.test(s)?`Factura: ${dato('factura','si se factura y qué datos piden')}. ${N.factura?'':'No lo tengo confirmado; pregúntalo por WhatsApp antes de pagar.'}`:'En la etiqueta puedes comprobar: Mezcal Artesanal, 100% agave cupreata, Denominación de Origen Protegida y hecho en el estado de Guerrero.',/factur|rfc/.test(s)?'':`<ul><li>Certificado y lote: ${dato('certificado','número de certificado y lote')}</li><li>Factura: ${dato('factura','si se factura y qué datos piden')}</li></ul>`,/factur|rfc/.test(s)||N.factura&&N.certificado?'':'Lo que está entre corchetes no lo tengo. Pídelo por WhatsApp antes de pagar.'],c:N.factura&&N.certificado?[]:['pregunta'],q:['¿Cómo se paga?','¿Cuánto cuesta?']}),
+ garantia:()=>({t:[`Si la botella llega rota o abierta: ${dato('garantia','política de cambio o reembolso')}.`,N.garantia?'':`${NOSE} Pídela por escrito en WhatsApp antes de pagar y, al recibir, toma foto del paquete antes de abrirlo.`],c:N.garantia?[]:['pregunta'],q:['¿Cuánto tarda el envío?','¿Cómo se paga?']}),
+ pago:s=>({t:[(/tarjeta|efectivo|oxxo|paypal|mercado|meses|contra ?entrega/.test(s)?'Por ahora solo por transferencia.':'Se paga por transferencia.')+' La cuenta te la dan por WhatsApp, nunca en esta página.',`Antes de transferir, revisa que el número sea el <b>${N.waTxt}</b> y que el total coincida con tu pedido.`],q:piezas()?['Ver mi pedido','¿Dan factura?']:['¿Cuánto cuesta?','¿Dan factura?']}),
+ entrega:l=>({t:[`${l?`A ${esc(l)} sí llega. `:'Enviamos a todo México. '}El envío cuesta <b>${$(N.envio)}</b>.`,`<ul><li>Tiempo de entrega: ${dato('entrega','días de entrega')}</li><li>Paquetería: ${dato('paqueteria','paquetería y número de guía')}</li></ul>`,N.entrega?'':'El tiempo de entrega no lo tengo. Si es para una fecha, confírmala por WhatsApp antes de pagar.'],q:l||datos.ciudad?['¿Cuánto cuesta?','¿Y si llega rota?']:['Soy de Guadalajara','¿Cuánto cuesta?','¿Y si llega rota?']}),
+ proceso:()=>({t:['Aquí lo tienes, en seis pasos. Puedes pausarlo o tocar el paso que quieras.'],c:['proceso'],d:[`El dibujo enseña el método artesanal en general. De nuestra fábrica me falta: ${dato('horno','horas de horno')} y ${dato('molienda','equipo de molienda')}.`],q:['¿A qué sabe?','¿Cuál me recomiendas?','¿Cuánto cuesta?']}),
+ mayoreo:()=>({t:[`Precio de mayoreo o para eventos: ${dato('mayoreo','precio por volumen')}. ${N.mayoreo?'':'No lo tengo, pero te dejo la pregunta escrita para WhatsApp.'}`],c:['pregunta'],q:['¿Cuánto cuesta?']}),
+ quienes:s=>({t:[/bot|robot|persona|\bia\b|eres/.test(s)?'Soy Brava, la asistente automática de La Ingobernable. Si quieres hablar con una persona, está el WhatsApp.':'',
+  'Somos La Ingobernable, mezcal de Zihuaquio hecho en Guerrero por manos mexicanas. Artesanal, de maguey cupreata, y con compromiso con el medio ambiente.',`<ul><li>Maestro mezcalero: ${dato('maestro','nombre')}</li><li>Desde: ${dato('fundacion','año')}</li></ul>`],q:['¿Cómo lo hacen?','¿Cuál me recomiendas?']}),
+ humano:()=>({t:[`Claro. Escribe al <b>${N.waTxt}</b>.`],c:['wa']}),
+ sabor:()=>({t:['Sírvelo derecho, a sorbos chicos y con una rodaja de naranja. Es fuerte: ten agua a la mano y no lleves prisa.',`Notas de cata: ${dato('cata','notas del maestro mezcalero')}. ${N.cata?'':'Esas prefiero que te las dé quien lo hizo.'}`],q:['¿Cuál me recomiendas?','¿Cómo lo hacen?']}),
+ grados:()=>({t:[`Graduación de cada edición: ${dato('grados','grados de alcohol de Plata, Oro y Oro Rosa')}. ${N.grados?'':NOSE+' Viene en la etiqueta; pídela por WhatsApp.'}`],c:N.grados?[]:['pregunta'],q:['¿Cómo se toma?','¿Cuánto cuesta?']}),
+ maguey:()=>({t:['Es 100% cupreata, un maguey de la sierra de Guerrero y Michoacán que allá llaman papalote. Tiene pencas anchas y dientes color cobre: de ahí el nombre.'],q:['¿Cómo lo hacen?','¿A qué sabe?']}),
+ cual:()=>({t:['Depende de para quién es:',`<ul><li><b>Para empezar:</b> la Plata, ${px(P('plata'))}, la de mejor precio.</li><li><b>Para lucir la mesa:</b> la Oro 24K o la Oro Rosa, ${px(P('oro'))} cada una. Las hojuelas se mueven al servir.</li><li><b>Para regalar:</b> la caja personalizada, ${$(P('pers').$)}, con el nombre de quien la recibe.</li></ul>`],q:['¿Cómo son las hojuelas?','Quiero una Plata','Quiero una caja personalizada']}),
+ contenido:s=>/alerg|cacahuate|nuez|gluten/.test(s)?{t:[`Alérgenos de la botana: ${dato('alergenos','ingredientes y alérgenos')}. ${N.alergenos?'':'Como es sorpresa, no los tengo. Si la caja es para alguien con alergia, pregunta antes de pedir.'}`],c:N.alergenos?[]:['pregunta'],q:['¿Qué trae la caja?']}:
+  {t:['Las dos cajas traen la botella que tú elijas, llavero y caballitos exclusivos de la marca, más una botana sorpresa. La personalizada lleva además nombre o letras especiales.',`Caballitos por caja: ${dato('caballitos','número de caballitos')}.`],c:['regalo'],q:['Quiero una caja personalizada','¿Hacen envíos?']},
+ regalo:()=>({t:['Buen regalo. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.',`¿Es para una fecha? Tiempo de entrega: ${dato('entrega','días de entrega')}. ${N.entrega?'':'Confírmalo por WhatsApp antes de pagar.'}`],c:['regalo'],q:['Quiero una caja personalizada','¿Cuántos caballitos trae?','¿Hacen envíos?']}),
+ precios:()=>({t:[`Estos son los precios. El envío cuesta ${$(N.envio)} a todo México. Suma lo que quieras y te hago la cuenta.`],c:['precios'],q:['¿Cómo son las hojuelas?','¿Cuál me recomiendas?','¿Cómo se paga?']}),
+ pedido:()=>piezas()?{t:['Aquí está tu pedido. Revísalo y mándalo por WhatsApp.'],c:['pedido']}:{t:['Todavía no llevas nada. Elige y te hago la cuenta.'],c:['precios'],q:['¿Cuál me recomiendas?']},
+ gracias:()=>({t:[piezas()?'A ti. Tu pedido sigue aquí, listo para WhatsApp.':'A ti. Aquí sigo si se te antoja algo.'],q:piezas()?['Ver mi pedido']:['¿Cuánto cuesta?']}),
+ hola:()=>({t:['Qué gusto. ¿El mezcal es para ti o para regalar?'],q:['Para mí','Quiero regalarlo','¿Cuánto cuesta?']})};
+
+function responder(orig){
+ if(bloqueo)return R.menor();
+ const s=limpia(orig),{r,sueltas,n0}=leerProductos(s),l=lugar(s);
+ if(l)datos.ciudad=l;
+ const gr=orig.match(/(?:nombre|letras|iniciales|diga)\s+(?:de\s+|que diga\s+)?["“«]?([\p{L}\d][\p{L}\d .&'-]{0,40})/iu);
+ let tm=TEMAS.filter(([,x])=>x.test(s)).map(a=>a[0]);
+ for(const f of['menor','salud','manejar','comestible'])if(tm.includes(f))return R[f](s);
+ const mira=/\bver\b|como (son|es|se ve)|ensena|muestra|detalle/.test(s),compra=!mira&&/quiero|dame|agreg|ponme|anad|llevo|mandame|pedir|compr|cotiz|suma|ordenar|necesito|cuanto (sale|seria|es|cuesta|me)/.test(s),quita=/\b(quita|elimina|borra|cancela|ya no)\b/.test(s);
+ if(r.length&&quita){r.forEach(a=>{pedido[a.id]=0;if(cajas[a.id])cajas[a.id]=[]});return piezas()?{t:['Listo, lo quité.'],c:['pedido']}:{t:['Listo, lo quité. Tu pedido quedó vacío.'],c:['precios']}}
+ if(tm.includes('contenido')&&!compra&&(!r.length||r.some(a=>a.id=='caja'||a.id=='pers')))return R.contenido(s);
+ tm=tm.filter(k=>k!='contenido');
+ if(tm.includes('hojuelas')&&!(r.length&&(compra||r.some(a=>a.n))))return R.hojuelas(s,r);
+ if(mira&&r.length&&r.every(a=>['oro','plata','rosa'].includes(a.id)))return R.hojuelas(s,r);
+ /* contestó cuál botella va en la caja */
+ if(faltaBot().length&&r.length==1&&METAL.includes(r[0].id)&&!r[0].n&&s.split(' ').length<5&&!/cuanto|precio|cuesta/.test(s)){faltaBot().forEach(k=>{for(let i=0;i<pedido[k];i++)cajas[k][i]=cajas[k][i]||r[0].id});return{t:[`Listo, la caja va con la ${P(r[0].id).n}. Revisa tu pedido y mándalo.`],c:['pedido']}}
+ const conNombre=gr&&r.some(a=>a.id=='pers')&&!/^(para|o|y|especial)/i.test(gr[1]);
+ const duro=tm.filter(k=>['documentos','garantia','pago','proceso','mayoreo','quienes','sabor','humano','grados','maguey','cual'].includes(k));
+ if(r.length&&(conNombre||r.some(a=>a.b)||r.some(a=>a.n)||(compra&&!/cuanto cuesta|precio/.test(s))||(l&&!duro.length)||!tm.length)){
+  if(!r.some(a=>a.n)&&!compra&&!l&&!conNombre&&!r.some(a=>a.b)){const t=r.map(a=>`<b>${P(a.id).n}</b>: ${px(P(a.id))}. ${corch(P(a.id).d)}`);return{t,q:r.map(a=>`Quiero una ${P(a.id).n}`).concat('¿Hacen envíos?')}}
+  const mas=/\bmas\b|agreg|suma|anad|otr[ao]/.test(s);
+  const visto={};r.forEach(a=>{const sigue=mas||visto[a.id],hay=pedido[a.id]||0;visto[a.id]=1;
+   if(!cajas[a.id]){pedido[a.id]=lim((sigue?hay:0)+(a.n||1),0,99);return}
+   const n=sigue?hay+(a.n||1):a.n||(a.b&&hay)||1;if(!sigue&&a.b){pedido[a.id]=0;cajas[a.id]=[]}ponCajas(a.id,n,a.b)});
+  if(conNombre)datos.grabado=gr[1].replace(/\s+(a|para|en|con)\s.*$/i,'').replace(/\s*(\by\b|,)\s+(una\s+|la\s+|su\s+)?(botella|plata|oro)\b.*$/i,'').slice(0,24).trim();
+  const t=[`${Object.keys(visto).map(k=>`${pedido[k]} × ${P(k).n}`).join(' y ')}${datos.ciudad?` a ${esc(datos.ciudad)}`:''}. Con envío son ${totalH()}.`];
+  if(piezas()>5)t.push(`Por ser varias piezas, confirma el costo de envío y el mayoreo: ${dato('mayoreo','precio por volumen')}.`);
+  const enCaja=Object.keys(visto).filter(k=>cajas[k]),sinBot=enCaja.some(k=>faltaBot().includes(k));
+  if(sinBot)t.push('¿Qué botella quieres en la caja? Elígela aquí abajo.');else enCaja.forEach(k=>t.push(`${P(k).n}, con ${pedido[k]>1?'botellas':'botella'}: ${botTxt(k)}.`));
+  if(r.some(a=>a.id=='pers'))t.push(datos.grabado?`La caja va con «${esc(datos.grabado)}».`:'¿Qué nombre o letras lleva la caja? Escríbelo abajo.');
+  const extra=duro.filter(k=>k!='cual')[0];if(extra){const e=R[extra](s);t.push(...e.t)}
+  return{t,c:['pedido'],q:sinBot?METAL.map(k=>'Con '+P(k).n):[]}}
+ if(r.length&&/cuanto|precio|cuesta|vale/.test(s)&&!duro.length&&!tm.includes('entrega'))return{t:r.map(a=>`<b>${P(a.id).n}</b>: ${px(P(a.id))}. ${corch(P(a.id).d)}`).concat(`El envío cuesta ${$(N.envio)} a todo México.`),q:r.map(a=>`Quiero una ${P(a.id).n}`)};
+ const cuantas=sueltas||(n0&&(compra||/^\d+$/.test(s))&&!tm.some(k=>k!='pedido')?n0:0);
+ if(cuantas)return{t:[`¿${cuantas} de cuál? Elige y te hago la cuenta.`],c:['precios']};
+ if(/^para mi$|es para mi/.test(s))return R.cual();
+ 
+ if(tm.includes('entrega')||tm.includes('pago')||tm.includes('garantia')||tm.includes('mayoreo'))tm=tm.filter(k=>k!='precios'&&k!='gracias');
+ if(tm.includes('grados'))tm=tm.filter(k=>k!='precios');
+ if(tm.includes('garantia'))tm=tm.filter(k=>k!='entrega');
+ if(tm.includes('entrega'))tm=tm.filter(k=>k!='regalo');
+ if(tm.length>1)tm=tm.filter(k=>k!='hola'&&k!='gracias');
+ if(tm.includes('proceso'))tm=tm.filter(k=>!['quienes','maguey','sabor'].includes(k));
+ if(tm.includes('humano')&&tm.length>1)tm=tm.filter(k=>k!='humano');
+ if(tm.includes('regalo'))tm=tm.filter(k=>k!='precios'&&k!='cual');
+ if(!tm.length&&l)return R.entrega(l);
+ if(!tm.length&&/\bjoven(es)?\b/.test(s))return{t:['Ahora las botellas son Plata, Oro 24K y Oro Rosa.'],c:['precios']};
+ if(!tm.length)return{t:['Eso no lo sé, y prefiero decírtelo a inventarte algo. Te dejo la pregunta escrita para que te la contesten por WhatsApp.'],c:['pregunta'],q:['¿Cuánto cuesta?','¿Cómo lo hacen?']};
+ const a=R[tm[0]](tm[0]=='entrega'?l:s);
+ if(tm[1]){const b=R[tm[1]](tm[1]=='entrega'?l:s);a.t=a.t.concat(b.t);a.c=[...new Set([...(a.c||[]),...(b.c||[])])];a.q=[...new Set([...(b.q||[]),...(a.q||[])])].slice(0,3)}
+ return a}
+
+function textoPedido(){
+ const f=N.prod.filter(p=>pedido[p.id]).map(p=>`• ${pedido[p.id]} × ${p.n}${p.id=='pers'&&datos.grabado?` (dice: ${datos.grabado})`:''}${cajas[p.id]?`, con ${pedido[p.id]>1?'botellas: ':'botella '}${botTxt(p.id)}`:''}: ${p.$==null?'precio por confirmar':$(pedido[p.id]*p.$)}`);
+ return ['Hola, La Ingobernable. Quiero hacer este pedido:','',...f,'',`Productos: ${$(suma())}`,`Envío${datos.ciudad?' a '+datos.ciudad:''}: ${$(N.envio)}`,`Total${sinPrecio()?' sin la '+sinPrecio():''}: ${$(suma()+N.envio)} MXN`,'',
+  `Nombre: ${datos.nombre||'(lo confirmo aquí)'}`,`Ciudad: ${datos.ciudad||'(la confirmo aquí)'}`,'Pago: transferencia',...(datos.mayor?['Soy mayor de 18 años.']:[])].join('\n')}
+</script>
+
+<script>
+/* ───────── 4. Interfaz ───────── */
+{
+const id=x=>document.getElementById(x),B=document.body,hilo=id('hilo'),log=id('log'),msg=id('msg'),barra=id('barra');
+const AV='<svg class="av" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="50" fill="#c4122f"/><g transform="translate(0,30) scale(.56)">'+[-66,66,-34,34,0].map(a=>`<g transform="rotate(${a})">${penca(118,27,'#ffd25e','#e79a26')}</g>`).join('')+'</g></svg>';
+const emblema=(x,y,z,a='#ffd25e',b='#e79a26')=>`<g transform="translate(${x},${y}) scale(${z})">${[-62,62,-32,32,0].map(g=>`<g transform="rotate(${g})">${penca(118,27,a,b)}</g>`).join('')}</g>`;
+const copita=(x,y,z)=>`<g transform="translate(${x},${y}) scale(${z})"><path d="M-17,-62L-13,0H13L17,-62Z" fill="#fff" fill-opacity=".75"/><path d="M-15.500,-46L-12.500,-7H12.500L15.500,-46Z" fill="#f3dc9a"/><path d="M-13,-7L-12.500,0H12.500L13,-7Z" fill="#e4c27a"/><path d="M8,-60L6,-4H10L14,-60Z" fill="#7a2f10" fill-opacity=".16"/><path d="M-17,-62L-13,0H13L17,-62Z" fill="none" stroke="#5b2a10" stroke-opacity=".6" stroke-width="2" stroke-linejoin="round"/>${emblema(0,-19,.13,'#c4122f','#96091f')}</g>`;
+const TRAE=[
+ ['Botella a tu elección',`<ellipse cy="40" rx="46" ry="5" fill="#2a0f08" fill-opacity=".18"/>${[['plata',-27,36,.36],['rosa',27,36,.36],['oro',0,41,.4]].map(([k,x,y,z])=>`<g transform="translate(${x},${y}) scale(${z})">${botella(k,{n:16,s:1.700})}</g>`).join('')}`],
+ ['Llavero exclusivo',`<circle cy="-30" r="14" fill="none" stroke="#8b9299" stroke-width="5"/><path d="M-10,-39A14,14 0 0 1 5,-43" stroke="#e8edf0" stroke-width="2.500" fill="none" stroke-linecap="round"/><rect x="-4" y="-19" width="8" height="13" rx="4" fill="none" stroke="#8b9299" stroke-width="3.500"/><path d="M0,-8L23,-2L27,11L23,27L0,42L-23,27L-27,11L-23,-2Z" fill="#220d08" stroke="#e3a62b" stroke-width="3.500" stroke-linejoin="round"/>${emblema(0,29,.23)}`],
+ ['Caballitos exclusivos',`<ellipse cy="40" rx="40" ry="5" fill="#2a0f08" fill-opacity=".18"/>${copita(-17,36,1)}${copita(18,41,1.120)}`],
+ ['Botana sorpresa',`<ellipse cy="40" rx="34" ry="5" fill="#2a0f08" fill-opacity=".18"/><path d="M-27,-26L-31,38Q0,45 31,38L27,-26Z" fill="#c98a55"/><path d="M12,-26L15,42Q26,41 31,38L27,-26Z" fill="#9c5f35" fill-opacity=".55"/><path d="M-27,-26L-24,-40L-16,-34L-8,-41L0,-34L8,-41L16,-34L24,-40L27,-26Z" fill="#e0a872"/><rect x="-29" y="-28" width="58" height="8" rx="3" fill="#c4122f"/><text y="27" text-anchor="middle" font-family="Antonio,Arial Narrow,sans-serif" font-weight="700" font-size="42" fill="#fff1d3">?</text>`]];
+const trae=()=>`<div class="trae">${TRAE.map(([n,g])=>`<div><svg viewBox="-50 -50 100 100" aria-hidden="true">${g}</svg>${n}</div>`).join('')}</div>`;
+const mini=p=>p.id=='caja'||p.id=='pers'?`<svg viewBox="-80 -140 160 150" aria-hidden="true">${regalo(p.id=='pers'?'Ana':null)}</svg>`:`<svg viewBox="-80 -214 160 220" aria-hidden="true">${botella(p.id,{n:26,s:1.500})}</svg>`;
+let dichos=[],escena=null,enChat=false,ultima='',tarjeta=null,ocupado=0;
+
+const filas=l=>l.map(p=>`<div class="prod">${mini(p)}<h3>${p.n}</h3><span class="pr">${px(p)}</span><p>${corch(p.d)}</p><div class="cant" data-p="${p.id}"><button type="button" class="menos" aria-label="Quitar ${p.n}"><span>−</span></button><output aria-live="off">0</output><button type="button" class="mas" aria-label="Agregar ${p.n}"><span>+</span></button></div>${cajas[p.id]?`<div class="elige" data-caja="${p.id}"></div>`:''}</div>`).join('');
+const TXT={oro:()=>'<b>Oro de 24K.</b> Amarillo encendido, brillo cálido.',plata:()=>`<b>Plata.</b> Brillo blanco y frío. Pureza: ${dato('purezaPlata','pureza de la plata')}.`,rosa:()=>`<b>Oro rosa.</b> Tono cobrizo, brillo suave. Pureza: ${dato('purezaRosa','kilates del oro rosa')}.`};
+function vitrina(ed){
+ const d=el('div','carta vit'),u='v'+(++uid);
+ d.innerHTML=`<svg viewBox="-150 -220 300 232" role="img"><defs><radialGradient id="${u}"><stop offset="0" stop-color="var(--h2)" stop-opacity=".5"/><stop offset="1" stop-color="var(--h2)" stop-opacity="0"/></radialGradient><clipPath id="${u}c"><circle r="56"/></clipPath></defs>
+ <ellipse cx="-64" cy="-84" rx="120" ry="128" fill="url(#${u})"/><ellipse cx="-64" cy="3" rx="78" ry="6" fill="#000" fill-opacity=".45"/><g transform="translate(-64,0)">${botella('oro',{libre:1,noche:1,n:96,s:1.100,et:.42})}</g>
+ <path d="M34,-92L6,-70" stroke="#fff1d3" stroke-width="1.500"/><g transform="translate(84,-118)"><circle r="56" fill="#0f0503"/><g clip-path="url(#${u}c)">${[[0,1,31,5],[-35,-28,13,9],[33,-32,14,14],[36,26,12,21],[-33,32,14,26],[0,-45,8,31],[3,45,9,38]].map(([x,y,z,i])=>`<g class="mc" data-x="${x}" data-y="${y}">${lamina(i,z)}</g>`).join('')}${destello(8,-8,1)}${destello(-30,-24,.6)}${destello(30,24,.5)}</g><circle r="56" fill="none" stroke="var(--h2)" stroke-width="5"/><path d="M-42,-14A44,44 0 0 1 -14,-42" stroke="#fff" stroke-opacity=".45" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+ <text x="84" y="-40" text-anchor="middle" font-family="Hanken Grotesk,sans-serif" font-size="13" font-weight="700" fill="#fff1d3">De cerca</text></svg>
+ <div class="metal" role="group" aria-label="Elige las hojuelas">${METAL.map(k=>`<button type="button" data-ed="${k}"><i style="${vm(k)}"></i>${P(k).n}</button>`).join('')}</div>
+ <div class="vtx"><p aria-live="polite"></p><div class="acc"><button type="button" class="btn sec" data-agita>Agitar</button><button type="button" class="btn" data-suma></button></div></div>`;
+ const g=d.querySelector('svg'),T=(e,v)=>e.setAttribute('transform',v),R=Math.random,sm=d.querySelector('[data-suma]');let raf=0,t0=0,ult=0;
+ const hs=[...g.querySelectorAll('.hj')].map((e,i)=>({e,x:+e.dataset.x,y:+e.dataset.y,vx:0,vy:0,a:i*40,w:0,f:az(i)*6,fin:-9})),mc=[...g.querySelectorAll('.mc')],ds=[...g.querySelectorAll('.des')],dt0=ds.map(x=>x.getAttribute('transform').replace(/scale.*/,''));
+ const lado=y=>y>-118?63:63+(y+118)*1.100,pon=T1=>{hs.forEach(h=>T(h.e,`translate(${h.x.toFixed(1)},${h.y.toFixed(1)}) rotate(${h.a.toFixed(0)}) scale(1,${(.3+.7*Math.abs(Math.cos(h.f))).toFixed(2)})`));
+  const q=6*(1-Math.exp(-T1*.45));mc.forEach((m,i)=>T(m,`translate(${+m.dataset.x+3*Math.sin(q*2+i)},${+m.dataset.y+3*Math.cos(q*2+i*2)}) rotate(${q*(i%2?-40:32)+i*50}) scale(1,${.5+.5*Math.abs(Math.cos(q+i*.8))})`));ds.forEach((x,i)=>T(x,`${dt0[i]} scale(${(.35+.9*Math.abs(Math.sin(q*1.600+i*1.300))).toFixed(2)})`))};
+ const mueve=n=>{raf=0;const dt=Math.min(.04,(n-ult)/1000),t=(n-t0)/1000,en=Math.exp(-t*.55);ult=n;
+  hs.forEach((h,i)=>{h.vx+=(Math.sin(h.y/20+t*3+i)*90*en-h.vx*1.500)*dt;h.vy+=(27-h.vy*1.150)*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.a+=h.w*dt;h.w*=1-.5*dt;h.f+=(.5+Math.abs(h.vy)*.05)*dt*(.3+en);
+   const l=lado(h.y);if(Math.abs(h.x)>l){h.x=l*Math.sign(h.x);h.vx*=-.4}if(h.y<-140){h.y=-140;h.vy=Math.abs(h.vy)*.2}if(h.y>h.fin&&h.vy>0){h.y+=(h.fin-h.y)*Math.min(1,dt*8);h.vy*=.7;h.vx*=.9;h.w*=.9}});
+  pon(t);if(t<7&&d.isConnected&&!document.hidden)raf=requestAnimationFrame(mueve)};
+ const agita=()=>{hs.forEach((h,i)=>{h.fin=i%5<3?-4-R()*11:-14-R()*124;h.vx=(R()-.5)*300;h.vy=-60-R()*260;h.w=(R()-.5)*420;if(quieto.matches){h.x=(R()-.5)*124;h.y=-7-R()*130;h.a=R()*360;h.f=R()*6}});
+  if(quieto.matches){pon(R()*6);return}t0=ult=performance.now();raf||(raf=requestAnimationFrame(mueve))};
+ const rot=()=>{const n=pedido[ed]||0;sm.textContent=n?`Agregar otra (llevas ${n})`:`Agregar ${P(ed).n}`};
+ const elige=k=>{ed=k;d.style.cssText=vm(k);g.querySelector('.edi').textContent=NOMB[k];g.querySelector('.vol').textContent=VOL[k];g.setAttribute('aria-label',`Botella ${P(k).n} con sus hojuelas y una vista de cerca`);
+  d.querySelectorAll('[data-ed]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ed==k));d.querySelector('.vtx p').innerHTML=`${TXT[k]()} <span style="white-space:nowrap">Precio: <b>${px(P(k))}</b></span>`;rot()};
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.closest('svg'))agita();return}if(b.dataset.ed){elige(b.dataset.ed);agita()}else if('agita'in b.dataset)agita();else{pedido[ed]=lim((pedido[ed]||0)+1,0,99);refresca()}});
+ elige(ed);pon(2);d.rot=rot;d.listo=ya=>ya||agita();return d}
+const CARTAS={
+ hojuelas:(ed='oro')=>vitrina(ed),
+ precios:()=>{const d=el('div','carta');d.innerHTML=filas(N.prod)+'<div class="pie"><span class="cta"></span><button type="button" class="btn" data-ped>Ver pedido</button></div>';return d},
+ regalo:()=>{const d=el('div','carta');d.innerHTML=trae()+filas(N.prod.filter(p=>['caja','pers'].includes(p.id)))+'<div class="pie"><span class="cta"></span><button type="button" class="btn" data-ped>Ver pedido</button></div>';return d},
+ wa:()=>{const d=el('div','acc');d.innerHTML=`<a class="btn" target="_blank" rel="noopener" href="${waURL('Hola, La Ingobernable. Tengo una duda sobre su mezcal.')}">Escribir por WhatsApp</a>`;return d},
+ pregunta:()=>{const d=el('div','acc');d.innerHTML=`<a class="btn" target="_blank" rel="noopener" href="${esc(waURL('Hola, La Ingobernable. Tengo esta duda: '+ultima))}">Preguntar por WhatsApp</a>`;return d},
+ proceso:()=>{const d=el('div','verproc');d.innerHTML='<div class="lienzo"></div><div class="panel"></div>';d.monta=()=>{escena&&escena.pausa();escena=crearEscena(d.firstChild,d.firstChild,d.lastChild)};return d},
+ pedido:()=>{if(tarjeta){const n=el('p');n.textContent='El pedido actualizado está más abajo.';tarjeta.replaceWith(n)}tarjeta=el('div','carta ped');pintaPedido(true);return tarjeta}};
+function el(t,c){const e=document.createElement(t);if(c)e.className=c;return e}
+
+/* selector de botella: una fila por caja; de 7 en adelante, una para todas */
+function pintaElige(d){const k=d.dataset.caja,q=pedido[k]||0,todas=q>6,f=todas?1:Math.max(1,q),v=cajas[k],ll=f+'|'+(todas?q:'');
+ if(d.dataset.ll!=ll){d.dataset.ll=ll;const cual=d.dataset.tit?` de la ${P(k).n.toLowerCase()}`:'';
+  d.innerHTML=[...Array(f)].map((_,i)=>{const t=todas?`Botella para las ${q} cajas (para mezclar, acláralo por WhatsApp)`:f>1?`Botella${cual||' de la caja'} ${i+1}`:cual?`Botella${cual}`:'Elige la botella';
+   return`<div class="metal" role="group" aria-label="${t}"><p>${t}</p>${METAL.map(m=>`<button type="button" data-ix="${todas?'*':i}" data-bot="${m}"><i style="${vm(m)}"></i>${P(m).n}</button>`).join('')}</div>`}).join('')}
+ d.querySelectorAll('[data-bot]').forEach(b=>{const i=b.dataset.ix,m=b.dataset.bot;b.setAttribute('aria-pressed',i=='*'?[...Array(q)].every((_,j)=>v[j]==m):v[i]==m)});
+ [...d.children].forEach((g,i)=>g.classList.toggle('pend',q>0&&!(todas?!faltaBot().includes(k):v[i])))}
+
+function pintaPedido(todo){
+ if(!tarjeta)return;const vacio=!piezas();
+ const llave=[!!pedido.caja,!!pedido.pers,vacio].join();
+ if(todo||tarjeta.dataset.llave!=llave){
+  tarjeta.dataset.llave=llave;
+  tarjeta.innerHTML=vacio?'<h3>Tu pedido está vacío</h3><div class="chips"><button type="button" class="chip">¿Cuánto cuesta?</button></div>':
+  `<h3>Tu pedido</h3><div class="ren"></div>${['caja','pers'].filter(k=>pedido[k]).map(k=>`<div class="elige" data-caja="${k}" data-tit="1"></div>`).join('')}${pedido.pers?'<div class="placa"></div>':''}
+  <div class="campos">${pedido.pers?'<label for="fGrab">Nombre o letras de la caja<input id="fGrab" data-d="grabado" maxlength="24" placeholder="Ej.: Ana"></label>':''}
+  <label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label></div>
+  <label class="edad" for="fEdad"><input id="fEdad" type="checkbox">Soy mayor de 18 años</label><p class="err" role="alert" hidden></p>
+  <div class="acc"><a class="btn" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a><button type="button" class="btn sec" data-copia>Copiar pedido</button></div>
+  <details><summary>Ver el mensaje que se envía</summary><pre></pre></details>`;
+  if(!vacio){tarjeta.querySelectorAll('[data-d]').forEach(i=>i.value=datos[i.dataset.d]);tarjeta.querySelector('#fEdad').checked=datos.mayor}}
+ if(vacio)return;
+ tarjeta.querySelector('.ren').innerHTML=N.prod.filter(p=>pedido[p.id]).map(p=>`<span>${pedido[p.id]} × ${p.n}${cajas[p.id]?`<small>${pedido[p.id]>1?'Botellas':'Botella'}: ${botTxt(p.id)}</small>`:''}</span><span>${px(p,pedido[p.id])}</span>`).join('')+`<span>Envío a todo México</span><span>${$(N.envio)}</span><span class="tot">${sinPrecio()?'Total sin '+sinPrecio():'Total'}</span><span class="tot">${$(suma()+N.envio)}</span>`;
+ const pl=tarjeta.querySelector('.placa');if(pl)pl.innerHTML=`<svg viewBox="-90 -140 180 146" role="img" aria-label="Vista previa de la caja: ${esc(datos.grabado||'sin nombre')}">${regalo(datos.grabado)}</svg>`;
+ tarjeta.querySelector('pre').textContent=textoPedido();tarjeta.querySelector('[data-wa]').href=waURL(textoPedido())}
+
+function refresca(){
+ document.querySelectorAll('.cant').forEach(c=>{const n=pedido[c.dataset.p]||0;c.classList.toggle('cero',!n);c.querySelector('output').textContent=n;c.querySelector('.menos').disabled=!n});
+ const n=piezas(),txt=n?`${n} ${n==1?'pieza':'piezas'}, ${$(suma()+N.envio)}${sinPrecio()?' + '+sinPrecio():' con envío'}`:'Suma lo que quieras';
+ document.querySelectorAll('.cta').forEach(x=>x.textContent=txt);document.querySelectorAll('[data-ped]').forEach(x=>x.hidden=!n);
+ document.querySelectorAll('.vit').forEach(v=>v.rot&&v.rot());barra.classList.toggle('si',!!n);barra.querySelector('span').innerHTML=txt.replace(/ con envío$/,'<em> con envío</em>');pintaPedido();document.querySelectorAll('.elige').forEach(pintaElige);guarda()}
+
+function guarda(){try{sessionStorage.setItem('ingobernable',JSON.stringify(foto()))}catch{}}
+const foto=()=>({dichos,pedido,cajas,datos:{...datos},borrador:msg.value});
+const baja=(m,s)=>log.scrollTo({top:m.offsetTop-14,behavior:s&&!quieto.matches?'smooth':'auto'});
+
+function entraChat(ya){
+ if(enChat)return;enChat=true;const f=id('form'),a=f.getBoundingClientRect().top,F=id('fondo'),vieja=escena;escena=null;vieja&&vieja.pausa();
+ const suave=!ya&&!quieto.matches;
+ let sale;if(suave){sale=F.cloneNode(true);sale.id='';sale.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none;left:'+getComputedStyle(F).left;id('app').prepend(sale)}
+ B.className='platica';vieja&&vieja.fin();F.innerHTML='';
+ if(suave){const g=sale.querySelector('svg');if(g)g.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  sale.animate([{transform:'none',opacity:1},{transform:'translateY(70%)',opacity:0}],{duration:650,easing:'cubic-bezier(.5,0,.8,.4)'}).finished.finally(()=>sale.remove());
+  f.animate([{transform:`translateY(${a-f.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+function inicio(){enChat=false;bloqueo=false;ocupado++;escena&&escena.fin();escena=null;dichos=[];hilo.innerHTML='';tarjeta=null;B.className='inicio';escena=crearEscena(id('fondo'),id('escenario'),id('panel'));guarda()}
+
+function decir(texto,ya){
+ texto=texto.trim().slice(0,500);if(!texto)return;entraChat(ya);dichos.push(texto);ultima=texto;
+ hilo.querySelectorAll('.sug').forEach(x=>x.remove());
+ const y=el('div','yo');y.textContent=texto;hilo.append(y);
+ const m=el('div','ella');m.innerHTML=AV+'<b>Brava</b><div class="cuerpo"><div class="puntos" role="status" aria-label="Brava está escribiendo"><i></i><i></i><i></i></div></div>';hilo.append(m);
+ const c=m.lastChild,turno=ocupado;if(!ya)baja(y,true);
+ const pon=()=>{if(turno!=ocupado||!m.isConnected)return;const r=responder(texto);c.innerHTML='';
+  for(const t of r.t.filter(Boolean)){const d=el(t.startsWith('<ul')?'div':'p');d.innerHTML=t;c.append(d)}
+  for(const k0 of r.c||[]){const [k,arg]=k0.split(':'),n=CARTAS[k](arg);c.append(n);n.listo&&n.listo(ya);if(n.monta)ya?n.replaceWith(Object.assign(el('div','chips'),{innerHTML:'<button type="button" class="chip">¿Cómo lo hacen?</button>'})):n.monta()}
+  for(const t of r.d||[]){const d=el('p');d.innerHTML=t;c.append(d)}
+  if(r.q&&!ya){const d=el('div','chips sug');d.innerHTML=r.q.map(q=>`<button type="button" class="chip">${q}</button>`).join('');c.append(d)}
+  if(!ya){c.classList.add('entra');refresca();baja(log.clientHeight<240?m:y,true)}};
+ ya||quieto.matches?pon():setTimeout(pon,520)}
+
+/* eventos */
+const alto=()=>{msg.style.height='44px';msg.style.height=Math.min(120,msg.scrollHeight)+'px'};
+id('form').addEventListener('submit',e=>{e.preventDefault();const t=msg.value;if(!t.trim()){msg.focus();return}msg.value='';alto();decir(t)});
+msg.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();id('form').requestSubmit()}});
+msg.addEventListener('input',()=>{alto();guarda()});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;
+ if(b.closest('#opciones')||b.classList.contains('chip')){decir(b.textContent);if(matchMedia('(pointer:fine)').matches)msg.focus({preventScroll:true})}
+ else if(b.closest('.cant')){const k=b.closest('.cant').dataset.p,n=(pedido[k]||0)+(b.classList.contains('mas')?1:-1);if(cajas[k])ponCajas(k,n);else pedido[k]=lim(n,0,99);refresca()}
+ else if('bot'in b.dataset){const k=b.closest('.elige').dataset.caja,i=b.dataset.ix;if(i=='*')for(let j=0;j<pedido[k];j++)cajas[k][j]=b.dataset.bot;else cajas[k][i]=b.dataset.bot;const er=tarjeta&&tarjeta.querySelector('.err');if(er)er.hidden=true;refresca()}
+ else if('ped' in b.dataset||b.closest('#barra')){if(tarjeta&&tarjeta.isConnected&&b.closest('#barra')&&piezas())tarjeta.scrollIntoView({block:'start',behavior:quieto.matches?'auto':'smooth'});else decir('Ver mi pedido')}
+ else if('wa' in b.dataset){const f=faltaBot()[0],p=tarjeta.querySelector('.err');if(f||!datos.mayor){e.preventDefault();p.textContent=f?'Elige la botella de tu caja para continuar.':'Marca que eres mayor de 18 para continuar.';p.hidden=false;const x=f?tarjeta.querySelector('.pend button'):tarjeta.querySelector('#fEdad');x.scrollIntoView({block:'center',behavior:quieto.matches?'auto':'smooth'});x.focus({preventScroll:true});return}
+  if(!tarjeta.querySelector('.ido')){const p=el('p','ido');p.textContent='El mensaje ya va escrito. Falta que lo envíes tú en WhatsApp; ahí te confirman y te pasan la cuenta.';tarjeta.querySelector('.acc').after(p)}}
+ else if('copia' in b.dataset){const f=()=>{const d=tarjeta.querySelector('details');d.open=true;b.textContent='Cópialo de aquí abajo'};try{navigator.clipboard.writeText(textoPedido()).then(()=>{b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar pedido',1800)},f)}catch{f()}}});
+hilo.addEventListener('input',e=>{const i=e.target;if(i.id=='fEdad'){datos.mayor=i.checked;tarjeta.querySelector('.err').hidden=true}else if(i.dataset.d)datos[i.dataset.d]=i.value;else return;pintaPedido();guarda()});
+id('nueva').onclick=inicio;id('marca').onclick=()=>enChat&&inicio();id('waCab').href=waURL('Hola, La Ingobernable. Quiero información de su mezcal.');
+
+/* teclado: la app mide lo que de verdad se ve */
+const vv=window.visualViewport,mide=()=>{if(vv&&vv.scale>1.050)return;const r=document.documentElement.style;r.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');r.setProperty('--vvt',(vv?vv.offsetTop:0)+'px')};
+let altoAntes=0;const alCambiar=()=>{const pegado=log.scrollHeight-log.scrollTop-log.clientHeight<60;mide();const h=vv?vv.height:innerHeight;if(enChat&&h<altoAntes&&pegado)log.scrollTop=log.scrollHeight;altoAntes=h};
+if(vv){vv.addEventListener('resize',alCambiar);vv.addEventListener('scroll',mide)}addEventListener('resize',alCambiar);alCambiar();
+hilo.addEventListener('focusin',e=>{if(e.target.matches('input:not([type=checkbox])'))setTimeout(()=>e.target.scrollIntoView({block:'center'}),260)});
+
+/* arranque: si había plática, se repite sin animación */
+const arranca=d=>{let s=d&&d.dichos?d:null;if(!s)try{s=JSON.parse(sessionStorage.getItem('ingobernable'))}catch{}
+ if(s&&s.dichos&&s.dichos.length){s.dichos.forEach(x=>decir(String(x),true));pedido=s.pedido||{};cajas={caja:[],pers:[],...s.cajas};datos={...datos,...s.datos};tarjeta&&pintaPedido(true);refresca();log.scrollTop=log.scrollHeight}
+ else{if(s){pedido=s.pedido||{};cajas={caja:[],pers:[],...s.cajas};datos={...datos,...s.datos}}escena=crearEscena(id('fondo'),id('escenario'),id('panel'));refresca()}
+ if(s&&s.borrador){msg.value=s.borrador;alto()}};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(foto);hot&&hot.ready?hot.ready(arranca):arranca(hot&&hot.data);
+window.__escena=()=>escena;
+}
+</script>
+</body>
+</html>
