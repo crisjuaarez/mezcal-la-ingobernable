@@ -2,17 +2,21 @@
 
 Landing conversacional para vender mezcal artesanal de Zihuaquio, Guerrero, a todo México. El chat es la página principal: Brava, la asistente, cotiza, explica el proceso y deja el pedido escrito en WhatsApp.
 
-Es un solo archivo, `index.html`, sin dependencias ni paso de build. Las tipografías cargan de Google Fonts.
+Es un solo archivo, `public/index.html`, sin dependencias ni paso de build. Las tipografías cargan de Google Fonts.
 
 ## Correrla en local
 
 ```bash
-npx serve .
+npx serve public
 ```
 
-También abre directo con doble clic en `index.html`.
+También abre directo con doble clic en `public/index.html`.
 
-## Cómo está organizado `index.html`
+## Despliegue
+
+Netlify publica solo la carpeta `public/` (ver `netlify.toml`). No hay comando de build.
+
+## Cómo está organizado `public/index.html`
 
 | Bloque | Qué hace |
 |---|---|
