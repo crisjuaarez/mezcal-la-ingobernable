@@ -205,6 +205,12 @@ header{grid-area:cab;display:flex;align-items:center;gap:8px;min-height:54px;pad
  #opciones div{display:flex;overflow-x:auto;scrollbar-width:none}#opciones button{flex:none;padding-inline:14px}.platica #legal{display:none}.platica #form{padding-bottom:6px}}
 .verproc{background:#3a150b;border-radius:18px;overflow:hidden}.lienzo{position:relative;height:clamp(200px,44cqh,340px);background:var(--cielo)}
 .verproc .panel{padding:12px 14px 6px}.verproc .mayor{display:none}@container app (max-width:400px){.verproc .ctrl>button{width:36px}}
+/* Insignia del hosting (fija abajo a la derecha): se le reserva su franja para que no tape controles */
+.insig .platica #legal,.insig .inicio #panel .mayor{min-height:calc(var(--insignia) - 6px)}
+@container app (max-width:559px){.insig .platica #legal,.insig .inicio #panel .mayor{text-align:left;padding-right:204px}}
+@container app (max-height:480px) and (min-aspect-ratio:12/10){.insig .inicio #panel{padding-bottom:var(--insignia)}.insig .platica #legal{min-height:calc(var(--insignia) - 2px)}}
+@container app (max-height:330px) and (max-aspect-ratio:12/10){.insig .platica #form{padding-bottom:var(--insignia)}}
+@container app (max-height:240px) and (min-aspect-ratio:12/10){.insig .platica #form{padding-bottom:var(--insignia)}.insig #opciones{padding-right:204px}}
 /* Dibujo */
 .et text{font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:var(--et,14px)}.et{opacity:0;transition:opacity .4s}.et.si{opacity:1}.sinet .et{display:none}
 .et.c text{fill:var(--ink);paint-order:stroke;stroke:var(--cielo2);stroke-width:4px;stroke-linejoin:round}.et.t text{fill:var(--crema)}
@@ -701,6 +707,16 @@ const vv=window.visualViewport,mide=()=>{if(vv&&vv.scale>1.050)return;const r=do
 let altoAntes=0;const alCambiar=()=>{const pegado=log.scrollHeight-log.scrollTop-log.clientHeight<60;mide();const h=vv?vv.height:innerHeight;if(enChat&&h<altoAntes&&pegado)log.scrollTop=log.scrollHeight;altoAntes=h};
 if(vv){vv.addEventListener('resize',alCambiar);vv.addEventListener('scroll',mide)}addEventListener('resize',alCambiar);alCambiar();
 hilo.addEventListener('focusin',e=>{if(e.target.matches('input:not([type=checkbox])'))setTimeout(()=>e.target.scrollIntoView({block:'center'}),260)});
+
+/* insignia del hosting: se mide y se le hace lugar; si no está o la cierran, no ocupa nada */
+{const raiz=document.documentElement;let vista=null;
+ const busca=()=>{for(const e of B.children){if(e.id=='app'||/^(STYLE|SCRIPT|LINK)$/.test(e.tagName))continue;const f=e.tagName=='IFRAME'?e:e.querySelector('iframe')||(e.shadowRoot&&e.shadowRoot.querySelector('iframe'));if(f)return f}},
+ lugar_=()=>{const f=busca(),r=f&&f.getBoundingClientRect(),fin=vv?vv.offsetTop+vv.height:innerHeight,hay=r&&r.width>40&&r.height>20&&getComputedStyle(f).visibility!='hidden'&&r.bottom>innerHeight-60&&r.bottom<=innerHeight+4&&r.top<fin;
+  if(f&&f!=vista){vista=f;roI.disconnect();roI.observe(f)}
+  raiz.classList.toggle('insig',!!hay);raiz.style.setProperty('--insignia',hay?Math.min(72,Math.round(fin-r.top))+'px':'0px')},
+ roI=new ResizeObserver(()=>lugar_());
+ new MutationObserver(()=>{lugar_();setTimeout(lugar_,400)}).observe(B,{childList:true});
+ if(vv)vv.addEventListener('resize',lugar_);addEventListener('resize',lugar_);addEventListener('load',()=>setTimeout(lugar_,600));lugar_()}
 
 /* arranque: si había plática, se repite sin animación */
 const arranca=d=>{let s=d&&d.dichos?d:null;if(!s)try{s=JSON.parse(sessionStorage.getItem('ingobernable'))}catch{}
