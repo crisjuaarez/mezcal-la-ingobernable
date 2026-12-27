@@ -81,4 +81,4 @@ Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marc
 
 ### Si Netlify bloquea un despliegue
 
-El plan gratuito, con repositorio privado, solo construye commits de miembros verificados de la cuenta. Si aparece «Unrecognized Git contributor», el dueño puede lanzarlo a mano en **Deploys → Trigger deploy**.
+El plan gratuito, con repositorio privado, solo construye commits de miembros verificados de la cuenta. Si aparece «Unrecognized Git contributor», revisa que tu cuenta de GitHub esté conectada en tu perfil de Netlify y ligada en **Manage Git contributors**. Mientras tanto, el dueño puede lanzarlo a mano en **Deploys → Trigger deploy**.
