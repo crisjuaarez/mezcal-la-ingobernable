@@ -79,6 +79,6 @@ Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marc
 - Soporta de 320 px a escritorio, en horizontal y con el teclado abierto (`visualViewport`).
 - El pedido pide confirmar mayoría de edad antes de abrir WhatsApp.
 
-### Si Netlify bloquea un despliegue
+### Repositorio público
 
-El plan gratuito, con repositorio privado, solo construye commits de miembros verificados de la cuenta. Si aparece «Unrecognized Git contributor», revisa que tu cuenta de GitHub esté conectada en tu perfil de Netlify y ligada en **Manage Git contributors**. Mientras tanto, el dueño puede lanzarlo a mano en **Deploys → Trigger deploy**.
+El plan gratuito de Netlify solo acepta un colaborador en repositorios privados. Por eso este repositorio es público: si se vuelve privado, Netlify bloqueará los commits de otros colaboradores («Unrecognized Git contributor»).
