@@ -24,7 +24,7 @@ Netlify publica solo la carpeta `public/` (ver `netlify.toml`). No hay comando d
 | `2. La escena` | `crearEscena()`: corte transversal en SVG, seis pasos, con pausa y navegación |
 | `3. Brava` | `leerProductos()`, `TEMAS`, `R` y `responder()`: entiende el mensaje, arma el pedido y contesta |
 | `4. Interfaz` | Mensajes, tarjetas, pedido, vitrina de hojuelas y manejo del teclado móvil |
-| `5. Minijuego` | `Juego`: canvas, un solo botón, 8 hojuelas llenan una botella. Pide confirmar mayoría de edad y no da premios |
+| `5. Minijuego` | `Juego`: canvas, un solo botón, cuatro personajes a elegir (`PERS`, solo cambia el dibujo), 8 hojuelas llenan una botella. Pide confirmar mayoría de edad y no da premios |
 
 ### Cambiar precios o datos
 
