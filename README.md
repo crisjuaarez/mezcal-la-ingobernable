@@ -78,3 +78,7 @@ Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marc
 - Respeta `prefers-reduced-motion`: la escena queda fija y se navega por paso.
 - Soporta de 320 px a escritorio, en horizontal y con el teclado abierto (`visualViewport`).
 - El pedido pide confirmar mayoría de edad antes de abrir WhatsApp.
+
+### Si Netlify bloquea un despliegue
+
+El plan gratuito, con repositorio privado, solo construye commits de miembros verificados de la cuenta. Si aparece «Unrecognized Git contributor», el dueño puede lanzarlo a mano en **Deploys → Trigger deploy**.
