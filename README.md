@@ -31,8 +31,8 @@ Netlify publica solo la carpeta `public/` (ver `netlify.toml`). No hay comando d
 Todo vive en `N`. Un valor en `null` se muestra entre corchetes y Brava dice que no lo sabe; al llenarlo, el corchete desaparece en toda la página.
 
 ```js
-entrega: null            // «Tiempo de entrega: [días de entrega]»
-entrega: 'texto real'    // «Tiempo de entrega: texto real»
+paqueteria: null            // «Paquetería: [paquetería y número de guía]»
+paqueteria: 'texto real'    // «Paquetería: texto real»
 ```
 
 ### Conectar un modelo de IA
@@ -60,7 +60,8 @@ Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marc
 
 ## Pendientes antes de lanzar
 
-- [ ] Días de entrega y paquetería
+- [x] Días de entrega: 2 a 3 días
+- [ ] Paquetería
 - [ ] Garantía si la botella llega rota
 - [ ] Ficha de grado alimenticio de las hojuelas (oro, plata y oro rosa)
 - [ ] Pureza de la plata
