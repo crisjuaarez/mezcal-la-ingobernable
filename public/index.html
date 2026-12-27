@@ -44,7 +44,7 @@ header{grid-area:cab;display:flex;align-items:center;gap:8px;min-height:54px;pad
 .enl:hover{background:color-mix(in srgb,var(--tinta) 12%,transparent)}
 .platica header{background:var(--oro);color:var(--tinta)}
 .platica header :focus-visible{outline-color:var(--tinta)}
-.inicio #nueva{display:none}.enl svg{flex:none}
+.inicio #nueva,.platica #jugar{display:none}@container app (max-width:370px){#jugar span{display:none}}.enl svg{flex:none}
 @container app (max-width:480px){#nueva span{display:none}}
 </style>
 <div id="app">
@@ -53,6 +53,7 @@ header{grid-area:cab;display:flex;align-items:center;gap:8px;min-height:54px;pad
 <header class="g">
   <button class="marca" id="marca" type="button" aria-label="La Ingobernable, ir al inicio">La Ingobernable<small>Mezcal de Zihuaquio</small></button>
   <button class="enl" id="nueva" type="button" aria-label="Nueva plática"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5M18.500 3.500l2 2L13 13l-3 1 1-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nueva plática</span></button>
+  <button class="enl" id="jugar" type="button" data-juego aria-label="Jugar"><svg width="22" height="20" viewBox="-26 -20 52 40" aria-hidden="true" fill="currentColor"><path d="M0,0C-6,-16 -24,-20 -24,-8C-24,0 -12,2 0,2ZM0,2C-10,2 -18,8 -14,15C-9,20 -2,10 0,4ZM0,0C6,-16 24,-20 24,-8C24,0 12,2 0,2ZM0,2C10,2 18,8 14,15C9,20 2,10 0,4Z"/></svg><span>Jugar</span></button>
   <a class="enl" id="waCab" target="_blank" rel="noopener" href="https://wa.me/527471419114">
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3.5 20.5l1.3-4.4A8.6 8.6 0 1 1 8 19.3z"/><path fill="currentColor" d="M9 7.6c.3-.3.9-.3 1.1.1l.8 1.7c.1.3 0 .6-.6 1.2.5 1.200 1.700 2.300 2.900 2.800.6-.7.9-.8 1.200-.7l1.700.8c.4.2.4.8.1 1.100-.8.9-1.900 1.200-3 .8-2.500-.8-4.500-2.800-5.100-5.100-.2-1 .1-1.900.9-2.700z"/></svg>WhatsApp</a>
 </header>
@@ -220,7 +221,31 @@ header{grid-area:cab;display:flex;align-items:center;gap:8px;min-height:54px;pad
   <div id="escenario"></div>
   <div id="panel" class="panel g"></div>
 </section>
-</div></div>
+</div>
+<style>
+#juego{position:absolute;inset:0;z-index:6;overflow:hidden;background:#f4b223;color:#2a0f08;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#jLienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#jPts{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));min-width:64px;padding:4px 16px 6px;border-radius:18px;background:#fff6dce6;text-align:center;font:700 clamp(34px,7cqh,52px)/1.050 Antonio,"Arial Narrow",sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+#jPista{position:absolute;left:16px;right:16px;top:27%;text-align:center;font:700 clamp(20px,4.4cqh,30px)/1.15 Antonio,"Arial Narrow",sans-serif;pointer-events:none;transition:color .6s}
+.noche #jPista{color:#fff1d3}
+.jBot{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));display:flex;gap:4px}
+.jBot button{width:44px;height:44px;border-radius:50%;background:#2a0f08;color:#fff1d3;display:grid;place-items:center}.jBot button:hover{background:#5b2a10}
+#juego :focus-visible{outline-color:#2a0f08}#juego.noche .jBot :focus-visible{outline-color:#fff1d3}
+#jPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,100% - 32px);max-height:calc(100% - 16px);overflow:auto;background:#fff6dc;border-radius:22px;padding:20px;display:grid;gap:10px;text-align:center;box-shadow:0 8px 0 #2a0f0838}
+#jPanel h2{font-size:clamp(26px,7cqh,38px)}#jPanel .sec{color:#2a0f08;box-shadow:inset 0 0 0 1.5px #6b4030}#jPanel .sec:hover{background:#fff}
+#jRec{font-weight:700}#jPanel .jl{font-size:13px;color:#6b4030}
+.jc>svg{display:block;width:100%;height:150px}.ido .chip{margin-top:8px;display:block}
+@container app (max-height:480px) and (min-aspect-ratio:12/10){#jPanel{top:8px;transform:translate(-50%,0);width:min(520px,100% - 120px);padding:14px 18px;gap:7px}#jPts{left:64px;transform:none;font-size:30px;min-width:52px;padding:3px 12px 5px}}
+</style>
+<section id="juego" role="dialog" aria-modal="true" aria-labelledby="jTit" hidden>
+  <canvas id="jLienzo" role="img" aria-label="Juego: una mariposa vuela entre pencas de maguey y junta hojuelas. Se aletea con un toque, un clic o la barra espaciadora."></canvas>
+  <p id="jPts" aria-hidden="true">0</p>
+  <p id="jPista"></p>
+  <div id="jPanel"><h2 id="jTit"></h2><p id="jTxt"></p><p id="jRec"></p><div class="acc"><button type="button" class="btn" id="jOk"></button><button type="button" class="btn sec" id="jVer"></button></div><p class="jl">Solo para mayores de 18 años. Evita el exceso.</p></div>
+  <div class="jBot"><button type="button" id="jPausa" aria-label="Pausar"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button><button type="button" id="jCerrar" aria-label="Cerrar el juego"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  <p class="sr" role="status" id="jVoz"></p>
+</section>
+</div>
 
 <script>
 /* ───────── 1. Datos del negocio ─────────
@@ -426,7 +451,7 @@ function crearEscena(host,stage,panel,op={}){
  quieto.addEventListener('change',cambia);document.addEventListener('visibilitychange',vis);
  const ro=new ResizeObserver(()=>{medir();if(!meta)return;if(kc>=1)cam={...meta};pintaCam()});ro.observe(stage);ro.observe(host);
  DIB.forEach((f,i)=>f(REPOSO[i],2));botones();ir(paso,false);
- return{pausa:()=>marcha(false),ver:(n,q)=>{anda=false;botones();ir(n,false);if(q!=null){p=q;t=2+q*9;pinta()}},get paso(){return paso},get anda(){return anda},
+ return{pausa:()=>marcha(false),marcha,ver:(n,q)=>{anda=false;botones();ir(n,false);if(q!=null){p=q;t=2+q*9;pinta()}},get paso(){return paso},get anda(){return anda},
   fin(){vivo=false;cancelAnimationFrame(raf);clearTimeout(espera);ro.disconnect();quieto.removeEventListener('change',cambia);document.removeEventListener('visibilitychange',vis)}}}
 </script>
 
@@ -466,6 +491,7 @@ function leerProductos(s){
  return{r,sueltas:r.length?0:sueltas,n0:r.length?0:n}}
 
 const TEMAS=[
+ ['juego',/\bjueg[oa]s?\b(?! de )|\bjugar\b|\bjugamos\b|minijuego|aburrid/],
  ['menor',/soy menor|menor de edad|tengo (1[0-7]|[6-9]) anos/],
  ['salud',/embaraz|lactan|medicament|pastilla|antibiot|diabet|hipertens|presion alta|\bcruda\b|\bresaca\b|cura (la|el)|para la salud/],
  ['manejar',/manej|conduci/],
@@ -508,14 +534,15 @@ const R={
  humano:()=>({t:[`Claro. Escribe al <b>${N.waTxt}</b>.`],c:['wa']}),
  sabor:()=>({t:['Sírvelo derecho, a sorbos chicos y con una rodaja de naranja. Es fuerte: ten agua a la mano y no lleves prisa.',`Notas de cata: ${dato('cata','notas del maestro mezcalero')}. ${N.cata?'':'Esas prefiero que te las dé quien lo hizo.'}`],q:['¿Cuál me recomiendas?','¿Cómo lo hacen?']}),
  grados:()=>({t:[`Graduación de cada edición: ${dato('grados','grados de alcohol de Plata, Oro y Oro Rosa')}. ${N.grados?'':NOSE+' Viene en la etiqueta; pídela por WhatsApp.'}`],c:N.grados?[]:['pregunta'],q:['¿Cómo se toma?','¿Cuánto cuesta?']}),
- maguey:()=>({t:['Es 100% cupreata, un maguey de la sierra de Guerrero y Michoacán que allá llaman papalote. Tiene pencas anchas y dientes color cobre: de ahí el nombre.'],q:['¿Cómo lo hacen?','¿A qué sabe?']}),
+ maguey:()=>({t:['Es 100% cupreata, un maguey de la sierra de Guerrero y Michoacán que allá llaman papalote, de papálotl, «mariposa» en náhuatl. Tiene pencas anchas y dientes color cobre: de ahí el nombre.'],q:['¿Cómo lo hacen?','¿A qué sabe?']}),
  cual:()=>({t:['Depende de para quién es:',`<ul><li><b>Para empezar:</b> la Plata, ${px(P('plata'))}, la de mejor precio.</li><li><b>Para lucir la mesa:</b> la Oro 24K o la Oro Rosa, ${px(P('oro'))} cada una. Las hojuelas se mueven al servir.</li><li><b>Para regalar:</b> la caja personalizada, ${$(P('pers').$)}, con el nombre de quien la recibe.</li></ul>`],q:['¿Cómo son las hojuelas?','Quiero una Plata','Quiero una caja personalizada']}),
  contenido:s=>/alerg|cacahuate|nuez|gluten/.test(s)?{t:[`Alérgenos de la botana: ${dato('alergenos','ingredientes y alérgenos')}. ${N.alergenos?'':'Como es sorpresa, no los tengo. Si la caja es para alguien con alergia, pregunta antes de pedir.'}`],c:N.alergenos?[]:['pregunta'],q:['¿Qué trae la caja?']}:
   {t:['Las dos cajas traen la botella que tú elijas, llavero y caballitos exclusivos de la marca, más una botana sorpresa. La personalizada lleva además nombre o letras especiales.',`Caballitos por caja: ${dato('caballitos','número de caballitos')}.`],c:['regalo'],q:['Quiero una caja personalizada','¿Hacen envíos?']},
  regalo:()=>({t:['Buen regalo. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.',`¿Es para una fecha? Tiempo de entrega: ${dato('entrega','días de entrega')}. ${N.entrega?'':'Confírmalo por WhatsApp antes de pagar.'}`],c:['regalo'],q:['Quiero una caja personalizada','¿Cuántos caballitos trae?','¿Hacen envíos?']}),
  precios:()=>({t:[`Estos son los precios. El envío cuesta ${$(N.envio)} a todo México. Suma lo que quieras y te hago la cuenta.`],c:['precios'],q:['¿Cómo son las hojuelas?','¿Cuál me recomiendas?','¿Cómo se paga?']}),
  pedido:()=>piezas()?{t:['Aquí está tu pedido. Revísalo y mándalo por WhatsApp.'],c:['pedido']}:{t:['Todavía no llevas nada. Elige y te hago la cuenta.'],c:['precios'],q:['¿Cuál me recomiendas?']},
- gracias:()=>({t:[piezas()?'A ti. Tu pedido sigue aquí, listo para WhatsApp.':'A ti. Aquí sigo si se te antoja algo.'],q:piezas()?['Ver mi pedido']:['¿Cuánto cuesta?']}),
+ juego:s=>({t:[/premio|gano|descuento|regal/.test(s)?'El juego es por gusto: no da premios ni descuentos.':'Va. Vuela con la papalote, junta hojuelas y esquiva las pencas. A ver cuántas botellas llenas.'],c:['juego'],q:['¿Por qué papalote?','¿Cuánto cuesta?']}),
+ gracias:()=>({t:[piezas()?'A ti. Tu pedido sigue aquí, listo para WhatsApp.':'A ti. Aquí sigo si se te antoja algo.'],q:piezas()?['Ver mi pedido','¿Jugamos?']:['¿Cuánto cuesta?','¿Jugamos?']}),
  hola:()=>({t:['Qué gusto. ¿El mezcal es para ti o para regalar?'],q:['Para mí','Quiero regalarlo','¿Cuánto cuesta?']})};
 
 function responder(orig){
@@ -531,6 +558,7 @@ function responder(orig){
  tm=tm.filter(k=>k!='contenido');
  if(tm.includes('hojuelas')&&!(r.length&&(compra||r.some(a=>a.n))))return R.hojuelas(s,r);
  if(mira&&r.length&&r.every(a=>['oro','plata','rosa'].includes(a.id)))return R.hojuelas(s,r);
+ if(tm.includes('juego')&&!r.length)return R.juego(s);
  /* contestó cuál botella va en la caja */
  if(faltaBot().length&&r.length==1&&METAL.includes(r[0].id)&&!r[0].n&&s.split(' ').length<5&&!/cuanto|precio|cuesta/.test(s)){faltaBot().forEach(k=>{for(let i=0;i<pedido[k];i++)cajas[k][i]=cajas[k][i]||r[0].id});return{t:[`Listo, la caja va con la ${P(r[0].id).n}. Revisa tu pedido y mándalo.`],c:['pedido']}}
  const conNombre=gr&&r.some(a=>a.id=='pers')&&!/^(para|o|y|especial)/i.test(gr[1]);
@@ -576,6 +604,96 @@ function textoPedido(){
 </script>
 
 <script>
+/* ───────── 5. Minijuego: el vuelo de la papalote ─────────
+   Un botón: aletear. Cada hojuela vale 1 y cada META hojuelas llenan una botella:
+   Plata, Oro 24K, Oro Rosa y vuelta a empezar, ya de noche. */
+const Juego=(()=>{
+ const id=x=>document.getElementById(x),caja=id('juego'),cv=id('jLienzo'),c=cv.getContext('2d'),panel=id('jPanel'),pista=id('jPista'),TAU=Math.PI*2;
+ const META=8,R=12,PASO=1/120,CIELOS=[['#c9dde2','#ffe7ad'],['#f4b223','#ffdf8a'],['#dd6a55','#ffcba8'],['#24101a','#93381d']];
+ let W=400,H=640,SUELO=578,esc=1,izq=0,est='panel',m,cols=[],chis=[],pts=0,rec=0,dist=0,t=0,tono=0,golpe=0,aviso=0,raf=0,ult=0,acum=0,mayor=false,abrio=null,modo='';
+ try{rec=+localStorage.getItem('ingobernable-record')||0}catch{}
+ const nivel=()=>Math.floor(pts/META),metal=()=>METAL[nivel()%3],NOM={plata:'Plata',oro:'Oro 24K',rosa:'Oro Rosa'};
+ /* penca de largo L con la punta en (0,-L); hw = medio ancho a la fracción k del largo */
+ const hw=(k,A)=>A*Math.sin(Math.PI*Math.pow(k,.72))+A*.3*(1-k),ANCHO=37;
+ function hoja(L){const n=26,I=[],D=[],di=new Path2D;for(let i=0;i<=n;i++){const k=i/n,y=-L*k,w=i==n?0:hw(k,ANCHO);I.push([-w,y]);D.push([w,y])}
+  const paso=Math.max(3,Math.round(24/(L/n)));for(let i=2;i<n-1;i+=paso)for(const s of[-1,1]){const [w,y]=D[i];di.moveTo(s*(w-3),y+6);di.lineTo(s*(w+7),y-3);di.lineTo(s*(w-3),y-6)}
+  di.moveTo(-3,-L+9);di.lineTo(0,-L-12);di.lineTo(3,-L+9);
+  const tr=p=>{const q=new Path2D;p.forEach((v,i)=>i?q.lineTo(...v):q.moveTo(...v));q.closePath();return q},v=new Path2D;v.moveTo(-ANCHO*.45,-L*.12);v.quadraticCurveTo(-ANCHO*.5,-L*.5,-3,-L*.88);v.moveTo(-ANCHO*.2,-L*.08);v.quadraticCurveTo(-ANCHO*.2,-L*.5,-1,-L*.8);
+  return{L,todo:tr([...I,...D.slice().reverse()]),lado:tr([[0,0],...D]),di,v}}
+ const arma=o=>{const a=o.g-o.h/2+10,b=SUELO+10-(o.g+o.h/2);o.sup=hoja(Math.max(30,a));o.inf=hoja(Math.max(30,b));return o};
+ function columna(x){const h=Math.max(quieto.matches?172:154,214-pts*2.2),pr=cols.length?cols[cols.length-1].g:H*.45,lo=h/2+54,hi=SUELO-h/2-54;
+  const g=lim(pr+(Math.random()-.5)*330,Math.max(lo,pr-165),Math.min(hi,pr+165));
+  return arma({x,g:lim(g,lo,hi),h,hoj:{dy:(Math.random()-.5)*(h-92),i:Math.random()*40|0,ok:false}})}
+ const LAR=['M-62,0Q-70,0 -70,-10L-70,-118C-70,-150 -44,-158 -18,-164L-18,-186L18,-186L18,-164C44,-158 70,-150 70,-118L70,-10Q70,0 62,0Z'],BOT=new Path2D(LAR[0]);
+ const ALA=[new Path2D('M0,0C-6,-16 -24,-20 -24,-8C-24,0 -12,2 0,2ZM0,2C-10,2 -18,8 -14,15C-9,20 -2,10 0,4Z'),new Path2D('M0,0C6,-16 24,-20 24,-8C24,0 12,2 0,2ZM0,2C10,2 18,8 14,15C9,20 2,10 0,4Z')],LUZ=[new Path2D('M-5,-4C-10,-11 -19,-14 -20,-8C-19,-3 -11,-1 -5,-4Z'),new Path2D('M5,-4C10,-11 19,-14 20,-8C19,-3 11,-1 5,-4Z')];
+ const NUBE=new Path2D('M-44,10C-62,10 -60,-8 -42,-7C-40,-22 -16,-26 -8,-14C2,-26 26,-22 26,-7C46,-10 50,10 34,10Z'),CACTO=new Path2D('M-7,0V-92a7,7 0 0 1 14,0V0ZM-28,-30V-70a6,6 0 0 1 12,0V-40H-7V-28H-22a6,6 0 0 1 -6,-6ZM28,-44V-84a6,6 0 0 0 -12,0V-54H7V-42H22a6,6 0 0 0 6,-6Z');
+ const poli=(i,s)=>[...Array(6)].map((_,k)=>{const a=k*1.047+az(i*7+k)*.7,r=s*(.55+az(i*3+k*5)*.65);return[r*Math.cos(a),r*.82*Math.sin(a)]});
+ function lam(x,y,i,s,mt,giro,volt){const v=poli(i,s),cn=[s*(az(i+2)-.5)*.6,s*(az(i+6)-.5)*.5],M=MET[mt],f=(l,col)=>{c.beginPath();l.forEach((p,k)=>k?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=col;c.fill()};
+  c.save();c.translate(x,y);c.rotate(giro);c.scale(1,.35+.65*Math.abs(Math.cos(volt)));f(v,M[1]);f([v[2],v[3],v[4],cn],M[2]);f([v[4],v[5],v[0],cn],M[0]);c.restore()}
+ const brillo=(x,y,s)=>{c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(1,-1,10,0);c.quadraticCurveTo(1,1,0,10);c.quadraticCurveTo(-1,1,-10,0);c.quadraticCurveTo(-1,-1,0,-10);c.fillStyle='#fff';c.fill();c.restore()};
+
+ function mide(){const a=caja.getBoundingClientRect();if(!a.width)return;const d=Math.min(2,devicePixelRatio||1),h0=H;cv.width=Math.round(a.width*d);cv.height=Math.round(a.height*d);
+  H=Math.max(600,370*a.height/a.width);esc=a.height/H;W=a.width/esc;SUELO=H-62;izq=(parseFloat(getComputedStyle(caja).paddingLeft)||0)/esc;c.setTransform(d*esc,0,0,d*esc,0,0);
+  if(h0!=H&&m){const k=H/h0;m.y*=k;cols.forEach(o=>{o.g*=k;arma(o)})}pinta()}
+ const X=()=>Math.max(64,Math.min(W*.28,230));
+ function nuevo(){pts=0;dist=0;t=0;tono=0;golpe=0;aviso=0;chis=[];cols=[];m={y:H*.45,vy:0,a:0,al:0};caja.classList.remove('noche');id('jPts').textContent='0';cols.push(columna(X()+400));while(cols[cols.length-1].x<W+60)cols.push(columna(cols[cols.length-1].x+262))}
+ function aletea(){if(est=='listo'){est='juega';pista.textContent=''}if(est!='juega')return;m.vy=-352;m.al=1}
+ const choca=o=>{const x=X();for(let k=0;k<9;k++){const a=k*TAU/8,px=x+(k<8?R*Math.cos(a):0)-o.x,py=m.y+(k<8?R*Math.sin(a):0),b=(SUELO+10-py)/o.inf.L,s=(py+10)/o.sup.L;if(b>0&&b<1&&Math.abs(px)<hw(b,ANCHO))return true;if(s>0&&s<1&&Math.abs(px)<hw(s,ANCHO))return true}};
+ function sube(){const n0=nivel();pts++;id('jPts').textContent=pts;const x=X();if(!quieto.matches)for(let i=0;i<9;i++)chis.push({x,y:m.y,vx:(Math.random()-.3)*200,vy:(Math.random()-.6)*220,v:1,i:Math.random()*40|0,k:METAL[n0%3]});
+  if(nivel()>n0){pista.textContent=`¡Llenaste la ${NOM[METAL[n0%3]]}!`;aviso=1.700;caja.classList.toggle('noche',nivel()>2);id('jVoz').textContent=`Llenaste la ${NOM[METAL[n0%3]]}`}}
+ function avanza(dt){t+=dt;tono+=(Math.min(3,nivel())-tono)*Math.min(1,dt*1.500);m.al=Math.max(0,m.al-dt*3);golpe=Math.max(0,golpe-dt*3);
+  chis=chis.filter(p=>(p.v-=dt*1.500)>0);chis.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt});
+  if(aviso>0&&(aviso-=dt)<=0&&est=='juega')pista.textContent='';
+  if(est=='listo'){m.y=(modo=='sigue'?m.y:H*.45+8*Math.sin(t*3));m.a=0;return}
+  m.vy=Math.min(560,m.vy+1120*dt);m.y+=m.vy*dt;
+  if(est=='cae'){m.a+=dt*7;if(m.y>SUELO-8){m.y=SUELO-8;est='suelo';setTimeout(fin,420)}return}
+  if(est!='juega')return;m.a=lim(m.vy/620,-.42,.95);if(m.y<R){m.y=R;m.vy=Math.max(0,m.vy)}
+  const v=(150+Math.min(62,pts*2))*(quieto.matches?.82:1);dist+=v*dt;cols.forEach(o=>o.x-=v*dt);if(cols[0].x<-60)cols.shift();
+  const u=cols[cols.length-1];if(u.x<W+60)cols.push(columna(u.x+262));
+  for(const o of cols){if(!o.hoj.ok&&Math.hypot(o.x-X(),o.g+o.hoj.dy-m.y)<29){o.hoj.ok=true;sube()}}
+  if(m.y>SUELO-R||cols.some(o=>Math.abs(o.x-X())<60&&choca(o))){est='cae';m.vy=-240;golpe=quieto.matches?0:1}}
+
+ function pinta(){if(!m)return;const k=Math.min(3,Math.floor(tono)),f=tono-k,A=CIELOS[k],B=CIELOS[Math.min(3,k+1)],px=quieto.matches?0:1,noche=lim(tono-2);c.save();if(golpe)c.translate(Math.sin(golpe*40)*5*golpe,Math.cos(golpe*33)*4*golpe);
+  const g=c.createLinearGradient(0,0,0,SUELO);g.addColorStop(0,mez(A[0],B[0],f));g.addColorStop(1,mez(A[1],B[1],f));c.fillStyle=g;c.fillRect(-9,-9,W+18,H+18);
+  c.fillStyle=mez('#fff6d6','#ffe3a6',noche);c.beginPath();c.arc(W*.7,SUELO-120,82,0,TAU);c.fill();
+  c.globalAlpha=.5*(1-noche*.6);for(let i=0;i<9;i++){const w=W+160,x=((i*173+az(i)*90-dist*.12*px)%w+w)%w-80;c.save();c.translate(x,70+az(i+4)*H*.34);c.scale(.6+az(i+7)*.5,.6+az(i+7)*.5);c.fill(NUBE);c.restore()}c.globalAlpha=1;
+  for(const [col,ve,b,h,fr] of[[mez('#e6912c','#6f2a1f',noche),.16,46,96,.0105],[mez('#c9671f','#4a1b18',noche),.34,14,60,.0170]]){c.fillStyle=col;c.beginPath();c.moveTo(-20,SUELO);const d=dist*ve*px;for(let x=-20;x<=W+40;x+=16){const w=x+d;c.lineTo(x,SUELO-b-h*(.5+.5*Math.sin(w*fr))*(.6+.4*Math.sin(w*fr*.37+2)))}c.lineTo(W+40,SUELO);c.fill()}
+  c.fillStyle=mez('#24633f','#1b3a2c',noche);{const d=dist*.34*px,p=300;for(let i=Math.floor((d-60)/p);i*p<d+W+60;i++){c.save();c.translate(i*p+az(i+900)*150-d,SUELO+3);const z=.55+az(i+400)*.35;c.scale(z,z);c.fill(CACTO);c.restore()}}
+  for(const o of cols){if(o.x>W+60)continue;for(const [q,y,s] of[[o.inf,SUELO+10,1],[o.sup,-10,-1]]){c.save();c.translate(o.x,y);c.scale(1,s);c.fillStyle='#a8431a';c.fill(q.di);c.fillStyle=mez('#58a653','#3c8a4c',noche);c.fill(q.todo);c.fillStyle=mez('#37894a','#24633f',noche);c.fill(q.lado);c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=2.200;c.stroke(q.v);c.restore()}
+   if(!o.hoj.ok){const y=o.g+o.hoj.dy+(px?4*Math.sin(t*2.500+o.hoj.i):0),mt=metal();c.globalAlpha=.32;c.fillStyle='#fff';c.beginPath();c.arc(o.x,y,21,0,TAU);c.fill();c.globalAlpha=1;lam(o.x,y,o.hoj.i,14,mt,t*.8*px+o.hoj.i,t*1.600*px+o.hoj.i);brillo(o.x+7,y-8,.35+.4*Math.abs(Math.sin(t*2+o.hoj.i)))}}
+  c.fillStyle=mez('#96401a','#4a1b0d',noche);c.fillRect(-9,SUELO,W+18,H-SUELO+9);c.fillStyle='#3a150b';c.fillRect(-9,SUELO+38,W+18,H);c.fillStyle='rgba(255,215,160,.32)';for(let i=0;i<Math.ceil(W/46)+2;i++){const w=(Math.ceil(W/46)+2)*46,x=((i*46+az(i)*30-dist)%w+w)%w-30;c.beginPath();c.ellipse(x,SUELO+12+az(i+3)*36,5+az(i+5)*7,3+az(i+8)*3,0,0,TAU);c.fill()}
+  for(const p of chis){c.globalAlpha=lim(p.v*1.500);lam(p.x,p.y,p.i,6,p.k,p.v*9,p.v*12)}c.globalAlpha=1;
+  /* la papalote */
+  c.save();c.translate(X(),m.y);c.rotate(m.a);c.scale(1.150,1.150);const al=est=='juega'||est=='listo'?.3+.7*Math.abs(Math.cos(t*(px?(m.al?26:9):4))):.5;ALA.forEach((p,i)=>{c.save();c.scale(al,1);c.fillStyle=i?'#a80f29':'#c4122f';c.fill(p);c.strokeStyle='#fff1d3';c.lineWidth=1.200;c.stroke(p);c.fillStyle='#ffb23e';c.fill(LUZ[i]);c.restore()});c.strokeStyle='#2a0f08';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(0,-7);c.lineTo(0,10);c.stroke();c.lineWidth=1.600;c.beginPath();c.moveTo(-4,-15);c.lineTo(0,-7);c.lineTo(4,-15);c.stroke();c.restore();
+  /* botella que se llena */
+  const n=pts%META,mt=metal();c.save();c.translate(izq+34,86);c.scale(.36,.36);c.fillStyle='rgba(255,255,255,.62)';c.fill(BOT);c.save();c.clip(BOT);const y=-150*n/META;c.fillStyle=LIQ[mt];c.fillRect(-72,y,144,160);for(let i=0;i<n*4;i++)lam(-58+az(i)*116,-6+az(i+50)*(y+14),i,12,mt,i,i*.7);c.restore();c.strokeStyle=noche>.5?'#fff1d3':'#5b2a10';c.lineWidth=5;c.stroke(BOT);c.fillStyle='#6b2415';c.fillRect(-22,-208,44,24);c.restore();
+  c.restore()}
+
+ function cuadro(n){raf=0;if(caja.hidden)return;const dt=Math.min(.05,(n-ult)/1000);ult=n;if(est!='panel'&&est!='suelo'&&est!='pausa'){acum+=dt;while(acum>=PASO){avanza(PASO);acum-=PASO}}pinta();raf=requestAnimationFrame(cuadro)}
+ function muestra(o){est=o.est||'panel';modo='';panel.hidden=false;id('jPausa').hidden=true;pista.textContent='';id('jTit').textContent=o.tit;id('jTxt').textContent=o.txt;id('jRec').textContent=o.rec||'';id('jRec').hidden=!o.rec;id('jOk').textContent=o.ok;id('jVer').textContent=o.ver||'';id('jVer').hidden=!o.ver;panel.scrollTop=0;id('jOk').focus({preventScroll:true})}
+ function lista(sigue){panel.hidden=true;id('jPausa').hidden=false;modo=sigue?'sigue':'';est='listo';pista.textContent=sigue?'Toca para seguir':'Toca para aletear';cv.focus&&document.activeElement&&document.activeElement.blur()}
+ function fin(){if(caja.hidden)return;const nuevo_=pts>rec;if(nuevo_){rec=pts;try{localStorage.setItem('ingobernable-record',rec)}catch{}}const b=nivel(),k=metal(),tit=pts==1?'Juntaste 1 hojuela':`Juntaste ${pts} hojuelas`;
+  muestra({tit,txt:b?`Llenaste ${b} ${b==1?'botella':'botellas'} e ibas en la ${NOM[k]}.`:`Te faltaron ${META-pts} para llenar la Plata.`,rec:nuevo_?'Nuevo récord':rec?`Tu récord: ${rec}`:'',ok:'Otra vez',ver:`Ver la ${NOM[k]}`});id('jVoz').textContent=tit}
+ const pausa=()=>{if(est!='juega'&&est!='listo')return;muestra({est:'pausa',tit:'En pausa',txt:`Llevas ${pts} ${pts==1?'hojuela':'hojuelas'}.`,ok:'Seguir'})};
+ function abre(b){if(!caja.hidden)return;abrio=b||null;api.al.abrir&&api.al.abrir();caja.hidden=false;id('marco').inert=true;mide();nuevo();if(!raf){ult=performance.now();raf=requestAnimationFrame(cuadro)}
+  muestra({tit:'El vuelo de la papalote',txt:`Toca para aletear. Junta hojuelas y esquiva las pencas: con ${META} llenas una botella.${quieto.matches?' Aviso: el juego está en movimiento.':''}`,rec:rec?`Tu récord: ${rec}`:'',ok:mayor?'Jugar':'Soy mayor de 18, jugar'})}
+ function cierra(){if(caja.hidden)return;caja.hidden=true;est='panel';cancelAnimationFrame(raf);raf=0;id('marco').inert=false;api.al.cerrar&&api.al.cerrar();if(abrio&&abrio.isConnected&&abrio.offsetParent)abrio.focus({preventScroll:true})}
+ id('jOk').onclick=()=>{if(est=='pausa')return lista(true);mayor=true;nuevo();lista()};
+ id('jVer').onclick=()=>{const k=metal();cierra();api.al.ver&&api.al.ver(k)};
+ id('jPausa').onclick=pausa;id('jCerrar').onclick=cierra;
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();aletea()});
+ addEventListener('keydown',e=>{if(caja.hidden)return;if(e.key=='Escape'){e.preventDefault();cierra();return}
+  if(e.key=='Tab'){const f=[...caja.querySelectorAll('button')].filter(x=>x.offsetParent),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
+  if(panel.hidden&&(e.key==' '||e.key=='ArrowUp'||(e.key=='Enter'&&document.activeElement.tagName!='BUTTON'))){if(e.key==' '&&document.activeElement.closest&&document.activeElement.closest('.jBot'))return;e.preventDefault();if(!e.repeat)aletea()}else if(panel.hidden&&e.key.toLowerCase()=='p')pausa()});
+ document.addEventListener('visibilitychange',()=>document.hidden&&pausa());addEventListener('blur',()=>pausa());
+ new ResizeObserver(()=>{if(!caja.hidden){pausa();mide()}}).observe(caja);
+ const api={abre,cierra,record:()=>rec,al:{},
+  /* solo para pruebas: juega sola n segundos de simulación */
+  _demo(seg,torpe){let q=0;for(let i=0;i<seg/PASO&&(est=='juega'||est=='listo');i++){if(est=='listo')aletea();const o=cols.find(o=>o.x>X()-34)||cols[0],cerca=o.x-X()<150,meta=(cerca?(o.hoj.ok?o.g:o.g+o.hoj.dy*.8):o.g)+16;if(!torpe&&m.y>meta&&m.vy>-60)aletea();avanza(PASO);q=i}pinta();return{pts,est,seg:q*PASO,W:Math.round(W),H:Math.round(H)}}};
+ return api})();
+</script>
+
+<script>
 /* ───────── 4. Interfaz ───────── */
 {
 const id=x=>document.getElementById(x),B=document.body,hilo=id('hilo'),log=id('log'),msg=id('msg'),barra=id('barra');
@@ -617,6 +735,7 @@ function vitrina(ed){
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.closest('svg'))agita();return}if(b.dataset.ed){elige(b.dataset.ed);agita()}else if('agita'in b.dataset)agita();else{pedido[ed]=lim((pedido[ed]||0)+1,0,99);refresca()}});
  elige(ed);pon(2);d.rot=rot;d.listo=ya=>ya||agita();return d}
 const CARTAS={
+ juego:()=>{const d=el('div','carta jc');d.innerHTML=`<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="150" fill="#f4b223"/><circle cx="262" cy="98" r="52" fill="#fff0b8"/><path d="M0,118L46,84L92,106L150,70L214,108L268,82L320,104L360,88V150H0Z" fill="#e6912c"/><rect y="134" width="360" height="16" fill="#8e3b16"/><g transform="translate(128,142)">${penca(74,22,'#58a653','#37894a')}</g><g transform="translate(128,-8) scale(1,-1)">${penca(38,20,'#58a653','#37894a')}</g><g transform="translate(262,142)">${penca(44,22,'#58a653','#37894a')}</g><g transform="translate(262,-8) scale(1,-1)">${penca(70,20,'#58a653','#37894a')}</g><g transform="translate(192,64)" style="${vm('oro')}">${lamina(5,15)}</g><g transform="translate(58,62) rotate(-16) scale(1.150)"><g fill="#c4122f"><path d="M0,0C-6,-16 -24,-20 -24,-8C-24,0 -12,2 0,2ZM0,2C-10,2 -18,8 -14,15C-9,20 -2,10 0,4ZM0,0C6,-16 24,-20 24,-8C24,0 12,2 0,2ZM0,2C10,2 18,8 14,15C9,20 2,10 0,4Z"/></g><path d="M0,-7V10M0,-7L-4,-14M0,-7L4,-14" stroke="#2a0f08" stroke-width="2.200" stroke-linecap="round" fill="none"/></g></svg><div class="pie"><span class="jrec">${Juego.record()?`Tu récord: ${Juego.record()} hojuelas`:'Toca para aletear'}</span><button type="button" class="btn" data-juego>Jugar</button></div>`;return d},
  hojuelas:(ed='oro')=>vitrina(ed),
  precios:()=>{const d=el('div','carta');d.innerHTML=filas(N.prod)+'<div class="pie"><span class="cta"></span><button type="button" class="btn" data-ped>Ver pedido</button></div>';return d},
  regalo:()=>{const d=el('div','carta');d.innerHTML=trae()+filas(N.prod.filter(p=>['caja','pers'].includes(p.id)))+'<div class="pie"><span class="cta"></span><button type="button" class="btn" data-ped>Ver pedido</button></div>';return d},
@@ -692,15 +811,20 @@ id('form').addEventListener('submit',e=>{e.preventDefault();const t=msg.value;if
 msg.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();id('form').requestSubmit()}});
 msg.addEventListener('input',()=>{alto();guarda()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;
+ if('juego'in b.dataset){if(!bloqueo)Juego.abre(b);return}
  if(b.closest('#opciones')||b.classList.contains('chip')){decir(b.textContent);if(matchMedia('(pointer:fine)').matches)msg.focus({preventScroll:true})}
  else if(b.closest('.cant')){const k=b.closest('.cant').dataset.p,n=(pedido[k]||0)+(b.classList.contains('mas')?1:-1);if(cajas[k])ponCajas(k,n);else pedido[k]=lim(n,0,99);refresca()}
  else if('bot'in b.dataset){const k=b.closest('.elige').dataset.caja,i=b.dataset.ix;if(i=='*')for(let j=0;j<pedido[k];j++)cajas[k][j]=b.dataset.bot;else cajas[k][i]=b.dataset.bot;const er=tarjeta&&tarjeta.querySelector('.err');if(er)er.hidden=true;refresca()}
  else if('ped' in b.dataset||b.closest('#barra')){if(tarjeta&&tarjeta.isConnected&&b.closest('#barra')&&piezas())tarjeta.scrollIntoView({block:'start',behavior:quieto.matches?'auto':'smooth'});else decir('Ver mi pedido')}
  else if('wa' in b.dataset){const f=faltaBot()[0],p=tarjeta.querySelector('.err');if(f||!datos.mayor){e.preventDefault();p.textContent=f?'Elige la botella de tu caja para continuar.':'Marca que eres mayor de 18 para continuar.';p.hidden=false;const x=f?tarjeta.querySelector('.pend button'):tarjeta.querySelector('#fEdad');x.scrollIntoView({block:'center',behavior:quieto.matches?'auto':'smooth'});x.focus({preventScroll:true});return}
-  if(!tarjeta.querySelector('.ido')){const p=el('p','ido');p.textContent='El mensaje ya va escrito. Falta que lo envíes tú en WhatsApp; ahí te confirman y te pasan la cuenta.';tarjeta.querySelector('.acc').after(p)}}
+  if(!tarjeta.querySelector('.ido')){const p=el('p','ido');p.textContent='El mensaje ya va escrito. Falta que lo envíes tú en WhatsApp; ahí te confirman y te pasan la cuenta. ';const j=el('button','chip');j.type='button';j.dataset.juego='';j.textContent='Jugar mientras contestan';p.append(j);tarjeta.querySelector('.acc').after(p)}}
  else if('copia' in b.dataset){const f=()=>{const d=tarjeta.querySelector('details');d.open=true;b.textContent='Cópialo de aquí abajo'};try{navigator.clipboard.writeText(textoPedido()).then(()=>{b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar pedido',1800)},f)}catch{f()}}});
 hilo.addEventListener('input',e=>{const i=e.target;if(i.id=='fEdad'){datos.mayor=i.checked;tarjeta.querySelector('.err').hidden=true}else if(i.dataset.d)datos[i.dataset.d]=i.value;else return;pintaPedido();guarda()});
 id('nueva').onclick=inicio;id('marca').onclick=()=>enChat&&inicio();id('waCab').href=waURL('Hola, La Ingobernable. Quiero información de su mezcal.');
+
+/* minijuego: se pausa la escena y, al terminar, puede mandar a ver la edición alcanzada */
+{let seguia=false;Juego.al={abrir(){seguia=!!(escena&&escena.anda);escena&&escena.pausa()},cerrar(){if(seguia&&escena)escena.marcha(true);document.querySelectorAll('.jrec').forEach(x=>{if(Juego.record())x.textContent=`Tu récord: ${Juego.record()} hojuelas`})},
+ ver(k){decir({plata:'¿Cómo son las hojuelas de plata?',oro:'¿Cómo son las hojuelas de oro?',rosa:'¿Cómo son las hojuelas de oro rosa?'}[k])}}}
 
 /* teclado: la app mide lo que de verdad se ve */
 const vv=window.visualViewport,mide=()=>{if(vv&&vv.scale>1.050)return;const r=document.documentElement.style;r.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');r.setProperty('--vvt',(vv?vv.offsetTop:0)+'px')};
