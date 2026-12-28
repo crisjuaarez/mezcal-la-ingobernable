@@ -545,3 +545,64 @@ function sacaTextos(orig) {
     );
   return { ...sinDestinatarios(t, textos, destino), citas, nombre, sinTexto, nota, persona };
 }
+
+/* ── Rosa también es nombre ──
+   «Carlos, Ana, Miguel, Rosa y Pedro», «mi mamá Rosa», «la de Rosa con Plata»: en esas frases no es la botella. Mientras se lee
+   el turno va con otro nombre, que ninguna regla confunde con una edición, y al contestar vuelve a ser Rosa. */
+const OTRA_ROSA = 'Rosaura';
+let hayRosa = false; // ya apareció una persona que se llama Rosa: lo que se guardó para después puede traer el otro nombre
+const DE_ELLA =
+  '(?:mam[aá]|mami|ma|jefa|jefita|t[ií]a|abuel(?:it)?a|suegra|espos(?:it)?a|herman(?:it)?a|hij(?:it)?a|novia|amiga|prima|comadre|madrina|nuera|sobrina|cu[ñn]ada|maestra|doctora|dra\\.?|licenciada|lic\\.?|se[ñn]ora|sra\\.?|srita\\.?|do[ñn]a|nana|vecina|clienta|nieta|ahijada|patrona|compa[ñn]era)';
+const NOMBRE_JUNTO =
+  '(?!(?:Oro|Plata|Rosa|Caja|Botella|Una?|Dos|Tres|Quiero|Dame|Para|Con|La|Las|Y)(?!\\p{L}))\\p{Lu}\\p{Ll}{2,}';
+const ES_ROSA = [
+  /* junto a otros nombres */
+  new RegExp(
+    `(?<=(?<!\\p{L})${NOMBRE_JUNTO}\\s*(?:,|,?\\s+(?:y|e))\\s*)Rosa(?=\\s*(?:[,.;!?)]|$|y\\s|con\\s|en\\s))`,
+    'gu',
+  ),
+  new RegExp(
+    `(?<!\\p{L}|[Oo]ro\\s+|(?:una?|la|el|de|con|\\d)\\s+)Rosa(?=\\s*(?:,|,?\\s+(?:y|e))\\s*${NOMBRE_JUNTO}(?!\\p{L}))`,
+    'gu',
+  ),
+  /* le toca una botella: «Rosa con Plata», «Rosa: Oro», «la de Rosa con Oro» */
+  /(?<!\p{L}|[Oo]ro\s+|(?:una?|\d|con|en)\s+|(?<!(?:caja|la)\s)de\s+|(?<=\s)la\s+)Rosa(?=\s*(?::|-|–)?\s*(?:con\s+|en\s+|que\s+sea\s+|mejor\s+)(?:la\s+|el\s+)?(?:de\s+)?(?:[Oo]ro|[Pp]lata|[Rr]osa)(?!\p{L}))/gu,
+  /(?<!\p{L}|[Oo]ro\s+|(?:una?|\d|con|en|de|la)\s+)Rosa(?=\s*(?::|-|–)?\s*(?:[Oo]ro|[Pp]lata)(?!\p{L}))/gu,
+  /* cómo se llama */
+  /(?<=(?<!\p{L})(?:se\s+llama|me\s+llamo|soy|nombre\s+(?:de|es)|nombre\s*:|de\s+parte\s+de)\s+(?:do[ñn]a\s+)?)[Rr]osa(?!\p{L})/gu,
+];
+const ROSA_DE_ELLA = new RegExp(
+  `(?<=(?<!\\p{L})${DE_ELLA}\\s*,?\\s+)Rosa(?=\\s*(?:[,.;!?)]|$|y\\s|con\\s|en\\s|que\\s))`,
+  'gu',
+);
+const ELLA_CON = new RegExp(`(?<!\\p{L})${DE_ELLA}\\s*,?\\s+(?:(?:una?|la|de|con)\\s+)*(?:oro|plata)(?!\\p{L})`, 'iu');
+const vuelveRosa = (x) =>
+  typeof x == 'string'
+    ? x
+        .replace(/Rosaura/g, 'Rosa')
+        .replace(/rosaura/g, 'rosa')
+        .replace(/ROSAURA/g, 'ROSA')
+    : x;
+function conNombreRosa(orig, lee) {
+  if (/rosaura/i.test(orig) || Pedido.cajas.some((c) => /rosaura/i.test(c.texto || ''))) return lee(orig);
+  let t = ES_ROSA.reduce((q, re) => q.replace(re, OTRA_ROSA), orig);
+  if (!ELLA_CON.test(t)) t = t.replace(ROSA_DE_ELLA, OTRA_ROSA);
+  /* ya lleva una caja que dice Rosa: «la de Rosa mejor con Plata», «quita la de Rosa» */
+  if (Pedido.cajas.some((c) => /(?<!\p{L})Rosa(?!\p{L})/u.test(c.texto || '')))
+    t = t.replace(/(?<=(?<!\p{L})(?:la\s+(?:caja\s+)?de|a|para)\s+)Rosa(?!\p{L})/gu, OTRA_ROSA);
+  if (t != orig) hayRosa = true;
+  if (!hayRosa) return lee(orig);
+  if (t != orig)
+    Pedido.cajas.forEach((c) => {
+      if (c.texto) c.texto = c.texto.replace(/(?<!\p{L})Rosa(?!\p{L})/gu, OTRA_ROSA);
+      if (c.para) c.para = c.para.replace(/(?<!\p{L})Rosa(?!\p{L})/gu, OTRA_ROSA);
+    });
+  const r = lee(t);
+  Pedido.cajas.forEach((c) => {
+    c.texto = vuelveRosa(c.texto);
+    if (c.para) c.para = vuelveRosa(c.para);
+  });
+  for (const k in datos) datos[k] = vuelveRosa(datos[k]);
+  for (const k of ['t', 'c', 'd', 'q']) if (r[k]) r[k] = [r[k]].flat().map(vuelveRosa);
+  return r;
+}

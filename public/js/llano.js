@@ -351,6 +351,151 @@ const A_LO_LLANO = [
     ),
     (todo, _, ed, n) => `quiero ${n} ${ed} `,
   ],
+  /* Rosa también es nombre: «con el nombre de mis papás, Rosa y Ernesto», «para mis papás Ernesto y Rosa» */
+  [
+    /^(?=.*(?:[Cc]aja|[Pp]ersonalizada|[Gg]rabada))(?!.*(?:[Cc]ajas|[Pp]ersonalizadas|[Gg]rabadas))(.*?)(?:con\s+(?:el|los|sus?)\s+nombres?\s+(?:de\s+)?|para\s+)(?:(?:mis?|sus?|los|las|unos)\s+\p{Ll}+\s*[,:]?\s+)?((?:Rosa\s+y\s+(?!Oro|Plata)\p{Lu}\p{Ll}+|(?!Oro|Plata|Rosa)\p{Lu}\p{Ll}+\s+y\s+Rosa))(?!\p{L}|\s+\p{Lu})/u,
+    'una caja personalizada que diga "$2"',
+  ],
+  [
+    /(?<!\p{L})(?:2|dos)\s+(?:cajas?\s+)?(?:personalizadas|con\s+nombres?|grabadas)\s*[,:]?\s+(?:para\s+)?(Rosa\s+y\s+(?!Oro|Plata)\p{Lu}\p{Ll}+|(?!Oro|Plata|Rosa)\p{Lu}\p{Ll}+\s+y\s+Rosa)(?!\p{L}|\s+\p{Lu})/u,
+    (_, dos) =>
+      `2 cajas personalizadas, una que diga "${dos.split(/\s+y\s+/)[0]}" y otra que diga "${dos.split(/\s+y\s+/)[1]}"`,
+  ],
+  /* «me llevo la personalizada, le pones "…"» */
+  [/\s*,?\s+(?:y\s+)?(?:le\s+pones?|le\s+ponen|ponle|p[oó]nganle)\s+(?=["“«])/iu, ' que diga '],
+  /* «mejor la de 800» → «una nomás» */
+  [
+    /^\s*(una?|\d{1,2}|dos|tres|cuatro)\s+(?:nom[aá]s|nada\s+m[aá]s|sol[ao]s?|solamente|por\s+ahora)\s*[.!]*$/iu,
+    (todo, n) => (Pedido.piezas() ? todo : n),
+  ],
+  /* «quita la más barata» */
+  [
+    /((?:qu[ií]ta(?:me|le)?|s[aá]ca(?:me)?|canc[eé]la(?:me)?|elim[ií]na|ya\s+no\s+quiero|b[oó]rra(?:me)?)\s+)la\s+(?:m[aá]s\s+)?(barata|econ[oó]mica|cara)(?!\p{L})/iu,
+    (todo, quita, cual) => {
+      const lleva = METAL.filter((k) => Pedido.cuenta(k))
+        .map(producto)
+        .sort((a, b) => a.$ - b.$);
+      if (Pedido.cajas.length || lleva.length < 2) return todo;
+      const [uno_, otro] = /cara/i.test(cual) ? [lleva[lleva.length - 1], lleva[lleva.length - 2]] : lleva;
+      return uno_.$ == otro.$ ? todo : `${quita}la ${uno_.n}`;
+    },
+  ],
+  /* «Quiero Plata, Oro y Rosa, una de cada una» */
+  [
+    /(?:(?:la|el)\s+)?(?<![\p{L}\d]\s+)(?:[Pp]lata|[Oo]ro(?:\s+[Rr]osa)?|[Rr]osa)\s*,\s*(?:(?:la|el)\s+)?(?:[Pp]lata|[Oo]ro(?:\s+[Rr]osa)?|[Rr]osa)\s*,?\s+y\s+(?:(?:la|el)\s+)?(?:[Pp]lata|[Oo]ro(?:\s+[Rr]osa)?|[Rr]osa)\s*[,:]\s*(?=(?:una|\d+|dos|tres)\s+de\s+cada\s+una)/gu,
+    '',
+  ],
+  /* «vi su Instagram. ¿Quiénes son ustedes?» */
+  [
+    /^\s*(?:hola\s*[,.!]?\s*)?(?:los\s+|las\s+)?(?:vi|llegu[eé]|vengo|encontr[eé]|sigo|conoc[ií])\s+[^.?!,]{0,30}(?:instagram|insta|ig|facebook|face|tiktok)[^.?!,]{0,24}[.,!]\s*(?=¿?\p{L}[^?]*\?)/iu,
+    '',
+  ],
+  /* «¿de cuánto son las cajas?», «¿cuánto vale la de regalo?» */
+  [
+    /^\s*¿?\s*de\s+(?:a\s+)?cu[aá]nto\s+(es|son|sale|salen|est[aá]n?)\s+(la|las)\s+(?=cajas?)/iu,
+    (todo, _, a) => `cuánto cuesta${a == 'las' ? 'n' : ''} ${a} `,
+  ],
+  [
+    /(cu[aá]nto\s+(?:cuesta|vale|sale|es|cobran\s+por)|precio\s+de)\s+la\s+(?=(?:de\s+regalo|personalizada|(?:que\s+(?:lleva|tiene)|con)\s+(?:el\s+)?nombre)(?!\p{L}))/iu,
+    '$1 la caja ',
+  ],
+  /* «la caja con nombre me parece bien»: opina, no dicta */
+  [
+    /(?<=(?<!\p{L})(?:con\s+(?:el\s+)?nombre|personalizada|grabada))\s+(?=(?:me|se|nos|est[aá]|estar[ií]a|ser[ií]a|suena|sale|queda|quedar[ií]a|es|va)\s+(?:me\s+)?(?:parece|gusta|gust[oó]|encanta|late|interesa|ve|bien|bonit|padre|genial|perfect|muy|m[aá]s|mejor|incre[ií]ble|chid))/giu,
+    ', ',
+  ],
+  /* «5 botellas: 2 para mí y 3 para mi hermano, de Oro», «tres botellas: una para mi papá… Todas de Oro» */
+  [
+    new RegExp(`^(?!.*(?:caja|personalizad))(.*?)(?<![\\p{L}\\d])(${L_N})\\s+botellas?\\s*[:,.]\\s*(.+)$`, 'iu'),
+    (todo, antes, n, resto) => {
+      const eds = [...resto.matchAll(new RegExp(`(?<!\\p{L})(?:${L_E})(?!\\p{L})`, 'giu'))],
+        partes = [
+          ...resto.matchAll(
+            /(?<![\p{L}\d])(una?|otra|dos|tres|cuatro|cinco|seis|\d{1,2})\s+(?:es\s+|ser[ií]a\s+)?(?:para|pa)(?!\p{L})/giu,
+          ),
+        ].map((m) => (/^(?:una?|otra)$/i.test(m[1]) ? 1 : mNum(m[1])));
+      return eds.length == 1 && partes.length > 1 && partes.reduce((a, b) => a + b, 0) == mNum(n)
+        ? `${antes}${n} botellas de ${eds[0][0]}`
+        : todo;
+    },
+  ],
+  /* «quisiera 12 botellas para una cena de la empresa» */
+  [
+    new RegExp(
+      `^(.*(?:quiero|quisiera|necesito|ocupo|dame|m[aá]ndame|me\\s+llevo)\\s+(?:como\\s+)?(?:${L_N})\\s+botellas?)\\s+para\\s+(?:una?|el|la|mi|nuestra?|unos?)\\s+(?:\\p{Ll}+)(?:\\s+(?:de|del|en)\\s+(?:(?:la|el|mi|un|una|fin|a[ñn]o)\\s+)*\\p{Ll}+)?\\s*[.!]*$`,
+      'iu',
+    ),
+    '$1',
+  ],
+  /* «una de Oro para mí y otra para mi compadre»: son dos de Oro */
+  [
+    new RegExp(
+      `^(?!.*(?:caja|personalizad|diga|nombre))((?:(?!${L_E}).)*?)(?<![\\p{L}\\d])una\\s+(?:botella\\s+)?(?:de\\s+)?(${L_E})\\s+para\\s+((?:m[ií]|\\p{Ll}+)(?:\\s+\\p{L}+){0,2}?)((?:\\s*(?:,|y)\\s*(?:y\\s+)?otra\\s+para\\s+(?:m[ií](?!\\p{L})(?:\\s+\\p{Ll}+)?|(?:el|la|un|una)\\s+\\p{Ll}+|\\p{Lu}\\p{Ll}+))+)\\s*[.!]*$`,
+      'iu',
+    ),
+    (todo, antes, ed, _, otras) => `${antes}${1 + otras.match(/otra\s+para/giu).length} de ${ed}`,
+  ],
+  /* «quiero grabar Victoria en una caja con Oro Rosa», «con el apodo de mi cuñado: El Chapulín» */
+  [
+    /(?<!\p{L})(?:quiero\s+)?(?:grabar|que\s+graben|gr[aá]b[ae]me)\s+["“«]?(\p{Lu}[\p{L}. ]{0,30}?)["”»]?\s+en\s+(?:una|la)\s+caja(?:\s+personalizada)?/u,
+    'quiero una caja personalizada que diga "$1"',
+  ],
+  [/(?<!\p{L})(?:el\s+)?(?:apodo|sobrenombre|mote)(?=\s+(?:de|del|que|:)|\s*:)/giu, 'el nombre'],
+  [/(?<!\p{L})(una|la)\s+sola\s+(?=caja|botella)/giu, '$1 '],
+  /* «somos 4 amigos y cada quien quiere 2 botellas de Plata» */
+  [
+    new RegExp(
+      `^.*?(?<!\\p{L})somos\\s+(?:como\\s+)?(${L_N})(?!\\p{L})[^.]*?cada\\s+(?:quien|un[oa])\\s+(?:quiere|lleva|pide|con|se\\s+lleva)\\s+(?:su\\s+(?:propia\\s+)?|(${L_N})\\s+)(?:botellas?\\s+)?(?:de\\s+)?(${L_E})\\s*[.!]*$`,
+      'iu',
+    ),
+    (todo, n, m, ed) => {
+      const total = mNum(n) * (m ? mNum(m) : 1);
+      return total && total <= TOPE ? `quiero ${total} botellas de ${ed}` : todo;
+    },
+  ],
+  /* «3 para mí y 3 para mi suegro, todas de Oro» */
+  [
+    new RegExp(
+      `^(?!.*(?:caja|personalizad|diga))\\s*((?:(?:${L_N})\\s+(?:es\\s+|son\\s+)?(?:para|pa)\\s+[^,.]+?(?:\\s*,\\s*|\\s+y\\s+|\\s*[,.]\\s*(?=tod|de\\s)))+(?:(?:${L_N})\\s+(?:es\\s+|son\\s+)?(?:para|pa)\\s+[^,.]+?)?)\\s*[,.]?\\s*(?:tod[ao]s\\s+)?(?:son\\s+)?(?:de|con)\\s+(${L_E})\\s*[.!]*$`,
+      'iu',
+    ),
+    (todo, partes, ed) => {
+      if (new RegExp(L_E, 'iu').test(partes)) return todo;
+      const l = [
+          ...partes.matchAll(new RegExp(`(?<![\\p{L}\\d])(${L_N})\\s+(?:es\\s+|son\\s+)?(?:para|pa)(?!\\p{L})`, 'giu')),
+        ].map((m) => mNum(m[1]) || 0),
+        n = l.reduce((a, b) => a + b, 0);
+      return l.length > 1 && n <= TOPE ? `quiero ${n} botellas de ${ed}` : todo;
+    },
+  ],
+  /* «20 botellas, unas de Plata y otras de Oro» */
+  [
+    new RegExp(
+      `(?<![\\p{L}\\d])(${L_N})\\s+botellas(.*?),?\\s+unas\\s+(?:de\\s+)?(${L_E})\\s+y\\s+(?:otras|unas)\\s+(?:de\\s+)?(${L_E})(?!\\p{L})`,
+      'iu',
+    ),
+    '$1 botellas de $3 y $4',
+  ],
+  /* «una Oro normal»: la de 24K, no la Rosa */
+  [/(?<!\p{L})(oro)\s+(?:normal|amarill[oa]|cl[aá]sic[oa]|regular)(?!\p{L})/giu, '$1'],
+  /* «me interesan las tres, una de cada una», «quiero Plata, Oro y Rosa, una de cada una» */
+  [
+    new RegExp(
+      `^(?!.*(?:caja|personalizad|diga|adem[aá]s|aparte|m[aá]s|menos|excepto))(?:(?:las\\s+(?:tres|3)(?!\\p{L}))|(?!(?<![\\p{L}\\d])(?:${L_N})(?![\\p{L}\\d])).)*?(?<![\\p{L}\\d])(${L_N})\\s+de\\s+cada\\s+(?:una|cual|edici[oó]n|sabor|color|tipo)(?!\\s+(?:de\\s+)?(?:es[ao]s|las\\s+dos|persona))\\s*(?:,?\\s*por\\s*fa(?:vor)?)?\\s*[.!]*$`,
+      'iu',
+    ),
+    (todo, n) => {
+      const eds = new Set(
+        [...todo.matchAll(new RegExp(`(?<!\\p{L})(?:${L_E})(?!\\p{L})`, 'giu'))].map((m) => kEd(m[0])),
+      );
+      return !Pedido.piezas() && (eds.size == 0 || eds.size == 3) ? `quiero ${n} de cada una` : todo;
+    },
+  ],
+  /* «¿puede llevar el nombre de su empresa? Grupo Alameda» */
+  [
+    /((?:puede[n]?|podr[ií]an?|se\s+puede|le\s+pon[eé]n?)(?!\p{L})[^?]*(?:nombre|letras|logo|texto)[^?]*\?)\s+(\p{Lu}[\p{L}.& ]{2,34})\s*[.!]*$/u,
+    'le pueden poner su nombre? se llama $2',
+  ],
   /* «me late la que se graba, pídemela» */
   [
     /(?<!\p{L})la\s+que\s+(?:se\s+graba|lleva\s+(?:el\s+)?nombre|trae\s+(?:el\s+)?nombre)(?!\p{L})/giu,

@@ -62,12 +62,14 @@ test('lo que no es un sí no agrega nada', () => {
 for (const [platica, queda] of FRASES.pedidos)
   test(platica.join('  →  '), () => assert.equal(lleva(nueva(platica)), queda));
 
-test('el texto grabado se confirma, y si cambia una letra se vuelve a pedir', () => {
-  const a = nueva(['una caja personalizada con oro que diga Ana']);
-  a.datos().revisado = 'Ana';
-  assert.match(a.textoPedido(), /Ya revisé cómo va escrito/);
-  a.responder('mejor que diga Anita');
-  assert.doesNotMatch(a.textoPedido(), /Ya revisé/);
+test('el pedido se revisa completo, y si cambia el nombre, la botella o la cantidad se vuelve a pedir', () => {
+  for (const cambio of ['mejor que diga Anita', 'mejor con plata', 'agrega 1 oro']) {
+    const a = nueva(['una caja personalizada con oro que diga Ana']);
+    a.datos().revisado = '1 × Caja personalizada con Oro 24K: «Ana»';
+    assert.match(a.textoPedido(), /Ya revisé mi pedido y cómo va escrito el grabado/);
+    a.responder(cambio);
+    assert.doesNotMatch(a.textoPedido(), /Ya revisé/);
+  }
 });
 test('fuera de México no se cobra el envío nacional', () => {
   const a = nueva(['quiero 1 oro a Houston, Texas']);

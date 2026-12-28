@@ -213,6 +213,43 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await contexto.close();
 }
 
+/* lo que no es claro se lee de vuelta, y el pedido completo se revisa antes de WhatsApp */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await contexto.newPage();
+  const errores = [];
+  p.on('pageerror', (e) => errores.push(e.message));
+  const di = async (t) => {
+    await p.fill('#msg', t);
+    await p.press('#msg', 'Enter');
+    await p.waitForTimeout(1500);
+  };
+  const barra = () => p.innerText('#barra span');
+  await p.goto(URL_);
+  await di('2 oro');
+  await di('mejor quiero 2 cajas personalizadas que digan Sofi y Beto');
+  revisa('leer de vuelta: pregunta antes de anotar', /^2 Oro,/.test(await barra()), await barra());
+  await p.locator('.chip', { hasText: 'Sí, así es' }).last().click();
+  await p.waitForTimeout(1500);
+  revisa('leer de vuelta: con el sí se anota', /^2 cajas,/.test(await barra()), await barra());
+  await p.check('#fEdad');
+  await p.click('.ped [data-wa]');
+  revisa(
+    'cierre: no sale sin revisar el pedido',
+    (await p.locator('.ped .err').isVisible()) && /Revisa/.test(await p.innerText('.ped .err')),
+  );
+  await p.check('#fGrab');
+  await di('agrega una plata');
+  revisa('cierre: si el pedido cambia, se vuelve a revisar', !(await p.isChecked('#fGrab')));
+  await di('y una caja de regalo con oro rosa');
+  revisa(
+    'pedido: la caja de regalo se ve con la botella elegida',
+    /ab-rosa/.test(await p.getAttribute('.ped [data-suya]', 'src')),
+  );
+  revisa('leer de vuelta: sin errores', !errores.length, errores.join(' | '));
+  await contexto.close();
+}
+
 /* si la escena y el juego no cargan, se sigue vendiendo */
 {
   const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });

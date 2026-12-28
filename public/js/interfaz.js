@@ -23,6 +23,8 @@ if (typeof Juego == 'undefined')
   /* Brava es la yegua del logo: el avatar se acerca a ella */
   const AV =
     '<svg class="av" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="avc"><circle cx="50" cy="50" r="47"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#f0b03c"/><circle cx="50" cy="50" r="47" fill="#1b0c07"/><g clip-path="url(#avc)"><use href="#lg" x="-17" y="13" width="122" height="156" fill="url(#lgo)"/></g></svg>';
+  /* en esta tipografía «»» se encima con la letra anterior */
+  const conComillas = (html) => html.replace(/»/g, '<span class="cierra">»</span>');
   const foto_ = (n, c = '', a = '') =>
     `<img class="${c}" src="img/${n}.webp" alt="${a}" loading="lazy" decoding="async" draggable="false">`;
   const TRAE = [
@@ -115,7 +117,7 @@ if (typeof Juego == 'undefined')
       w = 0,
       h = 0;
     METAL.forEach((m) => Img('hoj-' + m, () => w && pon(2, 0.0)));
-    const hs = [...Array(120)].map((_, i) => ({
+    const hs = [...Array(210)].map((_, i) => ({
       x: -60 + az(i) * 120,
       y: -4 - az(i + 50) * 12,
       vx: 0,
@@ -124,7 +126,7 @@ if (typeof Juego == 'undefined')
       w: 0,
       f: az(i) * 6,
       fin: -9,
-      s: 0.006 + 0.012 * az(i + 7) ** 2,
+      s: 0.014 + 0.032 * az(i + 7) ** 2,
       i,
     }));
     const en = (x, y) => {
@@ -191,15 +193,15 @@ if (typeof Juego == 'undefined')
           k.w *= 0.9;
         }
       });
-      pon(t, Math.min(1, t * 5) * (1 - lin(t, 7.5, 9)));
-      fb.style.setProperty('--m', (Math.sin(t * 26) * 3 * Math.exp(-t * 3.2)).toFixed(2) + 'deg');
-      if (t < 9 && d.isConnected && !document.hidden) raf = requestAnimationFrame(mueve);
+      pon(t, Math.min(1, t * 5) * (1 - lin(t, 9.5, 11.5)));
+      fb.style.setProperty('--m', (Math.sin(t * 22) * 1.4 * Math.exp(-t * 3.2)).toFixed(2) + 'deg');
+      if (t < 11.5 && d.isConnected && !document.hidden) raf = requestAnimationFrame(mueve);
     };
     const agita = () => {
       hs.forEach((k, i) => {
         k.fin = i % 5 < 2 ? -4 - R() * 11 : -14 - R() * 124;
         k.vx = (R() - 0.5) * 300;
-        k.vy = -60 - R() * 260;
+        k.vy = -90 - R() * 330;
         k.w = (R() - 0.5) * 420;
         if (quieto.matches) {
           k.x = (R() - 0.5) * 120;
@@ -389,7 +391,7 @@ if (typeof Juego == 'undefined')
           const ix = g.join(),
             n = g.length,
             t = n > 1 ? `${n} × ${p.n}` : todos.length > 1 ? `${p.n} ${i + 1}` : p.n;
-          return `<section class="cajita" data-tipo="${tipo}"><div class="cab"><b>${t}</b><span>${px(p, n)}</span><button type="button" class="quitar" data-quita="${tipo}:${ix}" aria-label="Quitar ${t}">Quitar</button></div>${chipsBotella(ix, n > 1 ? `Botella para las ${n}` : 'Botella')}${
+          return `<section class="cajita" data-tipo="${tipo}"><div class="cab"><b>${t}</b><span>${px(p, n)}</span><button type="button" class="quitar" data-quita="${tipo}:${ix}" aria-label="Quitar ${t}">Quitar</button></div>${tipo == 'caja' ? `<img class="suya" data-suya="${ix}" alt="" width="1080" height="810" decoding="async" draggable="false">` : ''}${chipsBotella(ix, n > 1 ? `Botella para las ${n}` : 'Botella')}${
             tipo == 'pers'
               ? `<label for="fTxt${i}">${n > 1 ? `Nombre o letras en las ${n}` : 'Nombre o letras'}<input id="fTxt${i}" data-texto="${ix}" maxlength="40" autocomplete="off" placeholder="Ej.: Ana" aria-describedby="nTxt${i}"></label><p class="nota" id="nTxt${i}"></p>`
               : ''
@@ -404,7 +406,7 @@ if (typeof Juego == 'undefined')
   ${seccion('pers')}${seccion('caja')}
   <div class="ren"><span data-envio></span><span data-cuanto></span><span class="tot">Total</span><span class="tot" data-total aria-live="polite"></span></div>
   <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label><label for="fDir"><span>Dirección <small>Opcional</small></span><input id="fDir" data-d="direccion" maxlength="140" autocomplete="street-address" placeholder="Calle, número, colonia y C.P."></label><label for="fFec"><span>¿Para qué fecha? <small>Opcional</small></span><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
-  ${pers ? '<label class="edad" for="fGrab" hidden><input id="fGrab" type="checkbox"><span></span></label>' : ''}
+  <label class="edad" for="fGrab" hidden><input id="fGrab" type="checkbox"><span></span></label>
   <label class="edad" for="fEdad"><input id="fEdad" type="checkbox">Soy mayor de 18 años</label><p class="err" role="alert" hidden></p>
   <div class="acc"><a class="btn" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a><button type="button" class="btn sec" data-copia>Copiar pedido</button></div>
   <p class="nota">Estos datos se quedan en tu navegador hasta que mandas el mensaje.</p>
@@ -434,6 +436,17 @@ if (typeof Juego == 'undefined')
       .forEach((x) => (x.textContent = $(Pedido.cuenta(x.dataset.imp) * producto(x.dataset.imp).$)));
     for (const tipo of ['pers', 'caja'])
       tarjeta.querySelectorAll(`.cajita[data-tipo=${tipo}]`).forEach((c) => marcaBotella(c, tipo, deTipo(tipo)));
+    /* la caja de regalo se ve abierta, con la botella que eligió */
+    tarjeta.querySelectorAll('[data-suya]').forEach((x) => {
+      const [c] = cuales(deTipo('caja'), x.dataset.suya),
+        src = `img/${c && c.botella ? `ab-${c.botella}` : 'caja'}.webp`;
+      if (x.getAttribute('src') == src) return;
+      x.src = src;
+      x.alt =
+        c && c.botella ? `Tu caja abierta, con la ${producto(c.botella).n}` : 'Caja de regalo cerrada, con su moño';
+      if (!quieto.matches && x.animate)
+        x.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    });
     const pers = deTipo('pers');
     tarjeta.querySelectorAll('[data-texto]').forEach((i) => {
       const c = cuales(pers, i.dataset.texto)[0];
@@ -448,10 +461,12 @@ if (typeof Juego == 'undefined')
     /* lo que se graba no tiene arreglo: se confirma letra por letra, y si cambia se vuelve a confirmar */
     const grab = tarjeta.querySelector('#fGrab');
     if (grab) {
-      const l = grabados();
-      grab.parentNode.hidden = !l.length;
+      const va = porRevisar();
+      grab.parentNode.hidden = !va;
       grab.checked = revisado();
-      grab.nextElementSibling.textContent = `Se graba así: ${juntaY(l.map((x) => `«${x}»`))}. Ya revisé cómo está escrito.`;
+      grab.nextElementSibling.innerHTML = conComillas(
+        `Pido ${esc(va)}. Ya lo revisé${grabados().length ? ', y el nombre está bien escrito' : ''}.`,
+      );
     }
     tarjeta.querySelector('[data-envio]').textContent = datos.exterior
       ? `Envío a ${datos.exterior}`
@@ -490,6 +505,16 @@ if (typeof Juego == 'undefined')
     tarjeta ? viendo.observe(tarjeta) : marcaBarra(false);
   }
 
+  /* «2 Oro y 1 caja»: la barra dice qué lleva, para que un error se vea sin abrir la tarjeta */
+  function queLleva() {
+    const n = Pedido.piezas(),
+      cajas = Pedido.cajas.length,
+      partes = METAL.filter((k) => Pedido.cuenta(k)).map(
+        (k) => `${Pedido.cuenta(k)} ${producto(k).n.replace(' 24K', '')}`,
+      );
+    if (cajas) partes.push(`${cajas} ${cajas == 1 ? 'caja' : 'cajas'}`);
+    return partes.length < 3 ? juntaY(partes) : `${n} piezas`;
+  }
   function refresca() {
     pintaPedido();
     vigila();
@@ -501,7 +526,7 @@ if (typeof Juego == 'undefined')
     });
     const n = Pedido.piezas(),
       txt = n
-        ? `${n} ${n == 1 ? 'pieza' : 'piezas'}, ${datos.exterior ? `${$(Pedido.subtotal())} sin envío` : `${$(Pedido.total())} con envío`}`
+        ? `${queLleva()}, ${datos.exterior ? `${$(Pedido.subtotal())} sin envío` : `${$(Pedido.total())} con envío`}`
         : 'Suma lo que quieras';
     document.querySelectorAll('.cta').forEach((x) => (x.textContent = txt));
     document.querySelectorAll('[data-ped]').forEach((x) => (x.hidden = !n));
@@ -517,7 +542,7 @@ if (typeof Juego == 'undefined')
   function guarda() {
     vigila();
     /* el WhatsApp de arriba lleva el pedido; si le falta algo, va como duda y no como pedido */
-    const listo = datos.mayor && !Pedido.sinBotella().length && (!grabados().length || revisado());
+    const listo = datos.mayor && !Pedido.sinBotella().length && (!porRevisar() || revisado());
     id('waCab').href = waURL(Pedido.piezas() ? (listo ? textoPedido() : textoDuda()) : SALUDO);
     try {
       sessionStorage.setItem('ingobernable', JSON.stringify(foto()));
@@ -604,7 +629,7 @@ if (typeof Juego == 'undefined')
     if (!guardado) baja(y, true);
     const parrafo = (t) => {
       const d = el(/^<[uo]l/.test(t) ? 'div' : 'p');
-      d.innerHTML = t;
+      d.innerHTML = conComillas(t);
       c.append(d);
     };
     const chips = (l, clase) => {
@@ -733,13 +758,13 @@ if (typeof Juego == 'undefined')
     } else if ('wa' in b.dataset) {
       const f = Pedido.sinBotella().length,
         p = tarjeta.querySelector('.err');
-      const g = grabados().length && !revisado();
+      const g = porRevisar() && !revisado();
       if (f || g || !datos.mayor) {
         e.preventDefault();
         p.textContent = f
           ? `Elige la botella de ${f > 1 ? 'tus cajas' : 'tu caja'} para continuar.`
           : g
-            ? 'Revisa cómo se graba el nombre y márcalo para continuar.'
+            ? `Revisa ${grabados().length ? 'cómo se graba el nombre' : 'que tu pedido esté bien'} y márcalo para continuar.`
             : 'Marca que eres mayor de 18 para continuar.';
         p.hidden = false;
         const x = tarjeta.querySelector(f ? '.pend button' : g ? '#fGrab' : '#fEdad');
@@ -780,7 +805,7 @@ if (typeof Juego == 'undefined')
       datos.mayor = i.checked;
       tarjeta.querySelector('.err').hidden = true;
     } else if (i.id == 'fGrab') {
-      datos.revisado = i.checked ? grabados().join('|') : '';
+      datos.revisado = i.checked ? porRevisar() : '';
       tarjeta.querySelector('.err').hidden = true;
     } else if (i.dataset.d) {
       datos[i.dataset.d] = i.value;

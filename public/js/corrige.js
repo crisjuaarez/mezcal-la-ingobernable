@@ -38,6 +38,19 @@ const tantos = (todo, n) =>
 const INTERJECCION =
   /^\s*(?:(?:bueno|oye|oiga|ok|ah|ay|uy|mira|f[ií]jate\s+que|disculpe|perd[oó]n)\s*[,.]\s*)+(?=\S+\s)/iu;
 const ESTORBA = [
+  /* «mi esposa dice que sin el Don», «la grande ya no toma jaja, mejor nomás una Rosa» */
+  [
+    /^\s*(?:mi|la|el|mis|las|los)\s+(?:\p{Ll}+\s+){1,3}?(?:dice|dicen|opina|quiere)\s+(?:que\s+)?(?=(?:sin|mejor|le|que|ponle|qu[ií]ta|c[aá]mbia|solo|nom[aá]s))/iu,
+    '',
+  ],
+  [
+    /^[^?]{8,90}?(?:,|\.|j[aeij]{2,})\s*(?=(?:entonces\s+)?mejor\s+(?:solo|nom[aá]s|nada\s+m[aá]s|que|con|una?|dos|tres|\d|la|las|qu[ií]ta))/iu,
+    '',
+  ],
+  [
+    /(?<=(?:oro|plata|rosa|caja|cajas|una|dos|tres|\d|botellas?)(?:\s+(?:porfa|por\s+favor))?)\s*,\s*(?:es\s+(?:el|la|que|m[aá]s|para)|porque|ya\s+que|pues|que\s+es|mi\s+\p{Ll}+\s+(?:la|lo|los|las|me)\s|no\s+me\s+alcanza|as[ií]\s+le\s+gusta)(?!.*(?:caja|botella|oro|plata|rosa|que\s+diga|quit|agreg|\d))[^.]*$/iu,
+    '',
+  ],
   [
     /[.,;]\s*l[ao]s\s+(?:otr[ao]s|dem[aá]s)\s+(?:as[ií]\s+)?(?:est[aá]n\s+bien|d[eé]jal[ao]s(?:\s+(?:igual|as[ií]))?|igual|se\s+quedan\s+(?:igual|as[ií])|as[ií])\s*[.!]*$/iu,
     '',
@@ -46,7 +59,202 @@ const ESTORBA = [
   [/\s*,?\s+(?:y\s+)?con\s+(?:eso|esa|esto)\s+(?:cierro|terminamos|termino|ya|es\s+todo|queda)\s*[.!]*$/iu, ''],
   [/(?<=igual)\s+a\s+(?:esa|ésa|la\s+otra|la\s+anterior)(?!\p{L})/iu, ''],
 ];
+/* «Jonathan» y «Jhonatan»: casi iguales, o con las mismas letras en otro orden */
+const mismasLetras = (a, b) => {
+  const orden = (q) => [...limpia(q)].sort().join('');
+  return a != b && (limpia(a) == limpia(b) || casiIgual(a, b) || orden(a) == orden(b));
+};
 const CORRIGE = [
+  /* «en las cinco cajas el texto debe decir «Notaría Pública 14»» */
+  [
+    /^(?:[^:]{0,30}:\s*)?(?:en|a)\s+(?:todas(?:\s+las\s+cajas)?|las\s+(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,2})(?:\s+cajas)?)\s*,?\s+(?:(?:el|que\s+el)\s+(?:texto|nombre)\s+)?(?:(?:debe|tiene\s+que)\s+decir|diga|que\s+digan?|ponles?|va)\s+["“«]([^"”»]{2,40})["”»]\s*[.!]*$/iu,
+    'todas que digan "$1"',
+  ],
+  /* «la otra se queda igual»: no cambia nada */
+  [
+    /^\s*(?:(?:y|ok)\s+)?l[ao]s?\s+(?:otr[ao]s?|dem[aá]s)\s+(?:se\s+quedan?|d[eé]jal[ao]s?|quedan?|est[aá]n?|as[ií])\s*(?:igual(?:es)?|as[ií]|como\s+est[aá]n?|bien)?\s*[.!]*$/iu,
+    'ver mi pedido',
+  ],
+  /* «cancela la caja, nomás las botellas» */
+  [
+    /^\s*((?:canc[eé]la|qu[ií]ta|elim[ií]na|olvida|sin)(?:me|le)?\s+(?:la\s+caja|las\s+cajas))\s*,?\s*(?:y\s+)?(?:nom[aá]s|solo|nada\s+m[aá]s|deja|d[eé]jame)\s+(?:la|las)\s+botellas?\s*[.!]*$/iu,
+    (todo, sin) => (METAL.some((k) => Pedido.cuenta(k)) ? sin : todo),
+  ],
+  /* «no no, dos de Oro y ninguna Rosa» */
+  [
+    /^\s*(?:(?:no|mejor|ay)\s*,?\s+)*(una|dos|tres|cuatro|cinco|seis|\d{1,2})\s+(?:de\s+)?(oro\s+rosa|oro|plata|rosa)\s*,?\s+y\s+(?:ninguna|nada\s+de|sin|cero)\s+(?:de\s+)?(?:la\s+)?(?:oro\s+rosa|oro|plata|rosa)\s*[.!]*$/iu,
+    'solo $1 de $2',
+  ],
+  /* «nada más Héctor, el otro nombre ni lo usa», «sin el Don, solo Rogelio» */
+  [
+    /^\s*(?:(?:no|ay|perd[oó]n|mejor)\s*,?\s+)*(?:sin\s+(?:el|la|lo\s+de)\s+\p{L}+\.?\s*,?\s+)?(?:nada\s+m[aá]s|solo|solamente|nom[aá]s|puro)\s+["“«]?(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)?)["”»]?\s*(?:[,.].*)?$/u,
+    (todo, x) => {
+      const l = Pedido.cajas.filter(
+        (c) => ` ${limpia(c.texto || '')} `.includes(` ${limpia(x)} `) && limpia(c.texto) != limpia(x),
+      );
+      return l.length == 1 ? `la de ${l[0].texto} que diga "${x}"` : todo;
+    },
+  ],
+  /* «ay, es Carla con C, perdón», «se escribe Jhonatan, con la h después de la J» */
+  [
+    /^\s*(?:(?:perd[oó]n|no|ay|oye|disculp[ae])\s*,?\s+)*(?:es|se\s+escribe|se\s+pone|va)\s+["“«]?(\p{Lu}\p{L}+)["”»]?\s*,?\s+(?:con|sin)\s+(?:la\s+|una\s+)?["“«]?\p{L}{1,4}["”»]?(?!\p{L})[^?]{0,40}$/u,
+    (todo, x) => {
+      const l = Pedido.cajas.filter((c) => (c.texto || '').split(/\s+/).some((w) => mismasLetras(w, x)));
+      if (l.length != 1) return todo;
+      return `la de ${l[0].texto} que diga "${l[0].texto
+        .split(/\s+/)
+        .map((w) => (mismasLetras(w, x) ? x : w))
+        .join(' ')}"`;
+    },
+  ],
+  /* «no, 5 es mucho, 3» */
+  [
+    /^\s*(?:(?:no|ay|mejor|uy)\s*,?\s+)*(?:una?|dos|tres|\p{L}{4,7}|\d{1,2})\s+(?:es|son|era[n]?)\s+(?:mucho|muchas|muchos|demasiad[ao]s?|poco|pocas)\s*[,.]\s*(?:mejor\s+|con\s+|que\s+sean\s+)?(una|dos|tres|cuatro|cinco|seis|\d{1,2})\s*[.!]*$/iu,
+    'mejor $1',
+  ],
+  /* «siempre sí déjame la Rosa»: la que quitó */
+  [
+    /^\s*(?:(?:no|ay|bueno|mejor)\s*,?\s+)*siempre\s+s[ií]\s+(?:d[eé]jame|quiero|m[aá]ndame|ponme|va|dame)\s+(?:la|las)\s+(?:de\s+)?(oro\s+rosa|oro|plata|rosa)(?!\p{L}).*$/iu,
+    (todo, ed) =>
+      !Pedido.cuenta(kEd(ed)) && !Pedido.cajas.some((c) => c.botella == kEd(ed))
+        ? `agrega ${(anterior && anterior.botellas[kEd(ed)]) || 1} ${ed}`
+        : todo,
+  ],
+  /* «bájale a 4, no me alcanza» */
+  [
+    /^\s*(?:(?:no|ay|mejor|uy)\s*,?\s+)*(?:b[aá]j[ae]le|s[uú]b[ae]le|d[eé]jalo|d[eé]jalas)\s+(?:a|en)\s+(una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,2})(?!\s*(?:pesos|\p{L}{4,}|\d|%))\s*(?:[,.].*)?$/iu,
+    (todo, n) => (loUnico() ? `mejor ${n}` : todo),
+  ],
+  /* «una de ellas mejor sin caja, la pura botella» */
+  [
+    /^\s*(?:a\s+)?una(?:\s+de\s+(?:ellas|esas|las\s+cajas))?\s+(?:mejor\s+)?(?:(?:que\s+(?:sea|vaya)\s+)?sin\s+caja|(?:que\s+sea\s+)?(?:la\s+)?(?:pura|sola|solo\s+la)\s+botella).*$/iu,
+    (todo) => {
+      const ed =
+        new Set(Pedido.cajas.map((c) => c.tipo + c.botella + c.texto)).size == 1 &&
+        Pedido.cajas.length > 1 &&
+        Pedido.cajas[0].botella;
+      return ed ? `quita una caja y agrega 1 botella suelta de ${C_DICHO[ed]}` : todo;
+    },
+  ],
+  /* «a una ponle nombre, que diga Memo» */
+  [
+    /^(?!.*(?<!\p{L})(?:otra|segunda)(?!\p{L}))\s*(?:a\s+)?una(?:\s+de\s+(?:ellas|esas|las\s+cajas))?\s+(?:ponle|p[oó]ngale|con|que\s+lleve)\s+(?:el\s+)?nombre\s*[,:]?\s+(?:que\s+diga\s+)?["“«]?(\p{Lu}[^"”»,]{1,30}?)["”»]?\s*[.!]*$/u,
+    (todo, x) =>
+      Pedido.cajas.length > 1 && Pedido.cajas.every((c) => !c.texto) ? `la primera caja que diga "${x}"` : todo,
+  ],
+  /* «olvida lo del nombre, mejor la de regalo normal» */
+  [
+    /^\s*(?:(?:no|ay|sabes\s+qu[eé])\s*,?\s+)*(?:olvida|olv[ií]dalo|quita|ya\s+no\s+quiero|sin)\s+(?:lo\s+)?(?:de|del|el)\s*(?:el\s+)?(?:nombre|grabado|texto)\s*[,.]?\s*(?:mejor\s+)?(?:la|que\s+sea|una)?\s*(?:caja\s+)?(?:de\s+regalo|normal|sencilla)(?:\s+(?:normal|sencilla))?\s*[.!]*$/iu,
+    (todo) => (Pedido.cajas.length == 1 ? 'mejor sin nombre, la caja de regalo' : todo),
+  ],
+  /* «cambia las cajas por botellas sueltas de Oro» */
+  [
+    /^\s*(?:mejor\s+)?c[aá]mbi[ae](?:me)?\s+(?:la|las)\s+cajas?\s+(?:por|a)\s+(?:puras\s+|solo\s+)?(?:una\s+)?botellas?(?:\s+suelt[ao]s?|\s+sol[ao]s?)?(?:\s+(?:de\s+)?(oro\s+rosa|oro|plata|rosa))?\s*[.!]*$/iu,
+    (todo, ed) => {
+      const cs = Pedido.cajas;
+      if (!cs.length || (!ed && cs.some((c) => !c.botella))) return todo;
+      const k = ed ? kEd(ed) : null;
+      if (k || new Set(cs.map((c) => c.botella)).size == 1)
+        return `quita ${cs.length > 1 ? 'las cajas' : 'la caja'} y agrega ${cs.length} botellas sueltas de ${C_DICHO[k || cs[0].botella]}`;
+      return todo;
+    },
+  ],
+  /* «una compañera se salió, quita una de las de Plata» */
+  [
+    /^(?:.{0,60}[,.]\s*)?qu[ií]ta(?:me|le)?\s+una\s+de\s+las\s+(?:cajas\s+)?(?:de|con)\s+(?:la\s+)?(oro\s+rosa|oro|plata|rosa)\s*[.!]*$/iu,
+    (todo, ed) =>
+      Pedido.cuenta(kEd(ed))
+        ? `quita 1 ${ed}`
+        : Pedido.cajas.filter((c) => c.botella == kEd(ed)).length > 1
+          ? `quita una caja con ${ed}`
+          : todo,
+  ],
+  /* «dice el vecino que ahora quiere 8 en lugar de 6» */
+  [
+    /^.*?(?<![\p{L}\d])(\d{1,2})\s+(?:en\s+(?:lugar|vez)\s+de|y\s+no)\s+(\d{1,2})\s*[.!]*$/iu,
+    (todo, a, b) => {
+      const u = loUnico();
+      return u && u.n > +b && u.n + +a - +b > 0 ? `mejor ${u.n + +a - +b}` : todo;
+    },
+  ],
+  /* «es Doctor, no Dr»: una palabra de lo grabado */
+  [
+    /^.*?(?:^|(?<=[\s,.?!]))(?:es|va|dice|se\s+escribe|ponle)\s+["“«]?(\p{L}+)["”»]?\s*,?\s+(?:y\s+)?no\s+(?:es\s+)?["“«]?(\p{L}+)\.?["”»]?\s*[.!]*$/iu,
+    (todo, bien, mal) => {
+      const l = Pedido.cajas.filter((c) => new RegExp(`(?<!\\p{L})${mal}(?!\\p{L})`, 'iu').test(c.texto || ''));
+      return l.length == 1 && limpia(l[0].texto) != limpia(mal)
+        ? `la de ${l[0].texto} que diga "${l[0].texto.replace(new RegExp(`(?<!\\p{L})${mal}\\.?(?!\\p{L})`, 'iu'), bien)}"`
+        : todo;
+    },
+  ],
+  /* «otra vez Rosa jaja» */
+  [
+    /^\s*(?:(?:no|ay|mejor|bueno)\s*,?\s+)*(?:otra\s+vez|de\s+nuevo|regr[eé]sala\s+a|vuelve\s+a|siempre\s+s[ií])\s+(?:la\s+|a\s+(?:la\s+)?)?(?:de\s+)?(oro\s+rosa|oro|plata|rosa)(?:\s+j[aeij]+)?\s*[.!]*$/iu,
+    'mejor $1',
+  ],
+  /* «la de Plata mejor que tenga nombre: Chuy» */
+  [
+    /^\s*(?:y\s+)?(?:a\s+)?la\s+(?:caja\s+)?(?:de|con)\s+(?:la\s+)?(oro\s+rosa|oro|plata|rosa)\s+(?:mejor\s+)?(?:que\s+)?(?:tenga|lleve|con|sea\s+personalizada\s*,?\s+(?:con\s+)?(?:el\s+)?|ponle|diga)\s+(?:(?:el\s+|un\s+)?nombre\s*(?:de\s+|:\s*)?)?["“«]?(\p{Lu}[^"”»,]{1,30}?)["”»]?\s*[.!]*$/u,
+    (todo, ed, dice) => {
+      const l = Pedido.cajas.filter((c) => c.botella == kEd(ed));
+      if (l.length != 1 || l[0].texto) return todo;
+      return Pedido.cajas.length == 1 ? `que diga "${dice}"` : `la de ${ed} que diga "${dice}"`;
+    },
+  ],
+  /* «no, son 3 de Oro»: de las que ya lleva */
+  [
+    /^\s*(?:(?:no|ay|perd[oó]n|disculp[ae])\s*,?\s+)*(?:son|eran|ser[ií]an)\s+(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\d{1,2})\s+(?:botellas\s+)?(?:de\s+)?(oro\s+rosa|oro|plata|rosa)\s*[.!]*$/iu,
+    (todo, n, ed) => (Pedido.cuenta(kEd(ed)) ? `mejor ${n} de ${ed}` : todo),
+  ],
+  /* «la Plata no», «la de Ana no, gracias» */
+  [
+    /^\s*(?:(?:no|ay|mejor)\s*,?\s+)?(la|las)\s+(?:de\s+)?(oro\s+rosa|oro|plata|rosa)\s+(?:siempre\s+|ya\s+)?no(?:\s*,?\s*(?:gracias|porfa|mejor))?\s*[.!]*$/iu,
+    (todo, la, ed) => `quita ${la} ${ed}`,
+  ],
+  /* «ponle Mary mejor», «que diga Beto porfa» */
+  [
+    /^(.*(?:p[oó]nle|que\s+diga|c[aá]mbiale(?:\s+el\s+nombre)?\s+(?:a|por))\s+["“«]?\p{Lu}[\p{L}. ]*?["”»]?)\s+(?:mejor|porfa(?:vor)?|por\s+favor|entonces|gracias)\s*[.!]*$/u,
+    '$1',
+  ],
+  /* «que la personalizada diga Luisa», «a la personalizada cámbiale el nombre a Luisa» */
+  [
+    /^\s*(?:(?:y|que|mejor|a|en)\s+)*la\s+(?:caja\s+)?(?:personalizada|del\s+nombre|con\s+nombre|que\s+(?:lleva|tiene)\s+(?:el\s+)?nombre)\s*,?\s+(?:que\s+)?(?:diga|dig[aá]|ponle|c[aá]mbiale(?:\s+(?:el\s+)?(?:nombre|texto))?(?:\s+(?:a|por))?|mejor\s+(?:que\s+)?diga)\s+["“«]?(\p{L}[^"”»,]{0,30}?)["”»]?\s*[.!]*$/iu,
+    (todo, dice) => {
+      const pers = Pedido.cajas.filter((c) => c.tipo == 'pers');
+      if (pers.length != 1) return todo;
+      return pers[0].texto
+        ? `la de ${pers[0].texto} que diga "${dice}"`
+        : Pedido.cajas.length == 1
+          ? `que diga "${dice}"`
+          : todo;
+    },
+  ],
+  /* «bórrale el acento a Mamá», «va sin acento» */
+  [
+    /^.*(?:qu[ií]ta\p{L}*|b[oó]rra\p{L}*|sin|no\s+lleva)\s+(?:el\s+|los\s+)?(?:acentos?|tilde)(?:\s+(?:a|de|en)\s+["“«]?(\p{L}[\p{L} ]*?)["”»]?)?\s*[.!]*$/iu,
+    (todo, cual) => {
+      const l = Pedido.cajas.filter(
+        (c) => c.texto && /[áéíóúÁÉÍÓÚ]/.test(c.texto) && (!cual || limpia(c.texto).includes(limpia(cual))),
+      );
+      return l.length == 1
+        ? `la de ${l[0].texto} que diga "${l[0].texto
+            .normalize('NFD')
+            .replace(/(?<=[aeiouAEIOU])\u0301/g, '')
+            .normalize('NFC')}"`
+        : todo;
+    },
+  ],
+  /* «mejor las dos rosas», «no, las tres platas» */
+  [
+    /^\s*(?:(?:no|mejor)\s*,?\s+)+(l[ao]s\s+(?:dos|tres|cuatro|cinco))\s+(rosas?|oros?|platas?|doradas?|plateadas?|rosadas?)\s*[.!]*$/iu,
+    (todo, las, ed) => `mejor ${las} de ${/^ros/i.test(ed) ? 'Oro Rosa' : /^(?:oro|dor)/i.test(ed) ? 'Oro' : 'Plata'}`,
+  ],
+  /* «perdón, es Sofi no Sofía», «se escribe Leti, no Lety» */
+  [
+    /^\s*(?:(?:perd[oó]n|no|ay|ah|oye|disculp[ae]|mejor|me\s+equivoqu[eé])\s*,?\s+)*(?:es|era|ser[ií]a|va|dice|se\s+(?:escribe|llama|pone)|que\s+diga)\s+(?:con\s+)?["“«]?([\p{L}][\p{L}. ]{0,30}?)["”»]?\s*,?\s+(?:y\s+)?no\s+(?:es\s+)?["“«]?([\p{L}][\p{L}. ]{0,30}?)["”»]?\s*[.!]*$/iu,
+    (todo, bien, mal) =>
+      hayCajaDe(mal) && limpia(bien) != limpia(mal) ? `la de ${mal} que diga "${bien.trim()}"` : todo,
+  ],
   /* «jaja ya, esas tres nada más»: ya lleva tres */
   [
     cRe(
@@ -723,7 +931,33 @@ const cambiaDeOpinion = (orig) => {
           /^.{0,60}?¿?\s*l[ea]s?\s+(subes|bajas)\s+a\s+(\p{L}+|\d+)\s*\?\s*$/iu,
           (_, q, n) => `${q == 'subes' ? 'súbele' : 'bájale'} a ${n}`,
         ) || orig;
+  /* «¿faltó el acento? es Doctor, no Dr»: lo que corrige viene después de la pregunta */
+  const tras = Pedido.piezas() && /\?\s+([^?¿]{6,})$/u.exec(orig);
+  if (tras) {
+    const t = cambiaDeOpinion(tras[1]);
+    if (t != tras[1]) return t;
+  }
   if (!Pedido.piezas() || /[?¿]/.test(orig)) return orig;
+  /* «¿cuál te quito?» → «la de Teresa»; «¿cuál cambio?» → «la de Plata»; «¿con cuál botella?» → «a Plata» */
+  const cual =
+    /^\s*(?:pues\s+|ah\s+|es\s+)?((?:la|las|el)\s+.{2,40}?|una\s+(?:oro|plata|rosa).*?)\s*(?:,?\s*por\s*fa(?:vor)?)?\s*[.!]*$/iu.exec(
+      orig,
+    );
+  if (hilo.quitaCual && cual) return `quita ${cual[1]}`;
+  if (hilo.cambiaPor && cual)
+    return `cambia ${cual[1].replace(/^(la|las)\s+de\s+(?=oro|plata|rosa)/iu, '$1 ')} por ${C_DICHO[hilo.cambiaPor]}`;
+  const suEd =
+    hilo.deLaCaja &&
+    /^\s*(?:(?:a|con|la|en|por|de|mejor|ponle)\s+)*(oro\s+rosa|oro|plata|rosa)\s*(?:,?\s*por\s*fa(?:vor)?)?\s*[.!]*$/iu.exec(
+      orig,
+    );
+  if (suEd) return `la de ${hilo.deLaCaja} con ${suEd[1]}`;
+  /* «ah ok, entonces mejor las dos de Oro Rosa» */
+  if (!hilo.accion)
+    orig = orig.replace(
+      /^\s*(?:(?:ah|ok|okay|bueno|entonces|pues|mira|ay|uy|h[ií]jole|f[ií]jate|sabes\s+qu[eé]|la\s+verdad|nah|no\s*,?\s+espera(?:me)?|espera(?:me)?|esp[eé]rate|perd[oó]n)\s*[,.]?\s+)+(?=(?:mejor|siempre\s+no|ya\s+no|qu[ií]ta\p{L}*|c[aá]mbia\p{L}*|solo|nom[aá]s|no\s+quiero)(?!\p{L}))/iu,
+      '',
+    );
   const limpio = escritura(orig),
     solo = ESTORBA.reduce((q, [dicho, llano]) => q.replace(dicho, llano), limpio),
     /* la mayúscula con que empieza la frase no es de un nombre */

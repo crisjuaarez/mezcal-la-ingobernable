@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { codigo } from './motor.mjs';
+import { codigoReal } from './motor.mjs';
 
-const guion = new vm.Script(`${codigo};HOY=()=>new Date(2026,11,27,12);globalThis.A={responder,Pedido}`);
+const guion = new vm.Script(`${codigoReal};HOY=()=>new Date(2026,11,27,12);globalThis.A={responder,Pedido}`);
 const NOMBRE = { plata: 'plata', oro: 'oro', rosa: 'oro rosa' };
 const METALES = Object.keys(NOMBRE);
 const GENTE = ['Ana', 'Luis', 'Eva', 'Beto', 'Don Chuy', 'Mamá', 'Familia Ruiz', 'Sofía', 'Tío Memo', 'Lic. Pérez'];
@@ -218,7 +218,9 @@ const compra = (semilla, telefono) => {
     if (!frase) continue;
     if (telefono) frase = deTelefono(frase, el);
     dicho.push(frase);
-    const { t } = c.A.responder(frase);
+    let r1 = c.A.responder(frase);
+    if (/^Sí, (?:así es|cancélalo)$/.test((r1.q || [])[0] || '')) r1 = c.A.responder(r1.q[0]); // lo leyó de vuelta y está bien
+    const { t } = r1;
     if (igual(lee(c.A)) != igual(escribe(s))) return `${dicho.join(' → ')}\n   queda ${lee(c.A)}, no ${escribe(s)}`;
     if (c.A.Pedido.total() != total(s)) return `${dicho.join(' → ')}\n   cobra ${c.A.Pedido.total()}, no ${total(s)}`;
     if (

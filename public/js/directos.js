@@ -108,6 +108,7 @@ function esaBotella(p) {
   const faltan = Pedido.sinBotella();
   const pon = RE_PON_ESA.exec(p.x);
   if (faltan.length && pon) {
+    if (/\btod[ao]s\b/.test(p.s)) faltan.splice(0, faltan.length, ...Pedido.cajas);
     faltan.forEach((c) => (c.botella = pon[1]));
     return [`Listo, ${faltan.length > 1 ? 'las cajas van' : 'la caja va'} con la ${producto(pon[1]).n}.`];
   }

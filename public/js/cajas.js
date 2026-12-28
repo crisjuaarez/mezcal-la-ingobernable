@@ -678,17 +678,17 @@ function quitaDelTexto(p, frase) {
 /* todas dicen lo mismo y lo corrige: cambia en todas */
 function textoDeTodas(p, frase) {
   const cs = Pedido.cajas.filter((c) => c.texto),
-    m = /^\s*(?:mejor\s+)?(?:que\s+digan?)\s+["“«]?([^"”»]{2,40}?)["”»]?\s*[.!]*$/iu.exec(frase);
+    m = /^\s*(?:mejor\s+)?(todas\s+)?(?:que\s+digan?)\s+["“«]?([^"”»]{2,40}?)["”»]?\s*[.!]*$/iu.exec(frase);
   if (
     !m ||
     p.pregunta ||
     cs.length < 2 ||
     new Set(cs.map((c) => limpia(c.texto))).size > 1 ||
-    !casiIgual(cs[0].texto, m[1])
+    !(m[1] || casiIgual(cs[0].texto, m[2]))
   )
     return null;
   const antes = cs[0].texto;
-  cs.forEach((c) => (c.texto = m[1].trim()));
+  cs.forEach((c) => (c.texto = m[2].trim()));
   return [`Listo, las ${cs.length} cajas dicen «${esc(cs[0].texto)}», ya no «${esc(antes)}».`];
 }
 /* «suba las cajas a 3»: iguales a las que lleva */
@@ -857,6 +857,23 @@ function unaDeEsasA(p) {
   else return null;
   return [`Listo, ${n > 1 ? `${n} pasaron` : 'una pasó'} de ${producto(m[1]).n} a ${producto(m[3]).n}.`];
 }
+/* pidió «2 cajas» y aclara: «una de regalo y una con nombre» */
+function deCualesCajas(p) {
+  const de =
+      '(?:cajas? )?(?:de )?(@caja|normal|sencilla|sin nombre|de regalo|con (?:el |su )?nombre|@pers|grabada|con letras)(?:e?s)?',
+    m = new RegExp(
+      `^(?:(?:que|sean|serian|son|pues|ok|,|quiero|la|una) )*?(\\d+ )?${de} y (?:la otra |(?:otr[ao]s? )?(\\d+ )?)${de}$`,
+    ).exec(p.x),
+    cs = Pedido.cajas;
+  if (!m || p.pregunta || cs.length < 2 || cs.some((c) => c.texto)) return null;
+  const pers = (x) => /^(?:con|@pers|grab)/.test(x),
+    a = +(m[1] || 1),
+    b = m[3] ? +m[3] : / y la otra /.test(p.x) ? cs.length - a : 1;
+  if (a + b != cs.length || pers(m[2]) == pers(m[4])) return null;
+  const n = pers(m[2]) ? a : b;
+  cs.forEach((c, i) => (c.tipo = i >= cs.length - n ? 'pers' : 'caja'));
+  return [`Listo: ${describe(cosasDe({ botellas: { plata: 0, oro: 0, rosa: 0 }, cajas: cs }))}.`];
+}
 /* «mejor todo en Oro, la caja y las sueltas» */
 function todoEn(p) {
   const m = /^(?:(?:no|mejor|ok|y|que|sea|,) )*tod[oa]s? (?:en|con|de) (?:la )?@(plata|oro|rosa)(?: ?,.*)?$/.exec(p.x);
@@ -873,6 +890,7 @@ function todoEn(p) {
   return [`Listo, todo con ${producto(m[1]).n}.`];
 }
 const CAMBIOS_DE_CAJA = [
+  deCualesCajas,
   todoEn,
   unaDeEsasA,
   (p, frase) => ajustaCajas(p, frase, true),

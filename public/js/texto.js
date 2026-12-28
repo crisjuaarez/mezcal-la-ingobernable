@@ -422,7 +422,7 @@ const DICE_DOMICILIO = new RegExp(
 );
 /* una calle con número, o una colonia; el nombre de la calle puede ser «5 de mayo» */
 const EMPIEZA_DOMICILIO = new RegExp(
-  `(?<!\\p{L})(?:${VIA}\\s+(?:\\d+\\s+de\\s+\\p{L}+|[\\p{L}.'’ ]{2,48}?)?\\s*,?\\s*(?:n[uú]m(?:ero)?\\.?|#|no\\.)?\\s*\\d|${VIA}\\s+[\\p{L} ]{2,40},?\\s+${COLONIA}\\s|${COLONIA}\\s+\\p{L})`,
+  `(?<!\\p{L})(?:${VIA}\\s+(?:\\d+\\s+de\\s+\\p{L}+|[\\p{L}.'’ ]{2,48}?)?\\s*,?\\s*(?:n[uú]m(?:ero)?\\.?|#|no\\.)?\\s*\\d|${VIA}\\s+[\\p{L} ]{2,40},?\\s+${COLONIA}\\s|${COLONIA}\\s+\\p{L}|(?:s\\.?m\\.?|supermanzana|mza?\\.?|manzana|lt\\.?|lote)\\s*\\d+)`,
   'iu',
 );
 /* «Hidalgo 45, Centro, Toluca»: sin decir «calle», pero con más de un dato separado por comas */
@@ -471,6 +471,7 @@ function domicilio(orig) {
     !dicho &&
     !calle &&
     pareceCalle &&
+    /\d/.test(orig.replace(RE_FECHA, ' ')) &&
     !/(?<!\p{L})(oro|plata|rosa|cajas?|botellas?|quiero|quisiera|m[aá]nda\p{L}*|m[aá]nde\p{L}*|env[ií][ae]\p{L}*|dame|deme|necesito|ocupo|ponme|agr[eé]ga\p{L}*|ap[aá]rta\p{L}*|llevo|ser[ií]an?|cu[aá]nto)(?!\p{L})/iu.test(
       orig,
     ) &&

@@ -312,7 +312,7 @@ const RESPUESTAS = [
   ['¿tienen certificado?', /Certificado y lote/],
   ['¿y si llega rota?', /rota o abierta/],
   ['¿aceptan devoluciones?', /rota o abierta/],
-  ['¿cuántos grados tiene?', /Graduación/],
+  ['¿cuántos grados tiene?', /55% Alc\. Vol.*\[grados de alcohol/],
   ['¿a qué sabe?', /Notas de cata/],
   ['¿cómo se toma?', /sorbos chicos/],
   ['¿qué es el cupreata?', /papalote/],

@@ -333,6 +333,14 @@ function cambia(p, frase) {
       p.s,
     )
   ) {
+    /* lleva una botella y una caja: «solo la botella» deja la que ya iba suelta */
+    if (/\b(?:solo|nada mas|solamente|pura) la botella\b/.test(p.s) && METAL.reduce((q, k) => q + cuenta(k), 0) == 1) {
+      const cuantas = Pedido.cajas.length;
+      [...Pedido.cajas].forEach((c) => Pedido.quitaCaja(c));
+      return [
+        `Listo, quité ${cuantas > 1 ? `las ${cuantas} cajas` : 'la caja'}: queda ${METAL.filter(cuenta).map((id) => dice(1, id))}.`,
+      ];
+    }
     const n = Pedido.sueltaCajas();
     return n
       ? [
@@ -692,7 +700,7 @@ function cambia(p, frase) {
         if (n2 && n2 != van.length) return duda;
         van.forEach((c) => (c.botella = a));
         return [
-          `Listo, ${van.length > 1 ? `${van.length == l.length ? 'las' : van.length} cajas van` : l.length > 1 ? 'una caja va' : 'la caja va'} con la ${producto(a).n}.`,
+          `Listo, ${van.length > 1 ? `${van.length == l.length ? 'las' : van.length == Pedido.cajas.length ? `las ${van.length}` : van.length} cajas van` : l.length > 1 ? 'una caja va' : 'la caja va'} con la ${producto(a).n}.`,
         ];
       }
       van.forEach((c) => {

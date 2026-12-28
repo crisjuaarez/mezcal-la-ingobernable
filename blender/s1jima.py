@@ -84,6 +84,7 @@ for a_ in bpy.data.actions:
     for fc in getattr(a_,'fcurves',[]) or []:
         for kp in fc.keyframe_points:kp.interpolation='LINEAR'
 s.render.use_motion_blur=True;s.render.motion_blur_shutter=.5
+for o_ in [c2,*c2.children_recursive]:o_.cycles.use_motion_blur=False # la hoja va rápido: con barrido se ve como un disco transparente
 pr=lambda q:(lambda v:(round(v.x,4),round(1-v.y,4)))(w2c(s,s.camera,q))
 CAJA=(.215,.735,.0,.875) # del cuadro horizontal: x0,x1 y de arriba a abajo y0,y1
 json.dump({'n':N,'fps':FPS,'caja':CAJA,'golpes':[round(p[0]+p[1]*BAJA,3) for p in plan],'via':[pr(q) for q in via],'corazon':pr(C+Vector((0,-R_*.6,R_*1.15)))},open(f'out/jima_{_OR}.json','w'))
@@ -95,4 +96,15 @@ SAL=os.environ.get('SAL','out/jima');os.makedirs(SAL,exist_ok=True);d0,d1=(int(_
 for fr in range(d0,min(d1,N),pa):
     p=f'{SAL}/{fr:03d}.png'
     if os.path.exists(p) and not os.environ.get('OTRA'):continue
-    s.frame_set(fr);render(p)
+    s.frame_set(fr)
+    if os.environ.get('SOLO'): # solo la ventana por donde pasa la coa; lo demás ya está renderizado (une_coa.py la pega)
+        ps=[]
+        for d_ in (-.3,0,.3):
+            s.frame_set(fr,subframe=0) if d_==0 else s.frame_set(fr+(-1 if d_<0 else 0),subframe=(1+d_ if d_<0 else d_))
+            for o_ in [c2,*c2.children_recursive]:
+                if o_.type=='MESH':ps+=[w2c(s,s.camera,o_.matrix_world@Vector(b_)) for b_ in o_.bound_box]
+        s.frame_set(fr);xs=[q.x for q in ps if q.z>0];ys=[q.y for q in ps if q.z>0]
+        x0,x1,y0,y1=max(CAJA[0],min(xs)-.02),min(CAJA[1],max(xs)+.02),max(1-CAJA[3],min(ys)-.03),min(1-CAJA[2],max(ys)+.03)
+        if x1-x0<.01 or y1-y0<.01:print('SIN COA',fr);json.dump(None,open(p+'.json','w'));continue
+        r_.border_min_x,r_.border_max_x,r_.border_min_y,r_.border_max_y=x0,x1,y0,y1;json.dump([x0,x1,y0,y1],open(p+'.json','w'))
+    render(p)

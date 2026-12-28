@@ -2136,6 +2136,14 @@ input[type='checkbox'] {
     grid-column: 1/-1;
   }
 }
+.cajita .suya {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  object-position: 50% 62%;
+  border-radius: 10px;
+}
 .cajita .metal {
   padding: 0;
 }
@@ -2212,6 +2220,9 @@ input[type='checkbox'] {
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink2);
+}
+.cierra {
+  margin-left: 0.09em;
 }
 .muestra {
   margin: 0;
@@ -2310,5 +2321,23 @@ img.rota {
   }
   #barra.pide em {
     display: none;
+  }
+}
+/* con el teclado abierto las opciones quedan sobre las botellas: fondo casi opaco para que se lean */
+@container app (max-height:480px) and ((max-aspect-ratio:12/10) or (max-width:460px)) {
+  .inicio #opciones button {
+    background: #1d0d07f0;
+  }
+}
+/* acostado: el encabezado cabe en su media pantalla y «Jugar» no toca «WhatsApp» */
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:641px) and (max-width:860px) {
+  .inicio #jugar span {
+    display: none;
+  }
+  .inicio #jugar {
+    padding: 0 4px;
+  }
+  .inicio #jugar img {
+    margin: -4px 0;
   }
 }

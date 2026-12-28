@@ -45,6 +45,9 @@ const pregunta = (...claves) => (claves.every((k) => N[k]) ? [] : ['pregunta']);
 const esMenor = (s) =>
   /\bsoy (un |una )?menor( de edad| de 18)?( |$)(?!que|a )/.test(s + ' ') ||
   /^(solo )?tengo 1[0-7]$|\btengo 1[3-7] (?:y|pero|,) /.test(s) ||
+  /(?<!\bya )\btengo 1[0-7] ?,? (?:(?:y )?(?:puedo|se puede|me (?:venden|dejan|mandan))|cumplidos|todavia|apenas|pero ya)\b/.test(
+    s,
+  ) ||
   /\btengo (1[0-7]|[6-9]) anos?\b(?! (de |con |casad|trabaj|viviendo|tom))/.test(s) ||
   /\b(todavia )?no (tengo|cumplo) (los )?18\b/.test(s);
 const esMayor = (s) =>
@@ -138,7 +141,7 @@ const TEMAS = [
   ],
   [
     'conservar',
-    /\brefri\b|\bse guarda\b|\bcongelar\b|caduc|se echa a perder|(cuanto|como).*(dura|conserv|guard)|una vez abierta/,
+    /\brefri\b|\bse guarda\b|\bcongelar\b|caduc|se echa a perder|(cuanto|como).*(dura(?! (?:(?:el|la|en|tu|su|esa) )*(?:envi|entreg|fermenta|horn|proces|cocci|destil|juego|llegar|viaje|paquete|animacion|promo|oferta))|conserv|guard)|una vez abierta/,
   ],
   ['composicion', /aditiv|organic|quimic|conservador(es)?\b|\bvegan|azucar anadid|100 ?% natural|\bes natural\b/],
   [
@@ -147,7 +150,7 @@ const TEMAS = [
   ],
   [
     'garantia',
-    /garanti|quiebr|\bquien (paga|responde|cubre|se hace cargo)|\bsi no me gusta|\brot[ao]s?\b|quebr|devol|devuel|reembols|regres\w* (mi|el) (dinero|pago|lana)|llega mal|se rompe|danad|(?<!caja )(?<!cajas )abierta/,
+    /garanti|quiebr|\bquien (paga|responde|cubre|se hace cargo)|\bsi no me gusta|\brot[ao]s?\b|\bse (?:me|nos) (?:rompio|cayo|estrello)|quebr|devol|devuel|reembols|regres\w* (mi|el) (dinero|pago|lana)|llega mal|se rompe|danad|(?<!caja )(?<!cajas )abierta/,
   ],
   [
     'pago',
@@ -159,7 +162,7 @@ const TEMAS = [
   ],
   [
     'proceso',
-    /proceso|como (lo |se |los )?(hacen|hace|elabora|produce)|elabora|destil|ferment|\bhorno|molienda|\btina\b|alambique|paso a paso/,
+    /proceso|(?:tarda\w*|cuant[oa]s?|tiempo|dias).*\b(?:hacers?e?(?:lo|la)?|hacen(?!.*envio)|producir\w*|elaborar\w*)\b.*\b(?:mezcal|botella)|como (lo |se |los )?(hacen|hace|elabora|produce)|elabora|destil|ferment|\bhorno|molienda|\btina\b|alambique|paso a paso/,
   ],
   [
     'extremo',
@@ -324,7 +327,9 @@ const DUROS = `
 function alcanza(fecha, s = '') {
   const n = fecha ? diasPara(fecha) : /\bmanana\b/.test(s) ? 1 : 0;
   const tarda = Math.max(...((N.entrega || '').match(/\d+/g) || [0]).map(Number));
-  const cual = fecha ? `Para: <b>${esc(fecha)}</b>. ` : '';
+  const cual = fecha
+    ? `Para: <b>${esc(fecha.replace(/sabado/i, 'sábado').replace(/miercoles/i, 'miércoles'))}</b>. `
+    : '';
   const pers =
     Pedido.cuenta('pers') || /personaliz|nombre/.test(s)
       ? ` La caja personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.`
@@ -710,13 +715,18 @@ const R = {
     ],
     q: ['¿A qué sabe?', '¿Cómo son las hojuelas?'],
   }),
-  existencia: () => ({
-    t: [
-      `Piezas disponibles hoy: ${dato('existencia', 'existencias')}.${pidelo('existencia', 'Que te las confirmen por WhatsApp antes de transferir.')}`,
-    ],
-    c: pregunta('existencia'),
-    q: ['¿Cuánto cuesta?', '¿Cuánto tarda el envío?'],
-  }),
+  existencia: (s, p_) => {
+    /* «¿aún tienen la de Plata?» → «apártame 2» */
+    const [una] = (p_ && p_.renglones) || [];
+    if (una && p_.renglones.length == 1 && METAL.includes(una.id)) hilo = { renglones: [uno(una.id)], cotizo: true };
+    return {
+      t: [
+        `Piezas disponibles hoy: ${dato('existencia', 'existencias')}.${pidelo('existencia', 'Que te las confirmen por WhatsApp antes de transferir.')}`,
+      ],
+      c: pregunta('existencia'),
+      q: ['¿Cuánto cuesta?', '¿Cuánto tarda el envío?'],
+    };
+  },
   extremo: (s, p_) => {
     /* «¿la Rosa es más cara?»: pregunta por esa, no por la más cara de todas */
     const esa = p_ && p_.pregunta && p_.renglones.length == 1 && producto(p_.renglones[0].id);
@@ -947,8 +957,17 @@ const R = {
         ? ['¿Cuánto cuesta?', '¿Y si no llega?']
         : ['Soy de Guadalajara', '¿Cuánto cuesta?', '¿Y si no llega?'],
   }),
-  proceso: () => ({
-    t: ['Aquí lo tienes, en seis pasos. Puedes pausarlo o tocar el paso que quieras.'],
+  proceso: (s = '') => ({
+    t: [
+      /ferment/.test(s) && /cuant|dias|tarda|tiempo|dura/.test(s)
+        ? `Días de fermentación en nuestra fábrica: ${dato('fermentacion', 'días de fermentación')}.${pidelo('fermentacion', 'Pregúntalo por WhatsApp.')}`
+        : /\bhorn/.test(s) && /cuant|horas|dias|tarda|tiempo|dura/.test(s)
+          ? `Horas de horno en nuestra fábrica: ${dato('horno', 'horas de horno')}.${pidelo('horno', 'Pregúntalo por WhatsApp.')}`
+          : /cuant|dias|tarda|tiempo|dura/.test(s)
+            ? `El maguey es lo que más tarda: el cupreata suele madurar entre los 5 y los 15 años. Ya cortado, falta que me confirmen ${dato('horno', 'horas de horno')} y ${dato('fermentacion', 'días de fermentación')}.`
+            : '',
+      'Aquí lo tienes, en seis pasos. Puedes pausarlo o tocar el paso que quieras.',
+    ].filter(Boolean),
     c: ['proceso'],
     d: [
       `La animación enseña el método artesanal en general. De nuestra fábrica me falta: ${dato('horno', 'horas de horno')} y ${dato('molienda', 'equipo de molienda')}.`,
@@ -1025,7 +1044,9 @@ const R = {
       : { t: [`Claro. Escribe al <b>${N.waTxt}</b>.`], c: ['wa'] },
   grados: () => ({
     t: [
-      `Graduación de cada edición: ${dato('grados', 'grados de alcohol de Plata, Oro y Oro Rosa')}.${pidelo('grados', 'Pídela por WhatsApp.')}`,
+      N.gradosFoto && !N.grados
+        ? `En una foto que publicó la marca, la etiqueta dice <b>${N.gradosFoto}</b>. Falta que me confirmen si es igual en cada edición: ${dato('grados', 'grados de alcohol de Plata, Oro y Oro Rosa')}. Pregúntalo por WhatsApp.`
+        : `Graduación de cada edición: ${dato('grados', 'grados de alcohol de Plata, Oro y Oro Rosa')}.${pidelo('grados', 'Pídela por WhatsApp.')}`,
     ],
     c: pregunta('grados'),
     q: ['¿Cómo se toma?', '¿Cuánto cuesta?'],
@@ -1053,7 +1074,7 @@ const R = {
         ? 'El maguey se cuece bajo tierra, sobre leña y piedra caliente: de ahí le viene lo ahumado al mezcal.'
         : /\bfri[oa]\b|temperatura|hielo|refriger|congelador/.test(s)
           ? 'A temperatura ambiente: frío o con hielo se le apaga el aroma.'
-          : /diferente|distint|igual|mismo/.test(s)
+          : /diferen|distint|igual|mism[oa]|cambia|varia\b/.test(s)
             ? `Las hojuelas no le dan sabor. Si adentro es el mismo mezcal en las tres: ${dato('mismoMezcal', 'si las tres llevan el mismo mezcal')}.`
             : '',
       'Sírvelo derecho, a sorbos chicos y con una rodaja de naranja. Es fuerte: ten agua a la mano y no lleves prisa.',
@@ -1122,7 +1143,15 @@ const R = {
     if (Pedido.piezas()) return { t: ['Aquí está tu pedido. Revísalo y mándalo por WhatsApp.'], c: ['pedido'] };
     /* «me lo llevo», y no ha dicho cuál */
     if (/\bme l[ao]s? llevo\b/.test(s)) hilo = { sueltas: 1 };
-    return { t: ['Todavía no llevas nada. Elige y te hago la cuenta.'], c: ['precios'], q: ['¿Cuál me recomiendas?'] };
+    return {
+      t: [
+        /\b(?:quiero|quisiera|deseo|gustaria|me interesa) (?:comprar|pedir|adquirir|ordenar)/.test(s)
+          ? 'Con gusto. Elige cuál y te hago la cuenta.'
+          : 'Todavía no llevas nada. Elige y te hago la cuenta.',
+      ],
+      c: ['precios'],
+      q: ['¿Cuál me recomiendas?'],
+    };
   },
   juego: (s) => ({
     t: [

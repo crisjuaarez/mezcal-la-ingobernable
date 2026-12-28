@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { codigo } from './motor.mjs';
+import { codigoReal } from './motor.mjs';
 
 const guion = new vm.Script(
-  `${codigo};HOY=()=>new Date(2026,11,27,12);globalThis.A={responder,Pedido,ciudad:()=>datos.ciudad}`,
+  `${codigoReal};HOY=()=>new Date(2026,11,27,12);globalThis.A={responder,Pedido,ciudad:()=>datos.ciudad}`,
 );
 const NOMBRE = { plata: 'plata', oro: 'oro', rosa: 'oro rosa' };
 const FORMAS = {
@@ -33,7 +33,8 @@ const revuelve = (l, rnd) =>
 function queda(frase) {
   const c = vm.createContext({ console });
   guion.runInContext(c);
-  c.A.responder(frase);
+  const r = c.A.responder(frase);
+  if ((r.q || [])[0] == 'Sí, así es') c.A.responder(r.q[0]); // lo leyó de vuelta y está bien
   const { Pedido } = c.A;
   return {
     pedido: METALES.filter((k) => Pedido.cuenta(k))

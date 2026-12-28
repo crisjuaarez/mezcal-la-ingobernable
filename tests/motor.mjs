@@ -23,10 +23,14 @@ const SIN_PANTALLA = [
   'corrige',
   'cuidado',
   'adivina',
+  'clara',
   'brava',
   'mensaje',
 ];
-export const codigo = SIN_PANTALLA.map((f) => readFileSync(new URL(`${f}.js`, JS), 'utf8')).join('\n');
+/* Brava completa, como la usa la página: lo que no se lee de una sola manera lo lee de vuelta y espera un «sí» */
+export const codigoReal = SIN_PANTALLA.map((f) => readFileSync(new URL(`${f}.js`, JS), 'utf8')).join('\n');
+/* sin leer de vuelta, para probar qué entendió en cada frase */
+export const codigo = `${codigoReal};leeDeVuelta=false`;
 
 /* los scripts de la página comparten un mismo espacio de nombres: ninguno puede repetirse entre archivos */
 export const globales = (archivos) =>

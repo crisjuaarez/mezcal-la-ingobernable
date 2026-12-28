@@ -93,7 +93,7 @@ const Pedido = (() => {
       sinBotella().length &&
       !/\b(quiero|agrega\w*|suma\w*)\b/.test(p.s)
     ) {
-      const l = sinBotella();
+      const l = /\btod[ao]s\b/.test(p.s) ? cajas : sinBotella();
       l.forEach((c) => (c.botella = solo.id));
       return [`Listo, ${l.length > 1 ? 'las cajas van' : 'la caja va'} con la ${producto(solo.id).n}.`];
     }

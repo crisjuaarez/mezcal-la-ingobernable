@@ -5,7 +5,7 @@
 const A_QUITA =
   /(?<!\p{L})(?:qu[ií]t\p{L}*|s[aá]c[ao]\p{L}*|b[oó]rr\p{L}*|canc[eé]l\p{L}*|elimin\p{L}*|ya\s+no|siempre\s+no|no\s+(?:la|las|lo|los)?\s*(?:quiero|va|van|viene[n]?|mandes?|pongas?)|sin\s+(?:la|las)|tampoco)(?!\p{L})/iu;
 const A_SUMA =
-  /(?<!\p{L})(?:agr[eé]g\p{L}*|a[ñn][aá]d\p{L}*|s[uú]m\p{L}*|s[uú]b[ea]l[ea]\p{L}*|m[eé]t[ea]\p{L}*|[eé]ch\p{L}*|incl[uú]y\p{L}*|tambi[eé]n|tmb|adem[aá]s|aparte|otr[ao]s?|m[aá]s|segunda|tercera|falt[oó]|olvid\p{L}*|encarg\p{L}*)(?!\p{L})/iu;
+  /(?<!\p{L})(?:agr[eé]g\p{L}*|a[ñn][aá]d\p{L}*|s[uú]m\p{L}*|s[uú]b[ea]l[ea]\p{L}*|m[eé]t[ea]\p{L}*|[eé]ch\p{L}*|incl[uú]y\p{L}*|tambi[eé]n|tmb|adem[aá]s|aparte(?=\s+(?:una?|otra|\d|dos|tres))|otr[ao]s?|m[aá]s|segunda|tercera|falt[oó]|olvid\p{L}*|encarg\p{L}*)(?!\p{L})/iu;
 const A_CAMBIA =
   /(?<!\p{L})(?:c[aá]mbi\p{L}*|mejor|en\s+(?:vez|lugar)|en\s+ves|que\s+sean?|perd[oó]n|equivoqu\p{L}*|exprés\p{L}*|expres[eé]|no\s*,|nel|era|eran|p[oó]n\p{L}*|h[aá]z\p{L}*|p[aá]s[ae]\p{L}*|corrij\p{L}*|corrige\p{L}*|que\s+(?:mejor\s+|nom[aá]s\s+)?digan?)(?!\p{L})/iu;
 const A_SOLO =
@@ -20,6 +20,32 @@ function adivina(foto, orig, p) {
     l = fichas(t);
   /* preguntar cuánto saldría, o «¿y si…?», no es pedirlo */
   if (/\bcuant[oa]s?\b|\bprecio|\bcuesta|\bcobr|^y si\b/.test(s)) return null;
+  /* «deja la Rosa» sin decir «solo»: ya la lleva; no se quita lo demás */
+  if (
+    /\bdeja\w*\b/.test(s) &&
+    !/\b(?:solo|solamente|nada mas|nomas|unicamente|me quedo|quit\w*|en (?:\d+|un[ao]|dos|tres))\b/.test(s)
+  )
+    return null;
+  /* platica u opina: «otro día te escribo», «me late más la de Oro», «el otro día probé la Plata» */
+  if (
+    /\botr[oa]s? (?:dia|vez|persona|numero|pedido|minuto|momento|rato|duda|pregunta|cosa|lado|ocasion|semana|mes|ano|gente|marca|opcion|informacion|tienda|amig\w*)s?\b/.test(
+      s,
+    )
+  )
+    return null;
+  if (
+    /\bsi (?:me|te|les|nos|le) (?:gusta\w*|late|convence\w*|piden|encanta)\b|\b(?:luego|despues|mas adelante|otro dia)\b.*\b(?:pido|encargo|compro|escribo|aviso)\b/.test(
+      s,
+    )
+  )
+    return null;
+  if (
+    /\b(?:me (?:late|gusta) mas|creo que|es mas|son mas|cuentame|platicame|dime|probe|tom(?:e|o|amos|aron)|compr[eo]|compraron|falto una botella|pasada|metales?)\b/.test(
+      s,
+    ) &&
+    !/\b(?:mejor|cambi\w*|agreg\w*|quit\w*|mand\w*|pon\w*)\b/.test(s)
+  )
+    return null;
   const eds = l.filter((x) => x.k == 'edicion').map((x) => x.v),
     nums = l.filter((x) => x.k == 'num' && !/^una?$/i.test(x.t.trim())).map((x) => x.v),
     dichos = l
@@ -54,6 +80,7 @@ function adivina(foto, orig, p) {
     return lista();
   }
   /* suma: lo que siga se lee como un pedido nuevo */
+  if (suma && p && (p.pregunta || /[?¿]/.test(orig)) && !/\b(?:agreg|sum|pon|ech|met|mand)\w*\b/.test(s)) return null;
   if (suma && !quita) {
     if (/\b(?:lo mismo|otro tanto)\b/.test(s)) {
       llevaSueltas.forEach((k) => pon(k, 2 * f.botellas[k]));
@@ -86,7 +113,11 @@ function adivina(foto, orig, p) {
       pon(cual, (f.botellas[cual] || 0) + n);
       return lista();
     }
-    if (llevaSueltas.length == 1 && !f.cajas.length) {
+    if (
+      llevaSueltas.length == 1 &&
+      !f.cajas.length &&
+      /\b(?:otr[ao]s?|una mas|\d+ mas|dos mas|tres mas|mas botellas?|agreg\w*|sum\w*|ech\w*|pon\w*|encarg\w*)\b/.test(s)
+    ) {
       pon(llevaSueltas[0], f.botellas[llevaSueltas[0]] + n);
       return lista();
     }

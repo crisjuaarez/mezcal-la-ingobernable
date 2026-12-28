@@ -32,12 +32,14 @@ const N = {
   maestro: null,
   fundacion: null,
   horno: null,
+  fermentacion: null,
   molienda: null,
   cata: null,
   mayoreo: null,
   tiempoPers: null,
   maxLetras: null,
   grados: null,
+  gradosFoto: '55% Alc. Vol', // se lee en una foto de su Instagram; al llenar `grados` deja de usarse
   fichaMetal: null,
   gramosMetal: null, // cuánto metal lleva cada botella
   zonas: null, // ranchos o zonas a donde no llega el envío

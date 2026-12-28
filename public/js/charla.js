@@ -80,6 +80,141 @@ const POR_CONFIRMAR = [
 ];
 
 const ANTES = [
+  /* «¿se la mandan directo a mi hermano a Monterrey?» */
+  [
+    /\b(?:mand\w*|envi\w*|entreg\w*|lleg\w*|llev\w*)\b(?: \w+){0,3}? (?:directo |directamente )?(?:a|hasta|con) (?:(?:mi|un|una|su|la casa de|casa de) (?:\w+ )?(?:amig|herman|prim|ti[oa]\b|herman|mama|papa|jef|suegr|novi|espos|cunad|compadr|comadr|socio|abuel|hij|cliente|sobrin)\w*|otra (?:persona|direccion|casa|ciudad)|(?:el|ella|ellos)$|alguien mas)|\bse l[ao]s? (?:mandan|envian|pueden (?:mandar|enviar|entregar)) a (?:el|ella)\b/,
+    (p) => {
+      if (!p.pregunta && !/\b(?:se puede|pueden|podrian|se podra)\b/.test(p.s)) return null;
+      if (
+        /\b(?:cuanto|cuesta|precio|cuando|tarda\w*|dias?|foto|nota|tarjet\w*|recib\w*|usa|estados unidos|extranjero)\b/.test(
+          p.s,
+        ) ||
+        p.renglones.length ||
+        p.fecha
+      )
+        return null;
+      if (Pedido.piezas() && p.ciudad) datos.ciudad = p.ciudad;
+      return {
+        t: [
+          `Sí: el paquete va a la dirección que escribas en tu pedido, y puede ser la de otra persona${p.ciudad ? `, en ${esc(p.ciudad)}` : ''}. Pon el nombre de quien lo recibe y su dirección.`,
+          `El envío cuesta ${$(N.envio)} por pedido, dentro de México.`,
+        ],
+        c: conPedido(['pedido'], []),
+        q: conPedido([], ['¿Cuánto cuesta?', 'Quiero regalarlo']),
+      };
+    },
+  ],
+  /* se le propuso cómo quedaría y contesta «ya no, mejor así» */
+  [
+    /^(?:(?:no|ya no|mejor|nel|ah|bueno|entonces|,) )*(?:asi|asi (?:dejal\w*|esta bien|esta|como esta|nomas)|dejal[ao]s? asi|como esta|ya no|mejor no|no(?: ?,)? gracias|nel|nop)$/,
+    () =>
+      Pedido.piezas() && foco && foco.accion
+        ? { t: [`Va, tu pedido sigue igual: ${esc(describe(cosasDe(Pedido.foto())))}.`], q: ['Ver mi pedido'] }
+        : null,
+  ],
+  /* le preguntó cuál y contesta «¿cuál?» */
+  [
+    /^(?:y )?(?:cual|cuales)$/,
+    () =>
+      foco && foco.sueltas && !Pedido.piezas() && (hilo = { sueltas: foco.sueltas })
+        ? {
+            t: [
+              `Son tres: Plata, ${$(producto('plata').$)}; Oro 24K, ${$(producto('oro').$)}, y Oro Rosa, ${$(producto('rosa').$)}. Dime cuál y la agrego.`,
+            ],
+            c: ['precios'],
+            q: ['¿Qué diferencia hay?', '¿Cuál me recomiendas?'],
+          }
+        : null,
+  ],
+  /* «soy celíaca, ¿puedo tomarlo?» */
+  [
+    /\bceliac\w*|\bintoleran\w*|\balergic[oa]\b(?!.*\bcacahuate)/,
+    () => ({
+      t: [
+        `No te lo puedo asegurar: me falta ${dato('nutricion', 'información nutrimental')} del mezcal e ${dato('alergenos', 'ingredientes y alérgenos')} de la botana. Pídelos por WhatsApp antes de comprar.`,
+        'Con una alergia o una condición médica de por medio, pregúntale primero a tu médico.',
+      ],
+      c: pregunta('alergenos'),
+      q: verPedido(),
+    }),
+  ],
+  /* «¿cuánto cuestan las cajas?»: son dos */
+  [
+    /\b(?:cuanto (?:cuestan|valen|salen|son)|precios?(?: de)?) (?:las|tus|sus) (?:dos )?cajas\b(?!.*\b(?:de regalo|personaliz|con nombre|oro|plata|rosa|\d))/,
+    () => ({
+      t: [
+        lista(
+          `<b>Caja de regalo, ${$(producto('caja').$)}</b>: botella a tu elección, llavero, caballitos y botana sorpresa`,
+          `<b>Caja personalizada, ${$(producto('pers').$)}</b>: lo mismo, y además lleva nombre o letras especiales`,
+        ),
+        `El envío cuesta ${$(N.envio)} por pedido.`,
+      ],
+      c: ['regalo'],
+      q: ['Quiero una caja de regalo', 'Quiero una caja personalizada'],
+    }),
+  ],
+  /* «¿por qué cuesta más que un mezcal normal?» */
+  [
+    /\bpor que\b.*\b(?:mas|tan) car[oa]s?\b|\bpor que\b.*\b(?:cuestan?|valen?|cobran?) (?:mas|tanto)\b/,
+    () => R.caro(''),
+  ],
+  /* «¿hay una más chica?» */
+  [
+    /\b(?:hay|tienen|venden|manejan|existe)\b.*\b(?:mas (?:chic|pequen|grand)\w*|miniatura\w*|medio litro|de (?:a |un )?litro|otr[ao]s? (?:tamano|presentacion)\w*)|\botro tamano\b/,
+    (p) =>
+      Pedido.piezas() || /caja/.test(p.s)
+        ? null
+        : {
+            t: ['Por ahora hay un solo tamaño: 750 ml, en las tres ediciones.'],
+            c: ['precios'],
+            q: ['¿Qué diferencia hay?', '¿Hacen envíos?'],
+          },
+  ],
+  /* «¿a qué huele?», «¿es dulce o seco?» */
+  [
+    /\ba que huele\w*|\baroma\b|\b(?:es|son|sabe|esta) (?:muy |mas )?(?:dulce|sec[oa]|amarg[oa]|afrutad[oa]|herbal|citric[oa])\b/,
+    (p) => (/caja|botana/.test(p.s) ? null : R.sabe(p.s)),
+  ],
+  /* «¿me cambia una por Oro Rosa?», con Plata y Oro en el pedido */
+  [
+    /\bcambi\w* una (?:de (?:ellas|esas) )?(?:por|a) (?:la |una )?(?:de )?(oro rosa|oro|plata|rosa)\b/,
+    (p, m) => {
+      const k = kEd(m[1]),
+        l = METAL.filter((q) => Pedido.cuenta(q) && q != k);
+      if (l.length < 2 || Pedido.cajas.length) return null;
+      hilo = { cambiaPor: k };
+      return {
+        t: [`Sí. ¿Cuál cambio por la ${producto(k).n}?`],
+        q: l.map((q) => `Cambia 1 ${producto(q).n} por ${producto(k).n}`),
+      };
+    },
+  ],
+  /* «a esa misma cámbiale la botella» */
+  [
+    /\bcambi\w* (?:de |la )?botella$/,
+    () => {
+      const c = Pedido.cajas.length == 1 ? Pedido.cajas[0] : Pedido.cajas.includes(cajaTocada) ? cajaTocada : null;
+      if (!c || !c.texto) return null;
+      hilo = { deLaCaja: c.texto };
+      return {
+        t: [`¿Con cuál botella va la caja de «${esc(c.texto)}»?`],
+        q: METAL.filter((k) => k != c.botella).map((k) => `La de ${c.texto} con ${producto(k).n}`),
+      };
+    },
+  ],
+  /* «¿cuántas llevo?» */
+  [
+    /^(?:(?:y|entonces|ok|oye|a ver|,) )*(?:cuant[oa]s? (?:llevo|van|son|serian|piezas (?:llevo|van|son))|que (?:llevo|tengo))(?: ya| ahorita| hasta ahorita| en total| pedid[oa]s?| entonces)*$/,
+    () =>
+      Pedido.piezas()
+        ? {
+            t: [
+              `Llevas <b>${esc(describe(cosasDe(Pedido.foto())))}</b>${Pedido.piezas() > 1 ? `: ${Pedido.piezas()} piezas` : ''}. El total, ${conEnvio()}`,
+            ],
+            c: ['pedido'],
+          }
+        : null,
+  ],
   ...POR_CONFIRMAR.map(([re, que, clave, falta_]) => [
     re,
     (p) =>
@@ -161,7 +296,8 @@ const ANTES = [
     (p) =>
       !Pedido.piezas() &&
       !hayFoco() &&
-      !(foco && (foco.accion || foco.orden || foco.opciones || foco.sugiere || foco.cajas || foco.vio))
+      !(foco && (foco.accion || foco.orden || foco.opciones || foco.sugiere || foco.cajas || foco.vio)) &&
+      (hilo = { sueltas: 1 })
         ? {
             t: ['¿Cuál de ellas? Tócala y la agrego.'],
             q: ['Quiero 1 Plata', 'Quiero 1 Oro 24K', 'Quiero 1 Oro Rosa', 'Quiero 1 Caja de regalo'],

@@ -32,6 +32,41 @@ const uno = (id, n = 1) => ({ id, n, claro: true, botellas: [], textos: [] });
 /* después de un precio: «¿y 4?», «¿y con nombre?», «¿y en caja?» */
 function otraCuenta(c) {
   const { p, s, l, antes, visto } = c;
+  /* cotizó varias cosas → «¿y si le quito la de Plata?», «va, así, sin la Plata» */
+  const sinEsa =
+    !Pedido.piezas() &&
+    (antes.renglones || []).length > 1 &&
+    /(?:^|\b)(?:sin|quit\w*|menos|no (?:quiero|llevo)|ya no) (?:(?:la|las|el|de|una) )*(?:@(plata|oro|rosa|caja|pers))\b/.exec(
+      p.x,
+    );
+  if (sinEsa) {
+    const quedan = antes.renglones.filter((r) => r.id != sinEsa[1]);
+    if (quedan.length && quedan.length < antes.renglones.length)
+      return p.pregunta || /^y si\b/.test(s)
+        ? cotiza({ ...p, renglones: quedan })
+        : agrega({ ...p, textos: [], texto: '' }, quedan);
+  }
+  /* ya se la quitó y lo repite: «va, así déjala, sin la Plata» */
+  if (
+    !Pedido.piezas() &&
+    antes.cotizo &&
+    (antes.renglones || []).length &&
+    /^(?:(?:va|ok|si|sale|,) )*(?:asi )?(?:deja\w*|esta bien|nomas|queda)?(?: ?,)? ?sin (?:la )?@(plata|oro|rosa|caja|pers)$/.test(
+      p.x,
+    ) &&
+    !antes.renglones.some((r) => p.x.endsWith(`@${r.id}`))
+  )
+    return agrega({ ...p, textos: [], texto: '' }, antes.renglones);
+  /* hablaban de la caja → «¿y con botella Rosa?» */
+  const conBotella_ =
+    !Pedido.piezas() &&
+    (antes.cajas || (visto && esCaja(visto.id))) &&
+    /^(?:(?:y|ok|,) )*(?:si (?:es |va )?)?(?:con|de) (?:la )?botella (?:de |la )?@(plata|oro|rosa)$/.exec(p.x);
+  if (conBotella_)
+    return cotiza({
+      ...p,
+      renglones: [{ ...uno(visto && esCaja(visto.id) ? visto.id : 'caja'), botellas: [conBotella_[1]] }],
+    });
   if (visto) {
     const n = +(numeros(s)
       .trim()

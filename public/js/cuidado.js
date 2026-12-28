@@ -307,6 +307,8 @@ function corrigioOSumo(foto, p) {
 }
 
 /* no se anota hasta que diga que sí */
+const enTotal = () =>
+  datos.exterior ? `Sin contar el envío, ${$(Pedido.subtotal())}.` : `Con envío, ${$(Pedido.total())}.`;
 function pideUnSi(foto) {
   const queda = Pedido.foto(),
     van = cosasDe(queda),
@@ -315,15 +317,19 @@ function pideUnSi(foto) {
     const i = van.findIndex((x) => x.tipo == h.tipo && x.ed == h.ed && (x.dice || '') == (h.dice || ''));
     if (i >= 0) van.splice(i, 1);
   });
+  const cuesta = enTotal();
   Pedido.restaura(foto);
   hilo = {
+    queda,
+    van: esc(describe(cosasDe(queda))),
+    hecho: `Listo, agregué ${esc(describe(van))}.`,
     accion: () => {
       Pedido.restaura(queda);
       return `Listo, agregué ${esc(describe(van))}.`;
     },
   };
   return {
-    t: [`Para anotarlo bien, dime si es esto: <b>${esc(describe(van))}</b>.`],
+    t: [`Te lo leo para anotarlo bien: <b>${esc(describe(van))}</b>. ${cuesta} ¿Así?`],
     q: ['Sí, así es', 'No, te lo digo de otra forma'],
   };
 }
@@ -395,6 +401,21 @@ function noCuadra(foto, orig) {
       ).test(s)
     )
       eds.delete(k);
+  /* «las dos de Oro Rosa», «todas con Plata»: si alguna quedó con otra, algo se leyó mal */
+  const todasDe =
+    foto.piezas &&
+    eds.size == 1 &&
+    !/\b(?:menos|excepto|salvo|otr[ao]s?|agreg\w*|sum\w*|quit\w*|demas|tambien|ademas|mas)\b/.test(s) &&
+    /(?:^|\b(?:mejor|que sean|ponme|quiero|pon|cambia\w*|entonces|ok|si|,) )(?:a )?(tod[ao]s|(?:las|los) (dos|tres|cuatro|cinco|seis|\d+)) (?:(?:las )?(cajas|botellas) )?(?:(?:que sean|sean|van|vayan|las quiero|mejor) )?(?:(?:de|con|en) (?:la )?)?(?:oro|plata|rosa)/.exec(
+      s,
+    );
+  if (todasDe) {
+    const [k] = eds,
+      solas = todasDe[3] != 'cajas' ? METAL.flatMap((q) => Array(ya.botellas[q] || 0).fill(q)) : [],
+      van = [...solas, ...(todasDe[3] != 'botellas' ? ya.cajas.map((c) => c.botella) : [])],
+      dijo = todasDe[2] && mNum(todasDe[2]);
+    if (van.some((q) => q != k) && (!dijo || dijo == foto.piezas)) return 'todas';
+  }
   const cambioDe = (k) =>
     foto.cajas.length == ya.cajas.length &&
     foto.cajas.some((c, i) => c.botella != ya.cajas[i].botella && [c.botella, ya.cajas[i].botella].includes(k));
@@ -452,6 +473,33 @@ function noCuadra(foto, orig) {
     return 'nombre suelto';
   return '';
 }
+/* «dos botellas y una caja», «5 botellas: 2 para mí y 3 para mi hermano»: cada cantidad dicha tiene que estar en lo anotado */
+function faltaCuenta(orig, foto) {
+  const ya = Pedido.foto(),
+    sueltas = METAL.reduce((n, k) => n + (ya.botellas[k] || 0) - (foto.botellas[k] || 0), 0),
+    cajas = ya.cajas.length - foto.cajas.length,
+    t = limpia(escritura(domicilio(orig).resto)).replace(/\b(?:un par|una docena|media docena)\b/g, (q) =>
+      /par/.test(q) ? '2' : /media/.test(q) ? '6' : '12',
+    ),
+    cuentas = (que) =>
+      [
+        ...t.matchAll(
+          new RegExp(
+            `\\b(una?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\\d{1,3}) (?:[a-z]+ )?${que}\\b`,
+            'g',
+          ),
+        ),
+      ]
+        .map((m) => mNum(m[1]))
+        .filter(Boolean),
+    b = cuentas('(?:botell\\w*|mezcales)'),
+    c = cuentas('caj(?:a|as|ita|itas)');
+  const suma = (l) => l.reduce((x, y) => x + y, 0);
+  if (b.length && Math.max(...b) > sueltas && !(cajas && b.every((n) => n == 1 || n <= cajas))) return true;
+  if (b.length && !sueltas && !cajas) return true;
+  if (c.length && Math.max(...c) > cajas) return true;
+  return b.length > 0 && c.length > 0 && !sueltas && suma(b) > cajas;
+}
 /* «quita la Plata» cuando no lleva: nombró lo suyo */
 const nombraLasSuyas = (foto, l) =>
   l.some((x) => x.k == 'nombre' && foto.cajas.some((c) => limpia(c.texto || '').includes(limpia(x.v)))) &&
@@ -462,18 +510,18 @@ function quedariaAsi(foto) {
   const queda = Pedido.foto();
   if (!queda.piezas) return null;
   const van = describe(cosasDe(queda)),
-    total = Pedido.total();
+    cuesta = enTotal();
   Pedido.restaura(foto);
   hilo = {
+    queda,
+    van: esc(van),
     accion: () => {
       Pedido.restaura(queda);
       return 'Listo, así queda.';
     },
   };
   return {
-    t: [
-      `Para no equivocarme: ¿tu pedido queda así? <b>${esc(van)}</b>. ${datos.exterior ? 'Sin contar el envío' : 'Con envío'} serían ${$(datos.exterior ? total - N.envio : total)}.`,
-    ],
+    t: [`Tu pedido quedaría así: <b>${esc(van)}</b>. ${cuesta} ¿Lo dejo así?`],
     q: ['Sí, así es', 'No, te lo digo de otra forma'],
   };
 }
@@ -510,6 +558,36 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
     (NO_ENTENDIO.test(r.t[0] || '') || SE_FUE_POR_OTRO_LADO.test(r.t[0] || '')) &&
     !/¿Cambio la tuya/.test(r.t.join(' '))
   ) {
+    /* «no, espera, sí deja la Rosa»: ahí sigue */
+    const sigue =
+      /\bdej(?:a|ala|alas|ame|alo)\b/.test(s) &&
+      !p.pregunta &&
+      [...new Set(p.renglones.map((x) => x.id))].filter((k) => METAL.includes(k) && foto.botellas[k]);
+    if (sigue && sigue.length == 1 && !/\b(?:solo|solamente|nada mas|nomas|unicamente|me quedo|quit\w*)\b|\d/.test(s))
+      return {
+        t: [`Ahí sigue: llevas <b>${esc(describe(cosasDe(foto)))}</b>.`],
+        c: ['pedido'],
+        q: foto.piezas > foto.botellas[sigue[0]] ? [`Solo la ${producto(sigue[0]).n}`] : [],
+      };
+    /* «la del abuelo mejor en Plata», y ninguna caja dice de quién es */
+    const deAlguien =
+        foto.cajas.length > 1 &&
+        new RegExp(`(?<!\\p{L})la\\s+(?:caja\\s+)?(?:del?|de\\s+(?:mi|la|su))\\s+${DE_CASA}(?!\\p{L})`, 'iu').exec(
+          orig,
+        ),
+      conCual = [...new Set(p.renglones.map((x) => x.id))].filter((k) => METAL.includes(k));
+    if (
+      deAlguien &&
+      conCual.length == 1 &&
+      foto.cajas.every((c) => c.texto) &&
+      !foto.cajas.some((c) => limpia(`${c.texto} ${c.para || ''}`).includes(limpia(deAlguien[1])))
+    )
+      return {
+        t: [
+          `¿Cuál caja es la de tu ${esc(deAlguien[1].toLowerCase())}? Toca la que va con la ${producto(conCual[0]).n}.`,
+        ],
+        q: foto.cajas.slice(0, 6).map((c) => `La de ${c.texto} con ${producto(conCual[0]).n}`),
+      };
     const queda = adivina(foto, orig, p);
     if (queda) {
       Pedido.restaura({ ...queda, piezas: undefined });
