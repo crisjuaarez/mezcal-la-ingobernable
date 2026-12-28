@@ -14,7 +14,7 @@ for i in range(13):
     y=-7.72+i*1.03;mt=mat_madera('#3a2113','#6e4526',eje='X',rug=.9,foto_='wood_table_worn',tam=13,d=.05,cuanto=.6);o=caja(26,1.005,.35,(r.normal()*.8,y,-.177),mt,.022,3,'tablon')
 # caballitos de vidrio con mezcal y hojuelas
 from s6fn import caballito
-caballito(-.62 if V else -.98,-1.05);caballito(.60 if V else 1.02,-1.15,'oro')
+CK=float(os.environ.get('CK','1.3'));caballito(-.62 if V else -.98,-1.05,contra=CK);caballito(.60 if V else 1.02,-1.15,'oro',contra=CK)
 # naranja y sal de gusano
 def gajo(x,y,rz,inc):
     m=M('nar');co=m.co();p=m.sep(co);a=m.ma('ARCTAN2',p[1],p[0]);d=m.ma('SQRT',m.ma('ADD',m.ma('POWER',p[0],2),m.ma('POWER',p[1],2)));seg=m.ma('ABSOLUTE',m.ma('SINE',m.ma('MULTIPLY',a,5)));mem=m.rango(m.ma('MULTIPLY',seg,d),.0,.035,1,0);cel=m.voro(m.co(esc=(1,1,.3)),26);pul=m.mix(cel,'#ff8a10','#ffb84a');c=m.mix(mem,pul,'#ffe9c0');c=m.mix(m.rango(d,.315,.335),c,'#fff0d4');c=m.mix(m.rango(d,.352,.362),c,'#ee7a10')

@@ -27,7 +27,7 @@ elif cual=='macro':
 else:
     s=reset(int(600*q),int(600*q),spp,exp=.25,bou=14);mundo('interior',.45,.8);mesa(('#0c0706','#2a160d'),(.14,.32));fondo(ed,y=12,cz=2.4,k=.9);bokeh(ed,16,10,4,(.2,3.4),4.5,4)
     from s6fn import caballito
-    if cual=='caballitos':caballito(-.27,.12,ed);caballito(.27,-.12,ed);c=((.25,-4.6,1.25),(0,0,.31),105,1.1,(.27,-.34,.32))
+    if cual=='caballitos':caballito(-.27,.12,ed,contra=1.);caballito(.27,-.12,ed,contra=1.);c=((.25,-4.6,1.25),(0,0,.31),105,1.1,(.27,-.34,.32))
     if cual=='llavero':
         from abierta import llavero
         o=llavero(metal('llav',MET[ed][0],.36),(0,-.30,.02),(0,0,-.35),1.);q_=luz('soft',(-.4,3.9,3.7),(0,-.1,0),300,5.0,'#ffe6b8');cl=bpy.data.collections.new('solo');[cl.objects.link(x) for x in bpy.data.objects if x.type=='MESH' and x.name.split('.')[0] not in ('mesa','fondo')];q_.light_linking.receiver_collection=cl;b_=cilindro(.9,.05,-.001,80,mat_madera('#3a2113','#6e4526',eje='X',rug=.3,foto_='wood_table_worn',tam=13,d=.05,cuanto=.6,brillo=.25),.01);b_.location=(9,9,0);c=((.35,-3.6,3.3),(.06,.10,.03),92,.40,(0,-.30,.05))
