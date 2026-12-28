@@ -150,7 +150,7 @@ const crearEscena = (() => {
       [0.5, 0.652],
     ],
     h: [
-      [0.51, 0.62],
+      [0.565, 0.62],
       [0.5, 0.595],
       [0.5, 0.595],
       [0.5, 0.595],
@@ -163,7 +163,7 @@ const crearEscena = (() => {
     [
       ['Pencas anchas, dientes cobrizos', 'pencas', { v: [-20, -92], h: [30, -86] }, 0.05],
       ['Piña: el corazón', 'pina', { v: [-20, 74], h: [-20, 92] }, 0.28],
-      ['Coa: corta las pencas', 'coa', { v: null, h: [120, -40] }, 0.5],
+      ['Coa: corta las pencas', 'coa', { v: null, h: [30, -120] }, 0.5],
     ],
     [
       ['Tierra que tapa', 'tierra', { v: [-40, -40], h: [-110, -46] }, 0.04],
@@ -202,7 +202,7 @@ const crearEscena = (() => {
  float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.28+n(p*4.3+7.)*.17;}
  /* lengua de fuego: ruido que sube, se afila y se enfría hacia la punta */
  vec3 fl(vec2 q){float w=.5-.5*q.y;q.x+=(n(vec2(q.x*4.+9.,q.y*2.6-t*1.9))-.5)*.42*q.y+(n(vec2(q.x*11.,q.y*6.-t*3.1))-.5)*.12;float s=fb(vec2(q.x*6.5+2.,q.y*2.3-t*2.3)),k=s*1.75*(1.-smoothstep(w*.55,w+.10,abs(q.x)))-q.y*.92-.30;
-  float i=smoothstep(0.,.30,k);return mix(mix(vec3(.85,.10,.01),vec3(1.,.42,.06),smoothstep(.02,.30,k)),vec3(1.,.86,.48),smoothstep(.28,.70,k))*i*smoothstep(-.02,.10,q.y);}
+  float i=smoothstep(0.,.30,k);return mix(mix(vec3(.85,.10,.01),vec3(1.,.42,.06),smoothstep(.02,.30,k)),vec3(1.,.86,.48),smoothstep(.28,.70,k))*i*smoothstep(-.02,.20,q.y);}
  void main(){vec2 u=v;for(int i=0;i<4;i++)u=v+m*(texture2D(z,u).r-.42);
   if(fu.w>0.){vec2 q=vec2((v.x-fu.x)*as,v.y-fu.y);float c=exp(-dot(q*q,vec2(1./(fu.z*fu.z),1./(fu.z*fu.z*2.6))));u.x+=(n(vec2(v.x*60.,v.y*38.+t*3.2))-.5)*.0065*c*fu.w;}
   u=clamp(u,.002,.998);vec3 c=mix(texture2D(b,u).rgb,texture2D(a,u).rgb,f);
@@ -344,6 +344,8 @@ const crearEscena = (() => {
       cx = 0,
       cy = 0,
       alto = 0,
+      ancho = 0,
+      lado = false,
       or = 'v',
       ex = 1,
       sale = null,
@@ -376,7 +378,9 @@ const crearEscena = (() => {
             s0,
             Math.min(
               Math.max(cx / fx_ / pw, (W - cx) / (1 - fx_) / pw, cy / fy / ph, (H - cy) / (1 - fy) / ph),
-              (alto * 1.4) / ((or == 'v' ? 0.3 : 0.47) * ph),
+              or == 'h'
+                ? Math.min((alto * (lado ? 1.02 : 1.4)) / (0.47 * ph), ancho / (0.6 * pw))
+                : (alto * 1.4) / (0.3 * ph),
             ),
           ) * z,
         w = pw * s,
@@ -387,7 +391,7 @@ const crearEscena = (() => {
     const llamas = () =>
       quieto.matches
         ? 1
-        : 0.72 + 0.2 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.12 * Math.sin(t * 17.7 + 2 * Math.sin(t * 2.3));
+        : 0.8 + 0.16 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.12 * Math.sin(t * 17.7 + 2 * Math.sin(t * 2.3));
     function placa(i, al, pp) {
       try {
         return placa_(i, al, pp);
@@ -675,21 +679,24 @@ const crearEscena = (() => {
         b = stage.getBoundingClientRect(),
         y0 = portada ? b.top - a.top + 4 : 8,
         y1 = portada ? b.bottom - a.top - 4 : H - 8,
+        x0 = lado ? b.left - a.left + 4 : 8,
+        x1 = W - 8,
         aPantalla = enP(paso, 0),
         A = ANC[nom(paso)],
         k = lim(alto / 300, 0.6, 1.4),
         puestas = [];
       ets.classList.toggle('no', alto < 118);
       for (const e of etq) {
-        const hay = A[e.k] && e.pos[or];
+        const [x, y] = A[e.k] ? aPantalla(e.k == 'piedra' && A.via && girando ? enVia(A.via) : A[e.k]) : [-1, -1],
+          /* si lo que se señala queda fuera de la franja, no se etiqueta: la línea cruzaría los controles */
+          hay = A[e.k] && e.pos[or] && x > x0 && x < x1 && y > y0 - 2 && y < y1 + 2;
         e.s.hidden = !hay;
         e.l.style.display = hay ? '' : 'none';
         if (!hay) continue;
-        const [x, y] = aPantalla(e.k == 'piedra' && A.via && girando ? enVia(A.via) : A[e.k]),
-          [dx, dy] = e.pos[or],
+        const [dx, dy] = e.pos[or],
           w = e.s.offsetWidth,
           h = e.s.offsetHeight,
-          cx_ = lim(x + dx * k, w / 2 + 8, W - w / 2 - 8);
+          cx_ = lim(x + dx * k, x0 + w / 2, x1 - w / 2);
         let cy_ = lim(y + dy * k, y0 + h / 2, y1 - h / 2);
         for (const o of puestas)
           if (!e.ha && !o.ha && Math.abs(cx_ - o.x) < (w + o.w) / 2 + 8 && Math.abs(cy_ - o.y) < h + 5)
@@ -715,13 +722,16 @@ const crearEscena = (() => {
       W = a.width;
       H = a.height;
       alto = portada ? b.height : H;
+      /* en pantallas anchas la escena va a un lado de la plática: cabe completa y no hace falta acercarse */
+      lado = portada && b.width > 0 && b.left - a.left > a.width * 0.12;
+      ancho = b.width;
       D = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.5);
       for (const c of [cg, cf]) {
         c.width = Math.round(W * D);
         c.height = Math.round(H * D);
       }
       cx = b.width ? b.left - a.left + b.width / 2 : W / 2;
-      cy = b.height ? b.top - a.top + b.height / 2 : H * 0.62;
+      cy = b.height ? b.top - a.top + b.height * (lado ? 0.54 : 0.5) : H * 0.62;
       const o = W / H < 0.88 ? 'v' : 'h';
       if (o != or) {
         or = o;
@@ -734,8 +744,9 @@ const crearEscena = (() => {
     function pinta() {
       if (!vivo || !W) return;
       const dr = quieto.matches ? 0 : 1;
-      mx = dr * (0.017 * Math.sin(t * 0.23) + 0.012 * px);
-      my = dr * (0.009 * Math.cos(t * 0.19) + 0.007 * py);
+      /* recorrido corto a propósito: más allá, los postes y el mango de la coa se doblan */
+      mx = dr * (0.0095 * Math.sin(t * 0.23) + 0.0065 * px);
+      my = dr * (0.006 * Math.cos(t * 0.19) + 0.0045 * py);
       if (gl) {
         gl.clearColor(0.05, 0.025, 0.015, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);

@@ -6,8 +6,8 @@ Sitio estático: HTML, CSS y JavaScript, sin dependencias en producción ni paso
 
 ```bash
 npx serve public      # verlo en local (con doble clic también abre, pero sin el movimiento de cámara)
-npm test              # batería de Brava: más de 300 pláticas con su pedido y su total
-npm i && npm run test:pagina   # recorrido en un navegador real, en seis tamaños
+npm test              # Brava sin navegador: pláticas completas con su pedido, su total y lo que contesta
+npm i && npm run test:pagina   # recorrido en un navegador real, en siete tamaños
 ```
 
 Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
@@ -17,14 +17,19 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | Archivo | Qué hace |
 |---|---|
 | `public/js/datos.js` | Objeto `N`: WhatsApp, precios, envío y datos por confirmar |
-| `public/js/pedido.js` | Modelo del pedido e intérprete de frases (`interpreta`, `Pedido`). Sin interfaz |
-| `public/js/brava.js` | Temas, respuestas y mensaje de WhatsApp (`responder`, `textoPedido`). Sin interfaz |
+| `public/js/texto.js` | Limpia la frase y le saca números, ciudades, dirección, fecha y nombres. No sabe de pedidos |
+| `public/js/pedido.js` | `Pedido`: botellas, cajas y total. Sin interfaz |
+| `public/js/interprete.js` | `interpreta(frase)`: qué productos, cuántos y con qué nombre |
+| `public/js/cambios.js` | `cambia(p, frase)`: corregir lo que ya se lleva («quita la Plata», «una que sea Oro») |
+| `public/js/temas.js` | Qué preguntan y qué se contesta |
+| `public/js/brava.js` | Lleva la plática: memoria del turno anterior, deshacer y mensaje de WhatsApp (`responder`, `textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
 | `public/js/escena.js` | Seis tomas con profundidad real (WebGL), fuego, humo, burbujas, hojuelas y etiquetas |
 | `public/js/datos3d.js` | Generado por Blender: miniaturas y coordenadas proyectadas |
 | `public/js/juego.js` | Minijuego «Vuelo ingobernable» |
-| `tests/brava.test.mjs` | Pruebas de pedidos y respuestas, sin navegador |
-| `tests/pagina.mjs` | Portada, pasos, pausa, pedido, recarga y proceso en el chat, con Playwright |
+| `tests/brava.test.mjs` | Tabla de pedidos y tabla de respuestas |
+| `tests/platicas.test.mjs`, `platicas.json` | Pláticas de punta a punta con su resultado revisado a mano, reglas generales y precios de `index.html` contra `datos.js` |
+| `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, muchas cajas, deshacer y venta sin la escena |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
 ### Cambiar precios o datos
@@ -38,9 +43,17 @@ paqueteria: 'texto real'    // «Paquetería: texto real»
 
 ### Cómo entiende un pedido
 
-`interpreta('2 cajas personalizadas, una con oro para Ana y otra con plata para Luis')` devuelve renglones; `Pedido.aplica()` los suma, cambia o quita y dice qué hizo. `sigueElHilo()` recuerda el turno anterior: «¿cuánto cuesta la Oro?», «dame 2». Cada caja guarda su propia botella y su propio texto. Ante la duda se pregunta o se cobra de menos, nunca de más.
+```
+frase → texto.js → interprete.js → cambios.js (si corrige) o Pedido.aplica() (si agrega) → brava.js contesta
+```
 
-Si una frase real se entiende mal, agrégala a `PEDIDOS` en `tests/brava.test.mjs` con el resultado esperado y corrige hasta que pase.
+Tres reglas mandan sobre todo lo demás:
+
+1. Una pregunta nunca cambia el pedido.
+2. Un cambio solo se aplica si se entiende completo; si no, el pedido se queda igual y se pregunta.
+3. Todo cambio se puede deshacer, también los que se hacen con botones.
+
+Si una frase real se entiende mal, agrégala a `tests/platicas.json`, corrige y corre `ACTUALIZA=1 npm test`. Revisa el diff del archivo antes de guardarlo: es el contrato de lo que Brava cobra y dice.
 
 ### Conectar un modelo de IA
 

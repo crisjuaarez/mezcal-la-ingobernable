@@ -1,4 +1,18 @@
 /* ───────── 6. Interfaz: plática, tarjetas, pedido y teclado ───────── */
+/* la plática vende sola: si la escena o el juego no cargaron, se sigue sin ellos */
+if (typeof crearEscena == 'undefined')
+  Object.assign(window, {
+    quieto: matchMedia('(prefers-reduced-motion:reduce)'),
+    crearEscena: () => null,
+    Img: () => ({ ok: false, mal: true }),
+    lamina() {},
+    chispa() {},
+    vm: () => '',
+    az: () => 0.5,
+    lin: () => 0,
+  });
+if (typeof Juego == 'undefined')
+  Object.assign(window, { Juego: { quien: () => 'murcielago', record: () => 0, abre() {}, al: {} } });
 {
   const id = (x) => document.getElementById(x),
     B = document.body,
@@ -235,6 +249,7 @@
         agita();
       } else if ('agita' in b.dataset) agita();
       else {
+        recuerda();
         Pedido.pon(ed, Pedido.cuenta(ed) + 1);
         refresca();
       }
@@ -252,14 +267,14 @@
     },
     hojuelas: (ed = 'oro') => vitrina(ed),
     precios: () => {
-      const d = el('div', 'carta');
+      const d = el('div', 'carta lista');
       d.innerHTML =
         filas(N.prod) +
         '<div class="pie"><span class="cta"></span><button type="button" class="btn" data-ped>Ver pedido</button></div>';
       return d;
     },
     regalo: () => {
-      const d = el('div', 'carta');
+      const d = el('div', 'carta lista');
       d.innerHTML =
         trae() +
         filas(N.prod.filter((p) => ['caja', 'pers'].includes(p.id))) +
@@ -302,15 +317,27 @@
     return e;
   }
 
-  /* ── cajas: cada una con su botella y, si es personalizada, su texto ── */
-  const MUCHAS = 6; // de aquí en adelante, una elección para todas
+  /* ── cajas: cada una con su botella y, si es personalizada, su texto ──
+     Hasta MUCHAS se muestran una por una; de ahí en adelante se juntan las que son iguales y se puede apartar una para hacerla distinta. */
+  const MUCHAS = 6;
   const deTipo = (tipo) => Pedido.cajas.filter((c) => c.tipo == tipo);
+  const cuales = (l, ix) => (ix == '*' ? l : String(ix).split(',').map((i) => l[+i])).filter(Boolean);
+  const aparte = new WeakMap(); // cajas que el cliente apartó para darles otro nombre u otra botella
+  const grupos = (l) => {
+    if (l.length <= MUCHAS) return l.map((_, i) => [i]);
+    const g = new Map();
+    l.forEach((c, i) => {
+      const k = aparte.get(c) || JSON.stringify([c.botella, c.texto]);
+      g.set(k, [...(g.get(k) || []), i]);
+    });
+    return [...g.values()];
+  };
   const chipsBotella = (ix, titulo) =>
     `<div class="metal" role="group" aria-label="${titulo}"><p>${titulo}</p>${METAL.map((m) => `<button type="button" data-ix="${ix}" data-bot="${m}"><i style="${vm(m)}"></i>${producto(m).n}</button>`).join('')}</div>`;
   const marcaBotella = (raiz, tipo, l) =>
     raiz.querySelectorAll('.metal').forEach((g) =>
       g.querySelectorAll('[data-bot]').forEach((b) => {
-        const de = b.dataset.ix == '*' ? l : [l[+b.dataset.ix]].filter(Boolean);
+        const de = cuales(l, b.dataset.ix);
         b.setAttribute('aria-pressed', !!de.length && de.every((c) => c.botella == b.dataset.bot));
         g.classList.toggle(
           'pend',
@@ -345,28 +372,26 @@
       const l = deTipo(tipo),
         p = producto(tipo);
       if (!l.length) return '';
-      const cabeza = (t, ix) =>
-        `<div class="cab"><b>${t}</b><span>${px(p, ix == '*' ? l.length : 1)}</span><button type="button" class="quitar" data-quita="${tipo}:${ix}" aria-label="Quitar ${t}">Quitar</button></div>`;
-      if (l.length > MUCHAS)
-        return `<section class="cajita" data-tipo="${tipo}">${cabeza(`${l.length} × ${p.n}`, '*')}${chipsBotella('*', `Botella para las ${l.length} cajas`)}<p class="nota">Para mezclar botellas${tipo == 'pers' ? ' o poner un nombre en cada una' : ''}, acláralo en el WhatsApp.</p></section>`;
-      return l
-        .map(
-          (c, i) =>
-            `<section class="cajita" data-tipo="${tipo}">${cabeza(l.length > 1 ? `${p.n} ${i + 1}` : p.n, i)}${chipsBotella(i, 'Botella')}${
-              tipo == 'pers'
-                ? `<label for="fTxt${i}">Nombre o letras<input id="fTxt${i}" data-texto="${i}" maxlength="40" autocomplete="off" placeholder="Ej.: Ana" aria-describedby="nTxt${i}"></label><p class="nota" id="nTxt${i}"></p>`
-                : ''
-            }</section>`,
-        )
+      return grupos(l)
+        .map((g, i, todos) => {
+          const ix = g.join(),
+            n = g.length,
+            t = n > 1 ? `${n} × ${p.n}` : todos.length > 1 ? `${p.n} ${i + 1}` : p.n;
+          return `<section class="cajita" data-tipo="${tipo}"><div class="cab"><b>${t}</b><span>${px(p, n)}</span><button type="button" class="quitar" data-quita="${tipo}:${ix}" aria-label="Quitar ${t}">Quitar</button></div>${chipsBotella(ix, n > 1 ? `Botella para las ${n}` : 'Botella')}${
+            tipo == 'pers'
+              ? `<label for="fTxt${i}">${n > 1 ? `Nombre o letras en las ${n}` : 'Nombre o letras'}<input id="fTxt${i}" data-texto="${ix}" maxlength="40" autocomplete="off" placeholder="Ej.: Ana" aria-describedby="nTxt${i}"></label><p class="nota" id="nTxt${i}"></p>`
+              : ''
+          }${n > 1 ? `<button type="button" class="chip" data-aparta="${tipo}:${g[n - 1]}">${tipo == 'pers' ? 'Apartar una con otro nombre' : 'Apartar una con otra botella'}</button>` : ''}</section>`;
+        })
         .join('');
     };
     const pers = deTipo('pers').length;
     tarjeta.innerHTML = `<h3 tabindex="-1">Tu pedido</h3>
   <div class="lineas">${botellas.map((k) => `<div class="lin"><b>${producto(k).n}</b><div class="cant" data-p="${k}"><button type="button" class="menos" aria-label="Quitar una ${producto(k).n}"><span>−</span></button><output>0</output><button type="button" class="mas" aria-label="Agregar una ${producto(k).n}"><span>+</span></button></div><span data-imp="${k}"></span></div>`).join('')}</div>
-  ${pers && pers <= MUCHAS ? '<figure class="muestra"><div class="placa"></div><figcaption>Vista de muestra. El acabado de la placa te lo confirman por WhatsApp.</figcaption></figure>' : ''}
+  ${pers ? '<figure class="muestra"><div class="placa"></div><figcaption>Vista de muestra. El acabado de la placa te lo confirman por WhatsApp.</figcaption></figure>' : ''}
   ${seccion('pers')}${seccion('caja')}
   <div class="ren"><span>Envío a todo México</span><span>${$(N.envio)}</span><span class="tot">Total</span><span class="tot" data-total aria-live="polite"></span></div>
-  <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label><label for="fFec">¿Para qué fecha? <small>Opcional</small><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
+  <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label>${datos.direccion ? '<label for="fDir">Dirección<input id="fDir" data-d="direccion" maxlength="120" autocomplete="street-address"></label>' : ''}<label for="fFec">¿Para qué fecha? <small>Opcional</small><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
   <label class="edad" for="fEdad"><input id="fEdad" type="checkbox">Soy mayor de 18 años</label><p class="err" role="alert" hidden></p>
   <div class="acc"><a class="btn" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a><button type="button" class="btn sec" data-copia>Copiar pedido</button></div>
   <p class="nota">Estos datos se quedan en tu navegador hasta que mandas el mensaje.</p>
@@ -382,8 +407,9 @@
         '<h3 tabindex="-1">Tu pedido está vacío</h3><div class="chips"><button type="button" class="chip">¿Cuánto cuesta?</button></div>';
       return;
     }
-    const llave = [...METAL.map((k) => !!Pedido.cuenta(k)), deTipo('caja').length, deTipo('pers').length].join();
+    const llave = [...METAL.map((k) => !!Pedido.cuenta(k)), deTipo('caja').length, deTipo('pers').length, !!datos.direccion].join();
     if (todo || tarjeta.dataset.llave != llave) {
+      if (tarjeta.contains(document.activeElement) && document.activeElement.dataset.texto) document.activeElement.blur();
       tarjeta.dataset.llave = llave;
       armaPedido();
     }
@@ -396,7 +422,7 @@
       tarjeta.querySelectorAll(`.cajita[data-tipo=${tipo}]`).forEach((c) => marcaBotella(c, tipo, deTipo(tipo)));
     const pers = deTipo('pers');
     tarjeta.querySelectorAll('[data-texto]').forEach((i) => {
-      const c = pers[+i.dataset.texto];
+      const c = cuales(pers, i.dataset.texto)[0];
       if (!c) return;
       pon(i, c.texto);
       tarjeta.querySelector('#n' + i.id.slice(1)).innerHTML =
@@ -488,11 +514,12 @@
     escena && escena.fin();
     escena = null;
     dichos = [];
+    olvida();
     hilo.innerHTML = '';
     tarjeta = null;
     B.className = 'inicio';
     escena = crearEscena(id('fondo'), id('escenario'), id('panel'));
-    guarda();
+    refresca();
   }
 
   /* un turno: lo que dijo el cliente y lo que contesta Brava. Con `guardado` se repite sin animación ni efectos. */
@@ -504,7 +531,8 @@
     hilo.querySelectorAll('.sug').forEach((x) => x.remove());
     const y = el('div', 'yo'),
       m = el('div', 'ella');
-    y.textContent = texto;
+    y.innerHTML = '<span class="sr">Tú: </span>';
+    y.append(texto);
     m.innerHTML =
       AV +
       '<b>Brava</b><div class="cuerpo"><div class="puntos" role="status" aria-label="Brava está escribiendo"><i></i><i></i><i></i></div></div>';
@@ -583,13 +611,14 @@
       if (!bloqueo) Juego.abre(b);
       return;
     }
-    if (b.closest('#opciones') || b.classList.contains('chip')) {
+    if (b.closest('#opciones') || (b.classList.contains('chip') && !('aparta' in b.dataset))) {
       decir(b.textContent);
       if (matchMedia('(pointer:fine)').matches) msg.focus({ preventScroll: true });
     } else if (b.closest('.cant')) {
       const caja = b.closest('.cant'),
         k = caja.dataset.p,
         enTarjeta = tarjeta && tarjeta.contains(caja);
+      recuerda();
       Pedido.pon(k, Pedido.cuenta(k) + (b.classList.contains('mas') ? 1 : -1));
       refresca();
       /* el botón − desaparece en cero: el foco pasa a algo que sigue ahí */
@@ -597,7 +626,8 @@
     } else if ('bot' in b.dataset) {
       const l = deTipo(b.closest('[data-tipo]').dataset.tipo),
         ix = b.dataset.ix;
-      (ix == '*' ? l : [l[+ix]]).forEach((c) => c && (c.botella = b.dataset.bot));
+      recuerda();
+      cuales(l, ix).forEach((c) => (c.botella = b.dataset.bot));
       document.querySelectorAll('.abre img').forEach((x) => (x.src = `img/ab-${b.dataset.bot}.webp`));
       const er = tarjeta && tarjeta.querySelector('.err');
       if (er) er.hidden = true;
@@ -605,10 +635,21 @@
     } else if ('quita' in b.dataset) {
       const [tipo, ix] = b.dataset.quita.split(':'),
         l = deTipo(tipo);
-      (ix == '*' ? l : [l[+ix]]).forEach((c) => Pedido.cajas.splice(Pedido.cajas.indexOf(c), 1));
+      recuerda();
+      cuales(l, ix).forEach((c) => Pedido.sacaCaja(c));
       refresca();
       tarjeta.querySelector('h3').focus();
+    } else if ('aparta' in b.dataset) {
+      const [tipo, ix] = b.dataset.aparta.split(':'),
+        c = deTipo(tipo)[+ix];
+      aparte.set(c, 'aparte' + Math.random());
+      if (tipo == 'pers') c.texto = '';
+      pintaPedido(true);
+      guarda();
+      const n = tarjeta.querySelector(`[data-texto="${ix}"]`) || tarjeta.querySelector(`.cajita[data-tipo=${tipo}] [data-ix="${ix}"]`);
+      n && n.focus();
     } else if ('vacia' in b.dataset) {
+      recuerda();
       Pedido.vacia();
       refresca();
       tarjeta.querySelector('h3').focus();
@@ -664,8 +705,9 @@
       tarjeta.querySelector('.err').hidden = true;
     } else if (i.dataset.d) datos[i.dataset.d] = i.value;
     else if (i.dataset.texto) {
-      cajaVista = +i.dataset.texto;
-      deTipo('pers')[cajaVista].texto = i.value;
+      const l = cuales(deTipo('pers'), i.dataset.texto);
+      cajaVista = parseInt(i.dataset.texto);
+      l.forEach((c) => (c.texto = i.value));
     } else return;
     pintaPedido();
     guarda();
@@ -724,7 +766,7 @@
   alCambiar();
   hilo.addEventListener('focusin', (e) => {
     if (e.target.dataset.texto) {
-      cajaVista = +e.target.dataset.texto;
+      cajaVista = parseInt(e.target.dataset.texto);
       pintaPedido();
     }
     if (e.target.matches('input:not([type=checkbox])'))

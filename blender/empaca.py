@@ -9,24 +9,26 @@ def dora(i,meta=40,k=.38):
     h=cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2HSV);H=h[...,0].copy();H=np.where(H>200,H-360,H);N=np.where(H<meta,meta-(meta-H)*k,H);h[...,0]=np.where(N<0,N+360,N);h[...,1]*=np.where(H<30,.92,1)
     o=cv2.cvtColor(h,cv2.COLOR_HSV2BGR)*255;y=lambda x:(x*[.0722,.7152,.2126]).sum(-1,keepdims=True);return np.clip(o*(y(i.astype(float))+4)/(y(o)+4)*.5+o*.5,0,255).astype(np.uint8)
 def postigo(i,o):
-    # baja la luz que entra por la ventana del molino: detrás va el título
-    H,W=i.shape[:2];x0,x1,y0,y1=(.26,.46,.0,.30) if o=='h' else (.0,.42,.18,.42);m=np.zeros((H,W),np.float32);m[int(y0*H):int(y1*H),int(x0*W):int(x1*W)]=1
-    k=np.clip((i.max(2).astype(np.float32)-70)/90,0,1)*m;return (i*(1-k*.62)[...,None]).astype(np.uint8)
+    # baja solo las rendijas blancas de la ventana del molino, para que no compitan con el título; el muro no se toca
+    H,W=i.shape[:2];x0,x1,y0,y1=(.26,.46,.0,.30) if o=='h' else (.0,.42,.18,.42);m=np.zeros((H//4,W//4),np.float32);m[int(y0*H/4):int(y1*H/4),int(x0*W/4):int(x1*W/4)]=1;m=cv2.resize(cv2.GaussianBlur(m,(0,0),9),(W,H))
+    k=cv2.GaussianBlur(np.clip((i.max(2).astype(np.float32)-165)/60,0,1),(0,0),1.2)*m;return (i*(1-k*.50)[...,None]).astype(np.uint8)
 def fuente(e,o):
     for p in (f'out/F{e}_{o}.png',f'out/s{e}_{o}.png'):
         if os.path.exists(p):return p
 for e in range(1,7):
     for o in 'vh':
         p=fuente(e,o);W,H=(900,1600) if o=='v' else (1728,1080);i=cv2.imread(p)
-        if i.shape[1]!=W:i=cv2.resize(i,(W,H),interpolation=cv2.INTER_CUBIC)
+        if i.shape[1]<W:i=cv2.resize(i,(W,H),interpolation=cv2.INTER_CUBIC) # las tomas grandes se quedan a su tamaño: así se ven nítidas en pantallas densas
         if e==3:i=postigo(i,o)
-        n=f'e{e}-{o}';web(i,n+'.webp',80);t=cv2.GaussianBlur(cv2.resize(i,(W//60,H//60),interpolation=cv2.INTER_AREA),(0,0),.7);Image.fromarray(t[...,::-1]).save('/tmp/l.webp','WEBP',quality=40,method=6);LQ[n]=base64.b64encode(open('/tmp/l.webp','rb').read()).decode()
-        z=cv2.imread(f'out/Z{e}_{o}.png');z=cv2.resize(z,(W//4,H//4),interpolation=cv2.INTER_AREA);web(z,n+'-z.webp',70);AN[n]=json.load(open(f'out/Z{e}_{o}.json'))
+        n=f'e{e}-{o}';web(i,n+'.webp',86 if e in (1,6) else 78);t=cv2.GaussianBlur(cv2.resize(i,(W//60,H//60),interpolation=cv2.INTER_AREA),(0,0),.7);Image.fromarray(t[...,::-1]).save('/tmp/l.webp','WEBP',quality=40,method=6);LQ[n]=base64.b64encode(open('/tmp/l.webp','rb').read()).decode()
+        z=cv2.resize(cv2.imread(f'out/Z{e}_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA)
+        if e==1:z=cv2.GaussianBlur(cv2.dilate(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(23,23))),(0,0),5) # el mango de la coa es delgado: se mueve entero, sin doblarse
+        web(z,n+'-z.webp',70);AN[n]=json.load(open(f'out/Z{e}_{o}.json'))
         b=f'out/G{e}_{o}.png'
         if os.path.exists(b):g=cv2.imread(b);web(cv2.resize(g,(W//2,H//2),interpolation=cv2.INTER_AREA),n+'-b.webp',74)
 for o in 'vh': # la tahona sin piedra, para que el video la haga girar encima
     if os.path.exists(f'out/F3p_{o}.png'):
-        i=postigo(cv2.imread(f'out/F3p_{o}.png'),o);H,W=i.shape[:2];web(i,f'e3-{o}-b.webp',80);web(cv2.resize(cv2.imread(f'out/Z3p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA),f'e3-{o}-bz.webp',70)
+        i=postigo(cv2.imread(f'out/F3p_{o}.png'),o);H,W=i.shape[:2];web(i,f'e3-{o}-b.webp',78);web(cv2.resize(cv2.imread(f'out/Z3p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA),f'e3-{o}-bz.webp',70)
 for o in 'vh':
     if os.path.exists(f'out/M_{o}.png'):
         m=cv2.imread(f'out/M_{o}.png');m=cv2.erode(cv2.resize(m,(360,640) if o=='v' else (690,432),interpolation=cv2.INTER_AREA),np.ones((3,3)));Image.fromarray(m[...,::-1]).save(D+f'e6-{o}-m.webp','WEBP',lossless=True,method=6)

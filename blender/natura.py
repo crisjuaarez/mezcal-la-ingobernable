@@ -125,18 +125,26 @@ def mat_pasto(a='#c9a357',b='#7d7a38',haze=None):
     return m.fin(p)
 def mat_pina(coc=0,q=0):
     m=M('pina%d'%coc);u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);co=m.co();n=m.ruido(co,9,7,.6);g=m.ruido(co,45,5,.7);a=m.n('ShaderNodeAttribute',attribute_name='bor').outputs[2]
-    if coc==2:c1,c2,c3='#a5682f','#e3bd7e','#5e3212'
+    if coc>=3:c1,c2,c3=(('#5a2a10','#a45c26','#1c0b05'),('#74421c','#bd8242','#2a1208'))[coc-3]
+    elif coc==2:c1,c2,c3='#a5682f','#e3bd7e','#5e3212'
     elif coc:c1,c2,c3='#7e4018','#c47d38','#3a190a'
     else:c1,c2,c3='#dccb94','#f3ebc8','#8aa05a'
     rz=m.n('ShaderNodeAttribute',attribute_name='az').outputs[2];col=m.mix(m.ma('ADD',m.ma('MULTIPLY',n,.6),m.ma('MULTIPLY',rz,.5)),c1,c2);fi=m.ruido(m.co(esc=(1,1,.12)),70,4,.7);col=m.mix(m.ma('MULTIPLY',m.rango(fi,.45,.7),.5),col,'#5a2408' if coc else '#a88a52');st=m.rango(m.ruido(co,4.5,8,.7,1),.55,.72);col=m.mix(m.ma('MULTIPLY',st,.5),col,'#2a0d05' if coc else '#8a5a30');col=m.mix(m.rango(a,.35,.98,0,.85),col,c3);col=m.mix(m.ma('MULTIPLY',m.rango(g,.5,.75),.4),col,'#3a1a0a' if coc else '#b48a4c');return m.fin(m.mat(Base_Color=col,Roughness=.46 if coc else .55,Normal=m.bump(m.ma('ADD',m.ma('ADD',g,n),fi),.6,.012),Subsurface_Weight=.15,Subsurface_Radius=(.02,.01,.004),Subsurface_Scale=.5,Coat_Weight=.18 if coc else .05,Coat_Roughness=.3))
-def pina(R=.17,sem=0,coc=0,mat=None,nu=220,nv=170):
+def pina(R=.17,sem=0,coc=0,mat=None,nu=220,nv=170,cara=False,media=None):
     """corazón jimado: rombos de los cortes de cada penca, en espiral"""
     r=np.random.default_rng(sem);th=np.linspace(0,2*np.pi,nu,endpoint=False);ph=np.linspace(.0,np.pi,nv);T,PH=np.meshgrid(th,ph,indexing='ij')
     n1,n2=8,13;y=1-np.cos(PH);lat=np.log(np.tan(np.clip(PH,.12,np.pi-.12)/2))
     w1=.10*np.sin(3*T+2.1*PH+sem)+.07*np.sin(5*T-3*PH+2*sem)+.05*np.sin(9*T+7*PH);w2=.10*np.sin(4*T-1.7*PH+sem*3)+.06*np.sin(7*T+4*PH+sem);a=(n1*T/(2*np.pi)+lat*1.55+w1)%1;b=(n2*T/(2*np.pi)-lat*1.75+w2)%1;da=np.minimum(a,1-a);db=np.minimum(b,1-b);d=np.minimum(da,db);bor=1-np.clip(d/.16,0,1)
     amp=np.sin(PH)**.5;rr=R*(1+.075*(1-bor**2)*amp+.02*np.sin(3*T+sem)*np.sin(PH)+.012*r.normal(size=(1,1)))
     cel=np.floor(n1*T/(2*np.pi)+lat*1.55+w1)*7+np.floor(n2*T/(2*np.pi)-lat*1.75+w2)*13;caz=np.modf(np.abs(np.sin(cel*12.9898+sem)*43758.5))[0];rr=rr*(1+.10*(caz-.5)*(1-bor)+.05*(a-.5)*(1-bor))
-    v=np.stack([rr*np.sin(PH)*np.cos(T),rr*np.sin(PH)*np.sin(T),rr*np.cos(PH)*1.10],-1);o=malla('pina',v.reshape(-1,3),rejilla(nu,nv,cu=True)[:, ::-1],mat or mat_pina(coc),uv=np.stack([T/6.2832,PH/np.pi],-1).reshape(-1,2));ac=o.data.attributes.new('az','FLOAT','POINT');ac.data.foreach_set('value',caz.ravel().astype(np.float32));at=o.data.attributes.new('bor','FLOAT','POINT');at.data.foreach_set('value',bor.ravel().astype(np.float32));return o
+    if cara: # cocida: pencas cortadas encimadas como escamas; el labio de cada una tapa el arranque de la siguiente
+        ss=lambda q,u,v_:np.clip((q-u)/(v_-u),0,1)**2*(3-2*np.clip((q-u)/(v_-u),0,1))
+        bor=np.maximum(ss(a,.84,.97),ss(1-b,.84,.97));lab=np.minimum(ss(a,.0,.10),1)*ss(1-b,.0,.10);alt=np.clip((b-a+1)/2,0,1);med=np.abs(a+b-1)
+        rr=R*(1+amp*(.17*(alt-.5)*(.7+.6*caz)-.06*med**2+.05*(caz-.5)-.035*(1-lab)-.07*bor)+.025*np.sin(3*T+sem)*np.sin(PH)+.02*np.sin(2*T+4*PH+sem*2))
+    v=np.stack([rr*np.sin(PH)*np.cos(T),rr*np.sin(PH)*np.sin(T),rr*np.cos(PH)*1.10],-1);cor=np.zeros_like(rr)
+    if media is not None: # partida a la mitad con hacha: cara fibrosa casi plana
+        tope=R*(media+.035*np.sin(9*v[...,2]/R+sem)+.03*np.sin(7*v[...,1]/R+2*sem)+.02*np.sin(23*v[...,1]/R+5*v[...,2]/R));cor=(v[...,0]>tope).astype(float);v[...,0]=np.minimum(v[...,0],tope)
+    o=malla('pina',v.reshape(-1,3),rejilla(nu,nv,cu=True)[:, ::-1],mat or mat_pina(coc),uv=np.stack([T/6.2832,PH/np.pi],-1).reshape(-1,2));ak=o.data.attributes.new('cor','FLOAT','POINT');ak.data.foreach_set('value',cor.ravel().astype(np.float32));ac=o.data.attributes.new('az','FLOAT','POINT');ac.data.foreach_set('value',caz.ravel().astype(np.float32));at=o.data.attributes.new('bor','FLOAT','POINT');at.data.foreach_set('value',bor.ravel().astype(np.float32));return o
 def mat_madera(a='#5b3318',b='#9b6a3a',c='#2a140a',esc=1.,eje='Z',rug=.6,var=0,moj=0):
     m=M('madera');e={'X':(.08,1,1),'Y':(1,.08,1),'Z':(1,1,.08)}[eje];rz=m.azar();lo=m.n('ShaderNodeVectorMath',{0:m.co(esc=tuple(q*esc for q in e)),1:m.n('ShaderNodeCombineXYZ',{0:m.ma('MULTIPLY',rz,37),1:m.ma('MULTIPLY',rz,19),2:0}).outputs[0]},operation='ADD').outputs[0]
     n=m.ruido(lo,7,8,.62,1.2);w=m.onda(lo,9,7,4,1.2,'DIAGONAL');f=m.ruido(lo,60,4,.7);t=m.ma('ADD',m.ma('ADD',m.ma('MULTIPLY',n,.55),m.ma('MULTIPLY',w,.28)),m.ma('ADD',m.ma('MULTIPLY',f,.17),m.ma('MULTIPLY',m.ma('SUBTRACT',rz,.5),.3)));col=m.rampa(t,(.25,c),(.5,a),(.78,b));return m.fin(m.mat(Base_Color=col,Roughness=m.rango(n,.3,.7,rug-.12,rug+.12),Normal=m.bump(t,.55,.012/esc)))

@@ -7,6 +7,7 @@ trae() { local r=$1; shift; git clone -q --depth 1 --filter=blob:none --no-check
 trae concrete-3 rough_plaster_brick_02 rough_plaster_broken
 trae concrete clay_plaster clay_floor_001
 trae concrete-2 embedded_rock_floor
+trae stone cliff_side coast_land_rocks_01
 trae stone-3 rock_08
 trae stone-5 worn_rock_natural_01
 trae wood-3 rough_wood

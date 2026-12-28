@@ -49,15 +49,15 @@ if __name__=='__main__':
 # guirnaldas de focos: cuelgan en el espacio de la toma para no cruzar el título
 def en(u,v,d):
     c_=s.camera;W_,H_=s.render.resolution_x,s.render.resolution_y;M_=max(W_,H_);k=36/c_.data.lens;x=((u-.5)*W_/M_+c_.data.shift_x)*k*d;y=((.5-v)*H_/M_+c_.data.shift_y)*k*d;return c_.matrix_world@Vector((x,y,-d))
-bpy.context.view_layer.update();fo_=M('foco');fo_=fo_.fin(fo_.n('ShaderNodeEmission',{0:'#ffc070',1:16.}).outputs[0]);ca_=M('cable');ca_=ca_.fin(ca_.mat(Base_Color='#0a0706',Roughness=.6))
-G_=[((-.04,.20),(.30,-.06),.07,21,9),((1.04,.17),(.70,-.06),.07,22,9),((-.04,.40),(.24,.30),.05,25,7),((1.04,.38),(.77,.29),.05,26,7)] if not V else [((-.08,.335),(1.08,.29),.055,22,13),((-.08,.475),(1.08,.455),.035,27,13)]
+bpy.context.view_layer.update();fo_=M('foco');rz_=fo_.azar();fo_=fo_.fin(fo_.n('ShaderNodeEmission',{0:fo_.mix(rz_,'#ff9a3c','#ffc67a'),1:fo_.rango(rz_,0,1,2.6,7.5)}).outputs[0]);rf=np.random.default_rng(8);ca_=M('cable');ca_=ca_.fin(ca_.mat(Base_Color='#0a0706',Roughness=.6))
+G_=[((-.04,.20),(.30,-.06),.07,21,9),((1.04,.17),(.70,-.06),.07,22,9),((-.04,.40),(.24,.30),.05,25,7),((1.04,.38),(.77,.29),.05,26,7)] if not V else [((-.08,.385),(1.08,.350),.050,22,12),((-.08,.480),(1.08,.462),.032,28,14)]
 for a_,b_,co_,d_,n_ in G_:
     P_=[en(a_[0]+(b_[0]-a_[0])*t,a_[1]+(b_[1]-a_[1])*t+co_*4*t*(1-t),d_) for t in np.linspace(0,1,40)]
     cu=bpy.data.curves.new('cable','CURVE');cu.dimensions='3D';cu.bevel_depth=.022;sp_=cu.splines.new('POLY');sp_.points.add(39)
     for p_,q_ in zip(sp_.points,P_):p_.co=(*q_,1)
     cu.materials.append(ca_);link(bpy.data.objects.new('cable',cu))
-    for t in (np.arange(n_)+.5)/n_:
-        p_=en(a_[0]+(b_[0]-a_[0])*t,a_[1]+(b_[1]-a_[1])*t+co_*4*t*(1-t),d_);bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=.115,location=p_-Vector((0,0,.16)));bpy.context.object.data.materials.append(fo_);bpy.context.object.visible_diffuse=False
+    for t in (np.arange(n_)+.5+.32*(rf.random(n_)-.5))/n_:
+        p_=en(a_[0]+(b_[0]-a_[0])*t,a_[1]+(b_[1]-a_[1])*t+co_*4*t*(1-t),d_);bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=.10+.02*rf.random(),location=p_-Vector((0,0,.16)));bpy.context.object.data.materials.append(fo_);bpy.context.object.visible_diffuse=False
 if os.environ.get('MASC'):
     # máscara de líquido visible por edición: R plata, G oro, B rosa. Sirve para que las hojuelas animadas nunca salgan de la botella
     k=0

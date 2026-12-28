@@ -39,7 +39,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    400 16px/1.5 "Hanken Grotesk",
+    400 1rem/1.5 "Hanken Grotesk",
     system-ui,
     sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -113,14 +113,6 @@ button {
   position: absolute;
   inset: 0;
 }
-#fondo svg,
-.lienzo svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 .g {
   padding-inline: clamp(14px, 4cqw, 32px);
 }
@@ -138,7 +130,7 @@ header {
   padding: 4px 0;
   text-align: left;
   font:
-    700 21px/1 Antonio,
+    700 1.3125rem/1 Antonio,
     "Arial Narrow",
     sans-serif;
   text-transform: uppercase;
@@ -151,7 +143,7 @@ header {
 }
 .marca small {
   font:
-    500 13px/1 "Hanken Grotesk",
+    500 0.8125rem/1 "Hanken Grotesk",
     sans-serif;
   text-transform: none;
 }
@@ -166,7 +158,7 @@ header {
   color: inherit;
   text-decoration: none;
   font-weight: 500;
-  font-size: 15px;
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 .platica header :focus-visible {
@@ -179,9 +171,6 @@ header {
 @container app (max-width:370px) {
   #jugar span {
     display: none;
-  }
-  #jugar svg {
-    width: 28px;
   }
   #jugar {
     margin-left: 6px;
@@ -202,7 +191,7 @@ header {
   z-index: 1;
 }
 #hero h1 {
-  font-size: clamp(28px, min(11.5cqw, 7cqh), 60px);
+  font-size: clamp(1.75rem, min(11.5cqw, 7cqh), 3.75rem);
 }
 @container app (max-height:780px) and (max-width:480px) {
   #hero h1 {
@@ -212,7 +201,7 @@ header {
 #hero p {
   max-width: 44em;
   margin: clamp(4px, 1cqh, 12px) auto 0;
-  font-size: clamp(15px, 1.9cqh, 18px);
+  font-size: clamp(0.9375rem, 1.9cqh, 1.125rem);
   line-height: 1.4;
   text-wrap: balance;
 }
@@ -247,7 +236,7 @@ header {
   background: none;
   resize: none;
   outline: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 24px;
   padding: 10px 0;
   max-height: 120px;
@@ -288,7 +277,7 @@ header {
   border-radius: 22px;
   padding: 6px 14px;
   font-weight: 500;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.2;
   background: #6b3226;
   color: var(--ink);
@@ -349,7 +338,7 @@ header {
 }
 .ella > b {
   line-height: 34px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ella > .cuerpo {
   grid-column: 2;
@@ -431,18 +420,10 @@ header {
 .prod + .prod {
   border-top: 1.5px solid var(--linea);
 }
-.prod > svg {
-  width: 52px;
-  height: 68px;
-  grid-row: 1/3;
-}
 @container app (max-width:560px) {
   .prod {
     grid-template-columns: 52px minmax(0, 1fr) auto;
     gap: 2px 12px;
-  }
-  .prod > svg {
-    grid-row: 1/4;
   }
   .prod p {
     grid-column: 2/4;
@@ -465,14 +446,14 @@ header {
   align-self: end;
 }
 .prod p {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.35;
   color: var(--ink2);
   align-self: start;
 }
 .prod .pr {
   font:
-    700 20px/1 Antonio,
+    700 1.25rem/1 Antonio,
     sans-serif;
   text-align: right;
   align-self: end;
@@ -489,7 +470,7 @@ header {
   height: 44px;
   border-radius: 50%;
   background: none;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1;
   display: grid;
   place-items: center;
@@ -516,16 +497,9 @@ header {
 .cant.cero output {
   visibility: hidden;
 }
-.vit > svg {
-  display: block;
-  width: 100%;
-  max-height: min(340px, 56cqh);
-  background: #1d0a06;
-  cursor: pointer;
-}
 @container app (max-width:350px) {
   .prod h3 {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 }
 .elige {
@@ -538,7 +512,7 @@ header {
 }
 .elige .metal p {
   grid-column: 1/-1;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink);
 }
@@ -548,7 +522,7 @@ header {
 }
 .ren small {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink2);
   margin-bottom: 4px;
 }
@@ -558,14 +532,8 @@ header {
   border-bottom: 1.5px solid var(--linea);
   text-align: center;
   font-weight: 500;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.2;
-}
-.trae svg {
-  display: block;
-  height: 92px;
-  width: 100%;
-  margin-bottom: 6px;
 }
 .metal {
   display: grid;
@@ -578,7 +546,7 @@ header {
   border-radius: 14px;
   background: var(--campo);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.15;
   padding: 4px 6px;
   display: flex;
@@ -603,7 +571,7 @@ header {
 }
 @container app (max-width:420px) {
   .metal button {
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 5px;
     padding: 4px 2px;
   }
@@ -637,7 +605,7 @@ header {
   gap: 8px 14px;
   align-items: center;
   justify-content: space-between;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .btn {
   display: inline-flex;
@@ -670,7 +638,7 @@ header {
   gap: 14px;
 }
 .ped h3 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .ren {
   display: grid;
@@ -684,7 +652,7 @@ header {
 }
 .ren .tot {
   font:
-    700 26px/1.2 Antonio,
+    700 1.625rem/1.2 Antonio,
     sans-serif;
   padding-top: 8px;
   margin-top: 6px;
@@ -698,7 +666,7 @@ header {
 .campos label {
   display: grid;
   gap: 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .campos input {
@@ -707,7 +675,7 @@ header {
   border: 1.5px solid var(--linea);
   background: var(--campo);
   padding: 0 12px;
-  font-size: 16px;
+  font-size: 1rem;
   width: 100%;
 }
 .campos input::placeholder {
@@ -729,7 +697,7 @@ header {
 .err {
   color: var(--rojo2);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .acc {
   display: flex;
@@ -740,7 +708,7 @@ header {
   flex: 1 1 180px;
 }
 .ped details {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ped summary {
   min-height: 44px;
@@ -756,7 +724,7 @@ header {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font:
-    15px/1.45 "Hanken Grotesk",
+    0.9375rem/1.45 "Hanken Grotesk",
     sans-serif;
   background: var(--campo);
   border-radius: 12px;
@@ -765,15 +733,11 @@ header {
 .placa {
   justify-content: center;
 }
-.placa svg {
-  width: min(170px, 100%);
-  height: auto;
-}
 #barra {
   display: none;
   grid-area: barra;
 }
-.platica #barra.si {
+#barra.si {
   display: block;
 }
 #barra button {
@@ -789,7 +753,7 @@ header {
   border-radius: 16px;
   background: #6b3226;
   color: var(--crema);
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-align: left;
 }
 #barra button:hover {
@@ -811,7 +775,7 @@ header {
 #legal {
   display: none;
   text-align: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--ink2);
   padding: 6px 0 calc(8px + env(safe-area-inset-bottom, 0px));
@@ -847,7 +811,7 @@ header {
 .pasos p {
   grid-area: 1/1;
   visibility: hidden;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.38;
   text-wrap: pretty;
 }
@@ -856,7 +820,7 @@ header {
 }
 .pasos b {
   font:
-    700 20px/1.2 Antonio,
+    700 1.25rem/1.2 Antonio,
     sans-serif;
   display: block;
 }
@@ -894,7 +858,7 @@ header {
   display: grid;
   align-content: center;
   gap: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.1;
   text-align: left;
   color: inherit;
@@ -921,7 +885,7 @@ header {
   clip-path: inset(50%);
 }
 .panel .mayor {
-  font-size: 13px;
+  font-size: 0.8125rem;
   opacity: 0.85;
 }
 #panel {
@@ -960,7 +924,7 @@ header {
     display: none;
   }
   #hero h1 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 }
 @container app (max-height:330px) and (max-aspect-ratio:12/10) {
@@ -992,11 +956,11 @@ header {
     padding-inline: 6px;
   }
   .pasos p {
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.3;
   }
   .pasos b {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 }
 /* Teléfono acostado: plática a la izquierda, proceso a la derecha */
@@ -1016,7 +980,7 @@ header {
     display: none;
   }
   #hero h1 {
-    font-size: clamp(24px, 10cqh, 40px);
+    font-size: clamp(1.5rem, 10cqh, 2.5rem);
   }
   #hero {
     padding-top: 0;
@@ -1029,22 +993,22 @@ header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .marca {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .marca small {
     display: none;
   }
   #opciones button {
     padding-inline: 4px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .pasos p {
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.3;
   }
   .pasos b {
     display: inline;
-    font-size: 16px;
+    font-size: 1rem;
     margin-right: 4px;
   }
   .panel .mayor {
@@ -1073,7 +1037,7 @@ header {
     min-height: 48px;
     line-height: 1.25;
     padding: 4px 16px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   #barra em {
     display: none;
@@ -1201,7 +1165,7 @@ header {
   border-radius: 18px;
   text-align: center;
   font:
-    700 clamp(34px, 7cqh, 52px)/1.05 Antonio,
+    700 clamp(2.125rem, 7cqh, 3.25rem)/1.05 Antonio,
     "Arial Narrow",
     sans-serif;
   pointer-events: none;
@@ -1214,7 +1178,7 @@ header {
   top: 27%;
   text-align: center;
   font:
-    700 clamp(20px, 4.4cqh, 30px)/1.15 Antonio,
+    700 clamp(1.25rem, 4.4cqh, 1.875rem)/1.15 Antonio,
     "Arial Narrow",
     sans-serif;
   pointer-events: none;
@@ -1265,7 +1229,7 @@ header {
   text-align: center;
 }
 #jPanel h2 {
-  font-size: clamp(26px, 7cqh, 38px);
+  font-size: clamp(1.625rem, 7cqh, 2.375rem);
 }
 #jRec {
   font-weight: 700;
@@ -1305,17 +1269,12 @@ header {
 }
 #jQuien {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.3;
   min-height: 2.6em;
 }
 #jPanel .jl {
-  font-size: 13px;
-}
-.jc > svg {
-  display: block;
-  width: 100%;
-  height: 150px;
+  font-size: 0.8125rem;
 }
 .ido .chip {
   margin-top: 8px;
@@ -1332,7 +1291,7 @@ header {
   #jPts {
     left: 64px;
     transform: none;
-    font-size: 30px;
+    font-size: 1.875rem;
     min-width: 52px;
     padding: 3px 12px 5px;
   }
@@ -1423,7 +1382,7 @@ header .marca {
     width: 38px;
   }
   .marca span {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   header .marca {
     column-gap: 7px;
@@ -1432,7 +1391,7 @@ header .marca {
     gap: 0;
   }
   #waCab {
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 5px;
   }
   .marca svg {
@@ -1440,10 +1399,10 @@ header .marca {
     height: 32px;
   }
   header .marca {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   header .marca small {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   header .enl {
     padding: 0 8px;
@@ -1523,7 +1482,7 @@ header .marca {
   left: 0;
   top: 0;
   font:
-    500 clamp(13px, 1.9cqh, 17px)/1.15 "Hanken Grotesk",
+    500 clamp(0.8125rem, 1.9cqh, 1.0625rem)/1.15 "Hanken Grotesk",
     sans-serif;
   color: #fff6e2;
   background: #140805c9;
@@ -1611,7 +1570,7 @@ header .marca {
   margin: 0 -6px -4px 0;
 }
 .prod h3 {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .abre img {
   width: 100%;
@@ -1683,7 +1642,7 @@ header .marca {
   left: 10px;
   bottom: 10px;
   right: 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: #fff6e2;
   text-shadow:
@@ -1752,7 +1711,7 @@ header .marca {
   left: 16px;
   bottom: 14px;
   font:
-    700 28px/1 Antonio,
+    700 1.75rem/1 Antonio,
     sans-serif;
   color: #fff1d8;
   text-shadow: 0 2px 14px #000;
@@ -1764,6 +1723,65 @@ header .marca {
   width: 150px;
   height: 130px;
   object-fit: contain;
+}
+/* con espacio de sobra, la lista es un aparador: botellas de tres en tres y cajas de dos en dos, con la foto grande */
+@container app (min-width:700px) and (min-height:481px) {
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.5px;
+    background: var(--linea);
+  }
+  .lista > * {
+    grid-column: 1/-1;
+    background: var(--card);
+    border: 0;
+  }
+  .lista .prod {
+    grid-column: span 2;
+    grid-template: auto auto 1fr auto / minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 0 16px 10px;
+    border: 0;
+  }
+  .lista .prod:has([src*="caja"]),
+  .lista .prod:has([src*="pers"]) {
+    grid-column: span 3;
+  }
+  .lista .prod .mini {
+    grid-area: 1/1/2/3;
+    width: calc(100% + 32px);
+    max-width: none;
+    margin: 0 -16px 10px;
+    border-radius: 0;
+  }
+  .lista .prod .mini[src*="caja"],
+  .lista .prod .mini[src*="pers"] {
+    aspect-ratio: 4/3;
+    object-position: 50% 50%;
+  }
+  .lista .prod h3 {
+    font-size: 1.5rem;
+    grid-area: 2/1;
+  }
+  .lista .prod .pr {
+    font-size: 1.375rem;
+    grid-area: 2/2;
+  }
+  .lista .prod > p {
+    grid-area: 3/1/4/3;
+  }
+  .lista .prod .cant {
+    grid-area: 4/1/5/3;
+    margin: 4px -8px 0;
+  }
+  .lista .prod .elige {
+    grid-area: 5/1/6/3;
+    padding-bottom: 6px;
+  }
+  .lista .prod .elige .metal button {
+    padding-inline: 4px;
+  }
 }
 /* juego */
 #juego {
@@ -1841,6 +1859,100 @@ header .marca {
   }
 }
 
+/* Pantalla ancha: la plática a la izquierda y el proceso a la derecha, con el alto completo */
+@container app (min-width:900px) and (min-height:481px) and (min-aspect-ratio:14/10) {
+  .inicio #marco {
+    grid-template:
+      "cab cab" auto "hero pro" minmax(0, 1fr) "form pro" auto "opc pro" auto "barra pro" minmax(0, 0.9fr) / minmax(0, 11fr)
+      minmax(0, 13fr);
+  }
+  .inicio #hero {
+    align-self: end;
+    text-align: left;
+    padding-top: 0;
+  }
+  .inicio #hero h1 {
+    font-size: clamp(2.5rem, min(5.2cqw, 10.5cqh), 6.75rem);
+    max-width: 7.2em;
+    text-wrap: balance;
+  }
+  .inicio #hero p {
+    margin: clamp(10px, 1.6cqh, 20px) 0 0;
+    font-size: clamp(1rem, 1.25cqw, 1.3125rem);
+    max-width: 27em;
+    text-wrap: pretty;
+  }
+  .inicio #hero,
+  .inicio #form,
+  .inicio #barra,
+  .inicio #opciones {
+    padding-left: clamp(24px, 4cqw, 64px);
+    padding-right: 8px;
+  }
+  .inicio #form {
+    padding-top: 22px;
+  }
+  .inicio .caja,
+  .inicio #barra button,
+  .inicio #opciones div {
+    max-width: clamp(560px, 38cqw, 760px);
+    margin-left: 0;
+  }
+  .inicio #opciones {
+    padding-top: 14px;
+  }
+  .inicio #barra {
+    padding-top: 14px;
+  }
+  .inicio #opciones div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+  .inicio #opciones button {
+    min-height: clamp(44px, 5.6cqh, 54px);
+    font-size: clamp(0.9375rem, 1.12cqw, 1.0625rem);
+  }
+  .inicio .panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    max-width: none;
+  }
+  .inicio .panel .mayor {
+    text-align: left;
+  }
+  .inicio #panel {
+    padding: 0 clamp(20px, 3cqw, 44px) 12px 20px;
+  }
+  .inicio .ctrl {
+    margin-left: -12px;
+  }
+  .inicio .ctrl ol {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .inicio .ctrl li span {
+    font-size: 0.8438rem;
+  }
+  .inicio #fondo {
+    left: 30%;
+    bottom: clamp(48px, 11cqh, 110px);
+  }
+  .inicio #app #fondo::after {
+    background:
+      linear-gradient(90deg, var(--bg) 0, #140a06e8 8%, #140a0670 23%, #140a0600 39%),
+      linear-gradient(0deg, var(--bg) 0, #140a06d9 9%, #140a0600 27%),
+      linear-gradient(180deg, #140a06a6 0, #140a0600 15%);
+  }
+}
+@container app (min-width:900px) and (max-width:1199px) and (min-height:481px) and (min-aspect-ratio:14/10) {
+  .inicio .ctrl li span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 body,
 #app {
   background: var(--bg);
@@ -1896,7 +2008,7 @@ input[type="checkbox"] {
 }
 .cajita .cab b {
   font:
-    500 19px/1.2 Antonio,
+    500 1.1875rem/1.2 Antonio,
     "Arial Narrow",
     sans-serif;
 }
@@ -1906,7 +2018,7 @@ input[type="checkbox"] {
 .cajita .metal button {
   padding-inline: 4px;
   gap: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .cajita .metal i {
   width: 12px;
@@ -1915,7 +2027,7 @@ input[type="checkbox"] {
 .cajita .metal p {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .cajita .pend p,
@@ -1928,7 +2040,7 @@ input[type="checkbox"] {
   padding: 0 6px;
   background: none;
   color: var(--ink2);
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1942,7 +2054,7 @@ input[type="checkbox"] {
 .cajita label {
   display: grid;
   gap: 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .campos input,
@@ -1954,7 +2066,7 @@ input[type="checkbox"] {
   border-radius: 12px;
   background: var(--campo);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .campos input:focus-visible,
 .cajita input:focus-visible {
@@ -1967,13 +2079,13 @@ input[type="checkbox"] {
   opacity: 0.8;
 }
 .campos small {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--ink2);
 }
 .nota {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink2);
 }
@@ -1982,7 +2094,7 @@ input[type="checkbox"] {
 }
 .muestra figcaption {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--ink2);
 }
@@ -2052,4 +2164,12 @@ img.rota {
 }
 .marca span {
   white-space: nowrap;
+}
+
+/* sin fotografía no hay muestra que enseñar: queda el campo del nombre */
+.muestra:has(img.rota) {
+  display: none;
+}
+.cajita .chip {
+  justify-self: start;
 }

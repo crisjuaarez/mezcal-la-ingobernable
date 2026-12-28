@@ -27,26 +27,29 @@ def logo3d(alto,grueso,mat,nombre='logo',res=6):
             f=lambda q:((q[0]-391)*k,(500-q[1])*k,0);b.co=f(p);b.handle_left=f(l);b.handle_right=f(r)
     o=link(bpy.data.objects.new(nombre,c));c.materials.append(mat);return o
 BASE=os.path.dirname(os.path.abspath(__file__))+'/'
-def cinta_mat(col='#b80f28',osc='#6d0716'):
-    m=M('raso');co=m.co();n=m.ruido(m.co(esc=(1,1,1)),90,3,.6);return m.fin(m.mat(Base_Color=col,Roughness=.30,Sheen_Weight=.5,Sheen_Roughness=.3,Sheen_Tint='#ff8a90',Anisotropic=.6,Normal=m.bump(n,.05,.003),Specular_IOR_Level=.7))
-def tira(P,N,w,mat,nombre='cinta',onda=0,grueso=.004):
+def cinta_mat(col='#8d0716',osc='#4a030b'):
+    # raso: hilos finos a lo ancho que estiran el brillo, orilla tejida y arruguitas
+    m=M('raso');u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);co=m.co();hi=m.ma('SINE',m.ma('MULTIPLY',u[1],520));n=m.ruido(co,14,6,.6);n2=m.ruido(m.n('ShaderNodeCombineXYZ',{0:m.ma('MULTIPLY',u[0],3.2),1:m.ma('MULTIPLY',u[1],2.2),2:0}).outputs[0],1.6,3,.5);ori=m.rango(m.ma('ABSOLUTE',m.ma('SUBTRACT',u[0],.5)),.455,.475)
+    c=m.mix(m.rango(n2,.25,.70,.55,1),osc,col);c=m.mix(m.ma('MULTIPLY',ori,.45),c,osc);tg=m.n('ShaderNodeTangent',direction_type='UV_MAP').outputs[0]
+    return m.fin(m.mat(Base_Color=c,Roughness=m.rango(n,.3,.7,.36,.42),Sheen_Weight=.18,Sheen_Roughness=.45,Sheen_Tint='#c03040',Anisotropic=.72,Anisotropic_Rotation=.25,Tangent=tg,Normal=m.bump(m.ma('ADD',m.ma('MULTIPLY',n2,.10),m.ma('ADD',m.ma('MULTIPLY',hi,.02),m.ma('MULTIPLY',ori,.12))),.55,.012),Specular_IOR_Level=.42))
+def tira(P,N,w,mat,nombre='cinta',onda=0,grueso=.004,plis=0):
     """cinta que sigue la línea P con normal N y ancho w"""
-    P=np.array(P,float);N=np.array(N,float);k=len(P);T=np.gradient(P,axis=0);T/=np.linalg.norm(T,axis=1)[:,None]+1e-9;L=np.cross(T,N);L/=np.linalg.norm(L,axis=1)[:,None]+1e-9;N=np.cross(L,T);s=np.linspace(-1,1,17);t=np.linspace(0,1,k);w=np.broadcast_to(w,(k,));V=[]
-    for q in s:V.append(P+L*(q*w/2)[:,None]+N*((onda*np.sin(q*4.4+t*9)*np.sin(np.pi*t)**.5)+.0)[:,None]*1.)
-    V=np.stack(V,1);o=malla(nombre,V.reshape(-1,3),rejilla(k,17),mat);sd=o.modifiers.new('g','SOLIDIFY');sd.thickness=grueso;return o
+    P=np.array(P,float);N=np.array(N,float);k=len(P);T=np.gradient(P,axis=0);T/=np.linalg.norm(T,axis=1)[:,None]+1e-9;L=np.cross(T,N);L/=np.linalg.norm(L,axis=1)[:,None]+1e-9;N=np.cross(L,T);s=np.linspace(-1,1,25);t=np.linspace(0,1,k);w=np.broadcast_to(w,(k,));V=[]
+    for q in s:V.append(P+L*(q*w/2)[:,None]+N*((onda*np.sin(q*4.4+t*9+1.3*np.sin(t*4))*np.sin(np.pi*t)**.5)+plis*np.cos(q*np.pi*3.2+t*2)*(1-np.sin(np.pi*t)**.45))[:,None]*1.)
+    V=np.stack(V,1);o=malla(nombre,V.reshape(-1,3),rejilla(k,25),mat,uv=np.stack(np.broadcast_arrays((s*.5+.5)[None],(np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))])[:,None]),-1).reshape(-1,2));sd=o.modifiers.new('g','SOLIDIFY');sd.thickness=grueso;return o
 def mono(mat,esc=1.):
     """moño de raso: dos lazos, nudo y dos colas; base en el origen, sobre z"""
     L=[];t=np.linspace(0,1,90)
     for sg in (1,-1):
         for (lx,lz,gy,w) in ((.62,.30,.0,.30),(.50,.40,.16,.27)):
             a=t*2*np.pi-np.pi/2;x=sg*lx*.5*(1+np.sin(a))*1.0;z=.05+lz*.55*np.cos(a)*np.sin(np.pi*t)**.35*(.35+.65*(x*sg/lx))+.09*(x*sg/lx);y=gy*(x*sg/lx)+.03*np.sin(t*9)
-            P=np.stack([x,y,z],-1);T=np.gradient(P,axis=0);N=np.stack([-T[:,2],0*t,T[:,0]],-1);ww=w*(.30+.70*np.sin(np.pi*np.clip(t,0,1))**.55);L.append(tira(P,N,ww,mat,'lazo',.022))
+            P=np.stack([x,y,z],-1);T=np.gradient(P,axis=0);N=np.stack([-T[:,2],0*t,T[:,0]],-1);ww=w*(.30+.70*np.sin(np.pi*np.clip(t,0,1))**.55);L.append(tira(P,N,ww,mat,'lazo',.022,plis=.028))
         # cola
-        q=np.linspace(0,1,70);x=sg*(.05+.62*q);y=-(.02+.60*q**1.2);z=.05+.10*np.sin(q*5.5+sg)*np.exp(-q*1.2)*(1-q)+.012+.018*np.sin(q*11+sg);P=np.stack([x,y,z],-1);N=np.tile([0,0,1.],(70,1));o=tira(P,N,.05+.23*np.clip(q*4,0,1),mat,'cola',.018);L.append(o)
-        me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(70,17,3);s=np.abs(np.linspace(-1,1,17));Tn=v[-1,8]-v[-6,8];
+        q=np.linspace(0,1,70);x=sg*(.05+.62*q);y=-(.02+.60*q**1.2);z=.05+.10*np.sin(q*5.5+sg)*np.exp(-q*1.2)*(1-q)+.012+.018*np.sin(q*11+sg);P=np.stack([x,y,z],-1);N=np.tile([0,0,1.],(70,1));o=tira(P,N,.05+.23*np.clip(q*4,0,1),mat,'cola',.018,plis=.012);L.append(o)
+        me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(70,25,3);s=np.abs(np.linspace(-1,1,25));Tn=v[-1,12]-v[-6,12];
         for i in range(60,70):v[i]-=(Tn/6*((i-59)/10)*(1-s)[:,None]*3.2)
         me.vertices.foreach_set('co',v.reshape(-1));me.update()
-    n=60;a=np.linspace(0,2*np.pi,n);P=np.stack([0*a,.075*np.cos(a),.07+.085*np.sin(a)],-1);N=np.stack([0*a,np.cos(a),np.sin(a)],-1);L.append(tira(P,N,.15,mat,'nudo',.006,.008));e=une(L,'mono');e.scale=(esc,)*3;return e
+    n=60;a=np.linspace(0,2*np.pi,n);P=np.stack([0*a,.075*np.cos(a),.07+.085*np.sin(a)],-1);N=np.stack([0*a,np.cos(a),np.sin(a)],-1);L.append(tira(P,N,.15,mat,'nudo',.010,.008,plis=.0));e=une(L,'mono');e.scale=(esc,)*3;return e
 # caja: 28 cm ancho × 24 fondo(alto en la foto) × 9; 1 unidad = 10 cm. Echada: x ancho, y alto de la foto, z grosor
 CX,CY,CZ=2.75,2.45,.86
 def herraje(mat,x,y,z,rot=(0,0,0)):
@@ -54,7 +57,7 @@ def herraje(mat,x,y,z,rot=(0,0,0)):
 def caja_cerrada(logo=True,mono_=True,placa=False):
     g=mat_oro_pintado();L=[caja(CX,CY,CZ*.62,(0,0,CZ*.31),g,.022,4,'base'),caja(CX,CY,CZ*.36,(0,0,CZ*.62+.012+CZ*.18),g,.022,4,'tapa')];la=metal('laton','#e0a94a',.24)
     for x in (-.62,.62):L.append(herraje(la,x,-CY/2-.008,CZ*.63))
-    if logo:l=logo3d(1.45 if not placa else 1.12,.05,mat_logo_negro());l.location=(-.50 if mono_ else 0,-.18 if mono_ else (.42 if placa else 0),CZ+.03);L.append(l)
+    if logo:l=logo3d(1.45 if not placa else 1.12,.016,mat_logo_negro('#050404',.50,.0));l.location=(-.50 if mono_ else 0,-.18 if mono_ else (.42 if placa else 0),CZ+.012);L.append(l)
     if mono_:
         rj=cinta_mat();w=.24;xx=.82;zt=CZ+.018;k=120;t=np.linspace(0,1,k)
         def banda(ax,c):

@@ -127,6 +127,40 @@ const Juego = (() => {
       const o = S(n);
       return o.ok ? o.i : null;
     };
+  /* la penca del render recibe la luz de la toma: cálida de un lado, sombra en la base; las de atrás, más oscuras */
+  const vivas = new Map();
+  const penca = (v, atras) => {
+    const k = v + (atras ? 'a' : '');
+    let o = vivas.get(k);
+    if (o) return o;
+    const im = APAGA('j-pen-' + v);
+    if (!im) return null;
+    o = document.createElement('canvas');
+    o.width = im.width;
+    o.height = im.height;
+    const g = o.getContext('2d'),
+      pinta = (x0, y0, x1, y1, ps) => {
+        const d = g.createLinearGradient(x0, y0, x1, y1);
+        ps.forEach(([q, col]) => d.addColorStop(q, col));
+        g.fillStyle = d;
+        g.fillRect(0, 0, o.width, o.height);
+      };
+    g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    pinta(o.width * 0.2, 0, o.width * 0.8, 0, [
+      [0, 'rgba(255,176,96,.34)'],
+      [0.42, 'rgba(255,176,96,.06)'],
+      [0.6, 'rgba(30,14,8,.10)'],
+      [1, 'rgba(30,14,8,.52)'],
+    ]);
+    pinta(0, o.height, 0, o.height * 0.35, [
+      [0, 'rgba(26,12,6,.78)'],
+      [1, 'rgba(26,12,6,0)'],
+    ]);
+    if (atras) pinta(0, 0, 0, 1, [[1, 'rgba(52,26,14,.52)'], [0, 'rgba(52,26,14,.52)']]);
+    vivas.set(k, o);
+    return o;
+  };
   /* cuadro del aleteo; f en ciclos */
   function dibuja(g, k, f, z = 1) {
     const p = PERS[k],
@@ -339,11 +373,22 @@ const Juego = (() => {
           continue;
         }
         const L0 = [120, 240, 420][q.v],
-          e = q.L / L0;
+          e = q.L / L0,
+          una = (x, giro, ancho, largo, atras) => {
+            c.save();
+            c.translate(x, 0);
+            c.rotate(giro);
+            c.drawImage(penca(q.v, atras), -50 * ancho, -(L0 + 25) * e * largo, 100 * ancho, (L0 + 50) * e * largo);
+            c.restore();
+          },
+          z = az(Math.round(o.g * 7));
         c.save();
         c.translate(o.x, y);
         c.scale(1, s);
-        c.drawImage(im, -50, -(L0 + 25) * e, 100, (L0 + 50) * e);
+        /* sale de su mata: dos pencas atrás, que solo se ven, y la de adelante, que es la que se esquiva */
+        una(-17, -0.2 - 0.1 * z, 0.86, 0.6 + 0.12 * z, true);
+        una(17, 0.29 - 0.1 * z, 0.86, 0.7 - 0.12 * z, true);
+        una(0, 0, 1, 1);
         c.restore();
       }
       if (!o.hoj.ok) {
@@ -363,6 +408,19 @@ const Juego = (() => {
     else {
       c.fillStyle = '#7a431f';
       c.fillRect(-9, SUELO, W + 18, H);
+    }
+    /* sombra de cada mata sobre la tierra */
+    for (const o of cols) {
+      if (o.x > W + 90) continue;
+      const d = c.createRadialGradient(0, 0, 4, 0, 0, 62);
+      d.addColorStop(0, 'rgba(20,8,3,.72)');
+      d.addColorStop(1, 'rgba(20,8,3,0)');
+      c.save();
+      c.translate(o.x + 8, SUELO - 3);
+      c.scale(1.15, 0.2);
+      c.fillStyle = d;
+      c.fillRect(-70, -70, 140, 140);
+      c.restore();
     }
     if (noche > 0.02) {
       c.globalAlpha = noche * 0.45;

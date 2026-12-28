@@ -1,51 +1,51 @@
-s1.py v 1 36 out/F1_v.png
+s1.py v 1.33 32 out/F1_v.png
 Z=out/Z1_v.png s1.py v .4 1 x
-s1.py h 1 36 out/F1_h.png
+s1.py h 1.33 32 out/F1_h.png
 Z=out/Z1_h.png s1.py h .4 1 x
-s2.py v 1 34 out/F2_v.png
+s2.py v 1.33 32 out/F2_v.png
 Z=out/Z2_v.png s2.py v .4 1 x
-s2.py h 1 34 out/F2_h.png
+s2.py h 1.33 32 out/F2_h.png
 Z=out/Z2_h.png s2.py h .4 1 x
-s3.py v 1 34 out/F3_v.png
+s3.py v 1.33 32 out/F3_v.png
 Z=out/Z3_v.png s3.py v .4 1 x
-s3.py h 1 34 out/F3_h.png
+s3.py h 1.33 32 out/F3_h.png
 Z=out/Z3_h.png s3.py h .4 1 x
-s4.py v 1 34 out/F4_v.png
+s4.py v 1.33 32 out/F4_v.png
 Z=out/Z4_v.png s4.py v .4 1 x
-s4.py h 1 34 out/F4_h.png
+s4.py h 1.33 32 out/F4_h.png
 Z=out/Z4_h.png s4.py h .4 1 x
-s5.py v 1 24 out/F5_v.png
+s5.py v 1.33 24 out/F5_v.png
 Z=out/Z5_v.png s5.py v .4 1 x
-s5.py h 1 24 out/F5_h.png
+s5.py h 1.33 24 out/F5_h.png
 Z=out/Z5_h.png s5.py h .4 1 x
-s6.py v 1 36 out/F6_v.png
+s6.py v 1.33 32 out/F6_v.png
 Z=out/Z6_v.png s6.py v .4 1 x
-s6.py h 1 36 out/F6_h.png
+s6.py h 1.33 32 out/F6_h.png
 Z=out/Z6_h.png s6.py h .4 1 x
 s2.py v .5 18 out/G2_v.png .35
 s5.py v .5 18 out/G5_v.png .35
 MASC=out/M_v.png s6.py v .4 1 x
-s3loop.py v 1 1 34 placa
+s3loop.py v 1 1.33 28 placa
 Z=out/Z3p_v.png s3loop.py v 1 .4 1 placa
 s3loop.py v 160 .8 8 color
 s2.py h .5 18 out/G2_h.png .35
 s5.py h .5 18 out/G5_h.png .35
 MASC=out/M_h.png s6.py h .4 1 x
-s3loop.py h 1 1 34 placa
+s3loop.py h 1 1.33 28 placa
 Z=out/Z3p_h.png s3loop.py h 1 .4 1 placa
 s3loop.py h 160 .8 8 color
-prod.py botella oro .8 40 out/P_bot_oro.png
+prod.py botella oro 1 64 out/P_bot_oro.png
 prod.py macro oro .7 28 out/P_mac_oro.png
-abierta.py oro .9 34 out/P_ab_oro.png
-prod.py botella plata .8 40 out/P_bot_plata.png
+abierta.py oro .9 40 out/P_ab_oro.png
+prod.py botella plata 1 64 out/P_bot_plata.png
 prod.py macro plata .7 28 out/P_mac_plata.png
-abierta.py plata .9 34 out/P_ab_plata.png
-prod.py botella rosa .8 40 out/P_bot_rosa.png
+abierta.py plata .9 40 out/P_ab_plata.png
+prod.py botella rosa 1 64 out/P_bot_rosa.png
 prod.py macro rosa .7 28 out/P_mac_rosa.png
-abierta.py rosa .9 34 out/P_ab_rosa.png
+abierta.py rosa .9 40 out/P_ab_rosa.png
 Z=out/Zbot.png prod.py botella oro .4 1 x
-cajas.py caja .9 34 out/P_caja.png
-cajas.py pers .9 34 out/P_pers.png
+cajas.py caja .9 44 out/P_caja.png
+cajas.py pers .9 44 out/P_pers.png
 prod.py llavero oro .8 36 out/P_llavero.png
 prod.py caballitos oro .8 36 out/P_caballitos.png
 prod.py botana oro .8 36 out/P_botana.png

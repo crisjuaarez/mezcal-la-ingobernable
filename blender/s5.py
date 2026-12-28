@@ -56,37 +56,49 @@ for x_ in (-.27,0,.27):caja(.12,.75,.22,(BX+x_,BY+.13,-.01),vg_,.012,2,'calzo')
 def adobe_(tam,ti):
     m=M('adobe');co=m.co('Object');wp=m.n('ShaderNodeNewGeometry').outputs[0];rz=m.azar();col,ru,no_,hh=foto(m,'clay_plaster',tam,'Z',rz,ti,1.,1.35,d=.02);p=m.sep(wp);dx=m.ma('MAXIMUM',m.ma('SUBTRACT',m.ma('ABSOLUTE',m.ma('SUBTRACT',p[0],OX)),.27),0);dz=m.ma('MAXIMUM',m.ma('SUBTRACT',p[2],.42),0);d_=m.ma('SQRT',m.ma('ADD',m.ma('MULTIPLY',dx,dx),m.ma('MULTIPLY',m.ma('MULTIPLY',dz,dz),.45)));ho=m.ma('MULTIPLY',m.rango(m.ma('ADD',d_,m.ma('MULTIPLY',m.ma('SUBTRACT',m.ruido(wp,6,7,.65),.5),.22)),.0,.24,1,0),.88)
     col=m.mix(1,col,m.rampa(rz,(0,.74),(1,1.15)),'MULTIPLY');col=m.mix(m.ma('MULTIPLY',m.rango(m.ruido(wp,2.5,7,.7),.5,.7),.45),col,'#4a3022');col=m.mix(ho,col,'#0d0806');return m.fin(m.mat(Base_Color=col,Roughness=.95,Normal=no_,Specular_IOR_Level=.2))
-ma=adobe_(.9,'#9a7458');mo_=adobe_(.5,'#5e493c')
-for x_,w_ in ((-.53,.44),(.53,.44)):caja(w_,.17,.88,(OX+x_*1.0,-.30,.28),mo_,.02,2,'mezcla')
-caja(.84,.17,.24,(OX,-.30,.60),mo_,.02,2,'mezcla')
-for x_ in (-.66,.66):caja(.17,1.30,.88,(OX+x_,.35,.28),mo_,.02,2,'mezcla')
-r2=np.random.default_rng(3)
-for i in range(-1,5):
-    for lado in range(4):
-        z=.07+i*.147
-        L=[(-.62,.62),( -.62,.62)][0];k=0
-        if lado in(0,2): # frente y atrás
-            y=-.30 if lado==0 else 1.0;x=-.68+(i%2)*.09
-            while x<.66:
-                w=min(.24+.10*r2.random(),.755-x);xc=x+w/2
-                if w<.09:break
-                if not(lado==0 and abs(xc)<.30 and -1<i<3):
-                    if lado==0 and i<3 and abs(xc)<.44:pass
-                    o=caja(w-.012,.20,.138,(OX+xc,y+r2.normal()*.01,z),ma,.022,3,'ad');o.rotation_euler=(r2.normal()*.015,r2.normal()*.015,r2.normal()*.02)
-                x+=w
-        else:
-            for j in range(4):o=caja(.20,.33,.138,(OX+(-.66 if lado==1 else .66),-.13+j*.34+(i%2)*.05,z),ma,.022,3,'ad');o.rotation_euler=(0,0,r2.normal()*.02)
-o=torno([(.50,.60),(.80,.60),(.81,.63),(.80,.70),(.56,.735),(.50,.72)],90,ma,'tapa');o.location=(OX,.35,0);o.scale=(.98,.98,1)
-o=caja(.80,.24,.10,(OX,-.30,.475),ma,.03,3,'dintel')
-neg=M('hollin');neg=neg.fin(neg.mat(Base_Color='#0a0605',Roughness=1));caja(1.1,.02,.6,(OX,.86,.3),neg,0);malla('fo',[(OX-.6,-.2,.02),(OX+.6,-.2,.02),(OX+.6,.9,.02),(OX-.6,.9,.02)],[(0,1,2,3)],neg,False)
+def lodo_():
+    # enjarre de lodo a mano sobre adobe: vetas de paja, hollín alrededor de la boca, humedad abajo
+    m=M('lodo');co=m.co('Object');wp=m.n('ShaderNodeNewGeometry').outputs[0];p=m.sep(wp);c1,r1,_,h1=foto(m,'clay_plaster',1.7,'Z',None,'#8a6244',.9,1.25,d=.02);c2,r2_,_,h2=foto(m,'clay_floor_001',1.3,'Z',None,'#7c5638',.95,1.1,d=.02,rot=.6);n=m.ruido(wp,2.2,8,.65);k=m.rango(n,.44,.60);col=m.mix(k,c1,c2)
+    col=m.mix(1,col,m.rampa(m.ruido(wp,1.1,6,.6),(.3,.72),(.7,1.18)),'MULTIPLY');pj=m.rango(m.ruido(m.co('Object',esc=(1,1,.22)),75,3,.6),.64,.72);col=m.mix(m.ma('MULTIPLY',pj,.45),col,'#c79f62')
+    dx=m.ma('MAXIMUM',m.ma('SUBTRACT',m.ma('ABSOLUTE',m.ma('SUBTRACT',p[0],OX)),.20),0);dz=m.ma('MAXIMUM',m.ma('SUBTRACT',p[2],.30),0);d_=m.ma('SQRT',m.ma('ADD',m.ma('MULTIPLY',dx,dx),m.ma('MULTIPLY',m.ma('MULTIPLY',dz,dz),.40)));ho=m.ma('MULTIPLY',m.rango(m.ma('ADD',d_,m.ma('MULTIPLY',m.ma('SUBTRACT',m.ruido(wp,5,8,.7),.5),.34)),.02,.30,1,0),.93)
+    col=m.mix(m.ma('MULTIPLY',m.rango(p[2],-.10,.10,1,0),.55),col,'#3a2417');ti=m.rango(m.ma('ADD',p[2],m.ma('MULTIPLY',n,.12)),.66,.78,0,.55);col=m.mix(ti,col,'#2a1a12');col=m.mix(ho,col,'#0c0706');h=m.ma('ADD',m.mix(k,h1,h2),m.ma('ADD',m.ma('MULTIPLY',m.ruido(wp,30,6,.7),.35),m.ma('MULTIPLY',pj,.25)));return m.fin(m.mat(Base_Color=col,Roughness=.95,Normal=m.bump(h,1.,.022),Specular_IOR_Level=.2))
+ma=adobe_(.9,'#9a7458');mo_=lodo_();import bmesh
+def cuerpo_horno():
+    # bloque de orillas redondeadas, hueco por dentro, con boca de arco; se remalla y se le da el relieve de la mano
+    o=caja(1.50,1.46,.86,(OX,.36,.28),mo_,.11,4,'horno');
+    ar=[(-.27,-.6)]+[(.27*-math.cos(a),.22+.25*math.sin(a)) for a in np.linspace(0,math.pi,18)]+[(.27,-.6)];n=len(ar);V_=[(OX+x_,y_,z_) for y_ in (-.8,.80) for x_,z_ in ar];h=malla('hueco',V_,[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,n+(i+1)%n,n+i)[::-1] for i in range(n)],None,False)
+    bm=bmesh.new();bm.from_mesh(h.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(h.data);bm.free()
+    m_=o.modifiers.new('b','BOOLEAN');m_.object=h;m_.operation='DIFFERENCE';m_.solver='EXACT';r_=o.modifiers.new('r','REMESH');r_.mode='VOXEL';r_.voxel_size=.0135;r_.use_smooth_shade=True;su=o.modifiers.new('s','SMOOTH');su.factor=.5;su.iterations=6
+    bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));me.name='horno';print('horno',len(me.vertices));mw_=o.matrix_world.copy();bpy.data.objects.remove(h);bpy.data.objects.remove(o)
+    k=len(me.vertices);co=np.empty(k*3,np.float32);no_=np.empty(k*3,np.float32);me.vertices.foreach_get('co',co);me.vertices.foreach_get('normal',no_);co=co.reshape(-1,3);no_=no_.reshape(-1,3)
+    f1=fbm(512,5,6,.55,71);f2=fbm(512,24,5,.6,72);sm=lambda I,u,v,e:I[(np.abs(v*e+300)%511).astype(int),(np.abs(u*e+300)%511).astype(int)]-.5
+    w=np.abs(no_)**3;w/=w.sum(1,keepdims=True);tri=lambda I,e:w[:,0]*sm(I,co[:,1],co[:,2],e)+w[:,1]*sm(I,co[:,0],co[:,2],e)+w[:,2]*sm(I,co[:,0],co[:,1],e)
+    co=co+no_*(.055*tri(f1,150)+.020*tri(f2,150))[:,None];me.vertices.foreach_set('co',co.ravel());me.update();q=link(bpy.data.objects.new('horno',me));q.matrix_world=mw_
+    if not me.materials:me.materials.append(mo_)
+    me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool));return q
+cuerpo_horno();r2=np.random.default_rng(3)
+# dovelas de adobe alrededor de la boca, medio tapadas por el lodo
+for i in range(9):
+    a=math.pi*(i+.5)/9;o=caja(.165,.20,.088,(OX-.355*math.cos(a),-.325+r2.normal()*.006,.22+.335*math.sin(a)),ma,.018,3,'dovela');o.rotation_euler=(r2.normal()*.03,a-math.pi,r2.normal()*.03)
+for sg in (-1,1):
+    for k in range(2):o=caja(.165,.20,.135,(OX+sg*.350,-.325+r2.normal()*.006,.135-.145*k),ma,.018,3,'jamba');o.rotation_euler=(r2.normal()*.02,r2.normal()*.03,r2.normal()*.03)
+o=torno([(.50,.60),(.70,.62),(.72,.66),(.68,.71),(.58,.745),(.53,.75),(.50,.72)],120,mo_,'collar');o.location=(OX,.35,0)
+neg=M('hollin');neg=neg.fin(neg.mat(Base_Color='#0a0605',Roughness=1));malla('fo',[(OX-.6,-.30,-.093),(OX+.6,-.30,-.093),(OX+.6,.9,-.093),(OX-.6,.9,-.093)],[(0,1,2,3)],neg,False)
 # leña y flamas
 ml=M('lena');co=ml.co();nn=ml.ruido(co,16,8,.72);vv=ml.voro(ml.co(esc=(1,1,.45)),30,'DISTANCE_TO_EDGE');cen=ml.rango(ml.ruido(co,9,7,.7),.44,.60);gr_=ml.rango(vv,.0,.05,1,0);ce_=ml.rampa(ml.rango(ml.ruido(co,6,7,.68),.46,.72,0,1,'LINEAR'),(0,'#000000'),(.4,'#7a1c00'),(.72,'#f0560a'),(1,'#ffc068'));ml=ml.fin(ml.mat(Base_Color=ml.mix(cen,'#0b0807','#8c8078'),Roughness=.95,Normal=ml.bump(ml.ma('ADD',nn,ml.rango(vv,0,.10)),1.,.02),Emission_Color=ce_,Emission_Strength=ml.ma('MULTIPLY',FU,ml.ma('ADD',.8,ml.ma('MULTIPLY',gr_,2.4)))))
-mw=mat_madera('#6a4426','#a57a4c','#2f190d',7,'Z',.8)
+mw=mat_madera('#5a3a22','#8a6440','#2f190d',7,'Z',.8,foto_='rough_wood',tam=.7)
+# leña apilada junto a la hornilla y ceniza regada frente a la boca
+r3=np.random.default_rng(12);bm_=[]
+for f_,n_ in enumerate((5,4,3)):
+    for i in range(n_):
+        ro=.052+.014*r3.random();L=.62+.10*r3.random();t_=np.linspace(0,2*np.pi,30,endpoint=False);zz=np.linspace(-L/2,L/2,26);T_,Z_=np.meshgrid(t_,zz,indexing='ij');R_=ro*(1+.10*np.sin(3*T_+i*2+f_)+.05*np.sin(7*T_+Z_*9+i)+.04*np.sin(Z_*13+i*3+T_*2));P_=np.stack([R_*np.cos(T_)+.02*np.sin(Z_*4+i),R_*np.sin(T_),Z_],-1);V_=np.vstack([P_.reshape(-1,3),[[.02*np.sin(-L*2+i),0,-L/2]],[[.02*np.sin(L*2+i),0,L/2]]]);b0=30*26;F_=[tuple(q_) for q_ in rejilla(30,26,cu=True)]+[(((k+1)%30)*26,k*26,b0) for k in range(30)]+[(k*26+25,((k+1)%30)*26+25,b0+1) for k in range(30)]
+        o=malla('leno',V_,F_,mw);o.rotation_euler=(math.pi/2+r3.normal()*.02,r3.random()*6,r3.normal()*.05);o.location=(OX-1.62+(i+.5*f_)*.128,.55+r3.normal()*.03,-.045+f_*.108)
+ce=M('ceniza');co=ce.co();ce=ce.fin(ce.mat(Base_Color=ce.mix(ce.rango(ce.ruido(co,9,7,.7),.42,.62),'#1a1311','#8a7d74'),Roughness=1.,Normal=ce.bump(ce.ruido(co,40,6,.7),.8,.02)));BT=[roca_base(60+i,3,.7) for i in range(8)];n=260;an=r3.normal(size=n)*.22;esparce(BT,np.stack([OX+an,-.36-.30*r3.random(n)**1.6,-.098+0*an],-1),.004+.020*r3.random(n)**3,ce,'cenizas',3,.6)
 for i in range(9):
     ro=.032+.022*r.random();L=.75+.3*r.random();c=torno([(0,-L/2),(ro*.8,-L/2),(ro,-L/2+.02),(ro*1.05,-L*.2),(ro*.95,L*.2),(ro,L/2-.02),(ro*.8,L/2),(0,L/2)],24,ml if i<6 else mw,'leno')
     for q_ in c.data.vertices:k=1+.14*math.sin(q_.co.z*11+i)+.1*math.sin(math.atan2(q_.co.y,q_.co.x)*3+i*2+q_.co.z*4);q_.co.x*=k;q_.co.y*=k
-    if i<6:c.rotation_euler=(math.pi/2+r.normal()*.10,0,r.normal()*.5);c.location=(OX+r.normal()*.10,.22,.07+.055*i*.6)
-    else:c.rotation_euler=(math.pi/2+.05,0,(.25,-.3,.05)[i-6]);c.location=(OX+(.12,-.14,.02)[i-6],-.42,.06+.05*(i==8))
+    if i<6:c.rotation_euler=(math.pi/2+r.normal()*.10,0,r.normal()*.5);c.location=(OX+r.normal()*.10,.22,-.045+.055*i*.6)
+    else:c.rotation_euler=(math.pi/2+(.13,.12,.20)[i-6],0,(.30,-.34,.04)[i-6]);c.location=(OX+(.11,-.13,.0)[i-6],-.46,-.10+ro+(.062,.058,.12)[i-6])
 def flama(x,y,z,h,sem):
     m=bpy.data.materials.get('flama')
     if not m:
@@ -97,19 +109,29 @@ for i in range(0):flama(OX+r.normal()*.13,.12+.24*r.random(),.10+.04*r.random(),
 for x,y,z,e in ((OX-.12,.1,.24,9),(OX+.13,.15,.24,9),(OX,-.18,.18,4)):punto('f',(x,y,z),e*FU,.10,'#ff7a28')
 # jarro receptor
 mb=M('barro');co=mb.co();rz=mb.azar();col,ru,no_,hh=foto(mb,'clay_floor_001',.55,'Z',rz,'#9a4e2a',1.,1.3,d=.01);n=mb.ruido(co,5,8,.65);zz=mb.sep(co)[2];col=mb.mix(mb.ma('MULTIPLY',mb.rango(n,.48,.68),.65),col,'#5e2a16');col=mb.mix(mb.ma('MULTIPLY',mb.rango(mb.ruido(co,3,5,.6),.55,.68),.45),col,'#cf9268');col=mb.mix(mb.rango(zz,.0,.12,.6,0),col,'#3a2016');mb=mb.fin(mb.mat(Base_Color=col,Roughness=mb.rango(n,.3,.7,.5,.8),Normal=mb.bump(mb.onda(co,24,1.4,3,1.5,'Z'),.12,.004,no_)))
-JX=BX+.603;jy=BY-.06;o=torno([(0,-.10),(.075,-.10),(.115,-.05),(.135,.02),(.125,.085),(.085,.13),(.070,.15),(.078,.172),(.070,.172),(.060,.150),(.075,.13),(.115,.08),(.12,.02),(.10,-.05),(0,-.07)],80,mb,'jarro');o.location=(JX+.012,jy,-.015);o.scale=(1.12,1.12,1.0)
+def suave_(p,n=70):
+    p=np.array(p,float);d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];m_=np.gradient(p,d,axis=0);t=np.linspace(0,d[-1],n);k=np.clip(np.searchsorted(d,t,'right')-1,0,len(d)-2);h_=(d[k+1]-d[k])[:,None];u=((t-d[k])[:,None])/h_;return [(max(a_,0),b_) for a_,b_ in (2*u**3-3*u**2+1)*p[k]+(u**3-2*u**2+u)*h_*m_[k]+(-2*u**3+3*u**2)*p[k+1]+(u**3-u**2)*h_*m_[k+1]]
+JX=BX+.603;jy=BY-.06;o=torno(suave_([(0,-.10),(.070,-.10),(.112,-.05),(.135,.02),(.125,.085),(.085,.13),(.070,.15),(.080,.172),(.070,.174),(.058,.150),(.073,.128),(.113,.08),(.12,.02),(.10,-.05),(0,-.07)]),120,mb,'jarro');o.location=(JX+.012,jy,-.015);o.scale=(1.12,1.12,1.0)
 # cuarto
 mt=mat_tierra('#4a2e1c','#80603f','#241309',1.6);im2=fbm(512,7,6,.55,9);terreno(lambda X,Y:.03*(im2[(np.abs(Y*40)%511).astype(int),(np.abs(X*40)%511).astype(int)]-.5)-.10,-8,8,-8,7,300,300,mt)
-mu=mat_muro('rough_plaster_broken',2.8,'#64483a',.75);malla('muro',[(-9,3.4,-.2),(9,3.4,-.2),(9,3.4,14),(-9,3.4,14)],[(0,1,2,3)],mu,False)
+def muro_():
+    # dos enjarres fotografiados, a distinta escala y giro, repartidos con manchas grandes para que no se note el mosaico
+    m=M('muro');c1,r1,_,h1=foto(m,'rough_plaster_broken',4.3,'Z',None,'#64483a',.75,1.,d=.05);c2,r2_,_,h2=foto(m,'clay_plaster',3.1,'Z',None,'#6e4e3c',.85,1.1,d=.03,rot=.0);c3,_,_,h3=foto(m,'rough_plaster_broken',6.7,'Z',None,'#6a4a38',.8,.9,d=.05,v=m.co(rot=(0,.9,0)));co=m.co();k=m.rango(m.ruido(co,.55,6,.6),.47,.55);k2=m.rango(m.ruido(co,.42,5,.6,.4),.50,.60)
+    col=m.mix(k2,m.mix(k,c1,c2),c3);h=m.mix(k2,m.mix(k,h1,h2),h3);col=m.mix(1,col,m.rampa(m.ruido(co,.8,7,.65),(.3,.62),(.7,1.18)),'MULTIPLY');z=m.sep(co)[2];col=m.mix(m.rango(m.ma('ADD',z,m.ma('MULTIPLY',m.ruido(co,1.7,6,.6),.7)),.25,.95,.7,0),col,'#2e1c12');return m.fin(m.mat(Base_Color=col,Roughness=.9,Specular_IOR_Level=.2,Normal=m.bump(h,1.,.045)))
+mu=muro_();malla('muro',[(-9,3.4,-.2),(9,3.4,-.2),(9,3.4,14),(-9,3.4,14)],[(0,1,2,3)],mu,False)
 vi=mat_madera('#3d2414','#6d4526','#1b0d07',2,'Z',.7)
 for x in (-2.1,2.2):o=torno([(0,-.1),(.08,-.1),(.075,13),(0,13)],24,vi,'poste');o.location=(x,2.6,0)
-for i,(x,y) in enumerate(((1.95,1.5),(-2.0,1.75),(2.55,1.2))):o=torno([(0,0),(.15,0),(.24,.09),(.29,.25),(.27,.42),(.17,.54),(.125,.58),(.125,.64),(.15,.67),(.135,.675),(.11,.64),(.11,.58),(0,.5)],80,mb,'cantaro');o.location=(x,y,-.09);o.scale=(1+.1*i,)*3
+CA=suave_([(.0,.004),(.13,.004),(.215,.06),(.275,.16),(.293,.27),(.272,.40),(.205,.505),(.140,.565),(.122,.61),(.132,.655),(.158,.682),(.150,.697),(.130,.690),(.110,.65),(.106,.60),(.12,.56),(.16,.52)],90)
+for i,(x,y,e_,an) in enumerate(((1.95,1.5,1.0,.4),(-2.62,2.15,1.12,2.1),(2.55,1.2,1.2,4.0))):
+    o=torno([(max(a_,0),b_) for a_,b_ in CA],140,mb,'cantaro');v=o.data.vertices
+    for q_ in v:q_.co.x*=1+.012*math.sin(3*q_.co.z*9+i);q_.co.y*=1+.02*math.sin(q_.co.z*7+i*2)
+    o.location=(x,y,-.09);o.rotation_euler=(.012,0,an);o.scale=(e_,)*3
 mundo('interior',.10,.6,sat=.6)
 luz('sol',(-3.2,-1.4,4.2),(-.1,.3,1.0),300,.9,'#ffe2ba',tam2=1.6);luz('frente',(2.2,-4.2,2.6),(.2,.2,.8),62,2.2,'#ffead2');luz('canto',(2.6,2.5,2.6),(.1,.3,1.1),210,1.0,'#ffbd75');luz('pared',(-1.6,1.7,3.6),(-1.0,3.4,1.4),62,1.2,'#ffc07a')
 for q_ in (luz('agua',(BX,.15,2.2),(BX,.2,.6),60,.6,'#e6fbff'),luz('agua2',(BX-.3,-1.6,1.0),(BX,.2,.6),16,.8,'#e6fbff')):q_.visible_glossy=False;q_.visible_transmission=False
 luz('refl',(-1.6,-3.0,.6),(OX,.3,1.2),50,1.6,'#ffd6a0')
 if V:c=camara((.12,-6.0,1.35),(.08,.1,1.0),54,4,(0,0,1));c.data.lens=53;c.data.shift_y=.055
 else:c=camara((.12,-5.4,1.30),(.08,.1,.98),43,4,(0,0,1));c.data.shift_y=.045
-_c=[(OX,.35,1.74),(OX+.02,.35,1.84),(OX+.15,.35,1.945),(OX+.36,.348,1.95),(OX+.62,.342,1.84),(OX+.86,.335,1.62),(BX-.235,.33,1.40),(BX-.20,.36,1.24)];ET.update(cuello=_c,serp=P,fuego=(OX-.05,-.1,.26),vapor=(OX+.36,.348,1.99),agua=(BX+.36,.0,.86),mezcal=(JX,jy-.12,.0),gota=[(BX+.60,BY-.06,.205),(JX+.01,jy,.12)],boca=[(OX-.3,-.3,.05),(OX+.3,-.3,.42)])
+_c=[(OX,.35,1.74),(OX+.02,.35,1.84),(OX+.15,.35,1.945),(OX+.36,.348,1.95),(OX+.62,.342,1.84),(OX+.86,.335,1.62),(BX-.235,.33,1.40),(BX-.20,.36,1.24)];ET.update(cuello=_c,serp=P,fuego=(OX-.05,-.1,.26),vapor=(OX+.36,.348,1.99),agua=(BX+.36,.0,.86),mezcal=(JX,jy-.12,.0),gota=[(BX+.60,BY-.06,.205),(JX+.01,jy,.12)],boca=[(OX-.24,-.1,-.075),(OX+.24,-.1,.40)])
 encuadra([(OX-.76,-.3,-.1),(OX,.35,1.98),(JX+.17,jy,-.05),(BX+.52,.1,1.2)],V,rx=(.13,.89) if V else None)
 render(sys.argv[4] if len(sys.argv)>4 else f'out/s5_{sys.argv[1]}.png')

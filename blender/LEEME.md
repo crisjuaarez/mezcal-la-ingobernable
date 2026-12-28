@@ -12,12 +12,12 @@ BLEND=botella.blend python3 s6.py h 1 36 x   # guarda la escena editable en luga
 
 | Script | Qué hace |
 |---|---|
-| `s1.py` … `s6.py` | Las seis tomas: maguey, horno, molienda, fermentación, destilación y botella. `v` = 900×1600, `h` = 1728×1080 |
+| `s1.py` … `s6.py` | Las seis tomas: maguey, horno, molienda, fermentación, destilación y botella. `v` = 900×1600 y `h` = 1728×1080 a escala 1; se publican a 1.33 |
 | `s3loop.py`, `s3via.py`, `giro.py` | Vuelta completa de la tahona, ruta de su etiqueta y video con máscara de movimiento |
 | `prod.py` | Botella por edición, hojuelas de cerca, llavero, caballitos y botana |
 | `cajas.py`, `abierta.py` | Caja con moño, caja con placa, caja abierta por edición |
 | `juego3d.py` | Personajes, pencas, hojuelas y suelo del minijuego |
-| `producto.py`, `logo.py`, `rel.py`, `tex.js`, `alas.js` | Botella, logo vectorial, relieve del vidrio, etiquetas y alas |
+| `producto.py`, `logo.py`, `laurel.py`, `rel.py`, `tex.js`, `alas.js` | Botella, logo vectorial, laurel, relieve del vidrio, etiquetas y alas |
 | `natura.py` | Agave cupreata, piña, rocas, pasto y materiales con fotogrametría |
 | `lib.py`, `estudio.py` | Nodos, vidrio, metal, luces, cámara, encuadre y mapa de profundidad |
 | `empaca.py`, `empaca2.py` | Pasan los renders a WebP y escriben `public/js/datos3d.js` |

@@ -1,7 +1,7 @@
 from lib import *
 import cv2
 # Botella: 1 unidad = 10 cm. Frente hacia -Y. Perfil medido sobre las fotos de la marca.
-MET={'oro':('#ffd45e','#ffb928'),'plata':('#eef2f5','#c9d1d8'),'rosa':('#f6a88e','#dd7f66')}
+MET={'oro':('#ffd45e','#ffb928'),'plata':('#eef2f5','#c9d1d8'),'rosa':('#f5aaa2','#dc8078')}
 def perfil(n=260):
     z=[];a=[]
     for t in np.linspace(0,1,14)[1:]:z.append(.05*(1-math.cos(t*math.pi/2)));a.append(.62+.08*math.sin(t*math.pi/2)-.02*(1-t))
@@ -100,9 +100,9 @@ def hojuelas(k,ed,r,donde,tam=(.006,.05),mat=None,pot=2.6):
 def vidrio_laurel():
     """vidrio con el laurel realzado pintado en ámbar, como en la botella real: foil translúcido solo en la cara de afuera"""
     m=vidrio('vidrio','#fbfffd',1.5);k=M.__new__(M);k.m=m;k.t=m.node_tree;k.out=[n for n in k.t.nodes if n.type=='OUTPUT_MATERIAL'][0];base=k.out.inputs[0].links[0].from_socket
-    p=k.sep(k.co());uv=k.n('ShaderNodeCombineXYZ',{0:k.ma('DIVIDE',k.ma('ADD',p[0],.7),1.4),1:k.ma('DIVIDE',p[2],1.5)}).outputs[0];h=k.sep(k.tex('tex/hojas.png',uv,'Non-Color').outputs[0])[0];N=k.sep(k.geo('Normal'))[1]
-    fr=k.ma('MULTIPLY',k.ma('MULTIPLY',k.rango(h,.35,.65),k.ma('LESS_THAN',N,-.05)),k.ma('LESS_THAN',p[1],0));no=k.ruido(k.co(),26,5,.6);t=k.ma('ADD',k.rango(p[2],.25,1.2,0,.75,'LINEAR'),k.ma('MULTIPLY',k.ma('SUBTRACT',no,.5),.9));c=k.rampa(t,(.05,'#a4401a'),(.4,'#d98324'),(.8,'#ffc83a'))
-    foil=k.mat(Base_Color=c,Metallic=.85,Roughness=.26,Coat_Weight=.5,Coat_Roughness=.06);tr=k.n('ShaderNodeBsdfTransparent',{0:'#ffb347'}).outputs[0];k.t.links.new(k.mezs(k.ma('MULTIPLY',fr,.86),base,k.mezs(.22,foil,tr)),k.out.inputs[0]);return m
+    p=k.sep(k.co());uv=k.n('ShaderNodeCombineXYZ',{0:k.ma('DIVIDE',k.ma('ADD',p[0],.7),1.4),1:k.ma('DIVIDE',p[2],1.5)}).outputs[0];h,to,ne=k.sep(k.tex('tex/hojas.png',uv,'Non-Color').outputs[0])[:3];N=k.sep(k.geo('Normal'))[1]
+    fr=k.ma('MULTIPLY',k.ma('MULTIPLY',k.rango(h,.35,.65),k.ma('LESS_THAN',N,-.05)),k.ma('LESS_THAN',p[1],0));no=k.ruido(k.co(),26,5,.6);t=k.ma('ADD',to,k.ma('MULTIPLY',k.ma('SUBTRACT',no,.5),.35));c=k.rampa(t,(.08,'#5e2009'),(.40,'#b05a16'),(.68,'#e79a22'),(1,'#ffcf4a'));c=k.mix(k.ma('MULTIPLY',ne,.45),c,'#4a1a08')
+    foil=k.mat(Base_Color=c,Metallic=.80,Roughness=.24,Coat_Weight=.5,Coat_Roughness=.06);tr=k.n('ShaderNodeBsdfTransparent',{0:'#ffb347'}).outputs[0];k.t.links.new(k.mezs(k.ma('MULTIPLY',fr,.94),base,k.mezs(.12,foil,tr)),k.out.inputs[0]);return m
 def mat_hoja(ed):
     m=M('hoja_'+ed);no=m.ruido(m.co(),120,3);c=m.mix(m.ruido(m.co(),30,2),MET[ed][0],MET[ed][1]);return m.fin(m.mat(Base_Color=c,Metallic=1,Roughness=.16,Normal=m.bump(no,.35,.003)))
 def mat_etiqueta(ed):

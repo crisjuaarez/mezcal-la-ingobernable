@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const JS = new URL(process.env.SITIO || '../public/js/', import.meta.url);
-const codigo = ['datos.js', 'pedido.js', 'brava.js'].map((f) => readFileSync(new URL(f, JS), 'utf8')).join('\n');
+const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js'].map((f) => readFileSync(new URL(f, JS), 'utf8')).join('\n');
 const nueva = () => {
   const c = vm.createContext({});
   vm.runInContext(codigo + ';globalThis.api={responder,Pedido,textoPedido,datos:()=>datos}', c);
@@ -26,7 +26,7 @@ const PEDIDOS = [
   [['2 de cada una por favor'], 'plata 2, oro 2, rosa 2'], [['quiero 1 botella de oro de 24k'], 'oro'], [['2 botellas de 750 ml de plata'], 'plata 2'],
   [['5 oros y 5 platas'], 'oro 5, plata 5'], [['una oro, dos plata y tres rosa'], 'oro, plata 2, rosa 3'], [['necesito 10 botellas de oro rosa para el sábado'], 'rosa 10'],
   [['Quiero 2 Plata y 1 Oro 24K'], 'plata 2, oro'], [['quiero comprar una de oro'], 'oro'], [['me llevo dos de plata'], 'plata 2'], [['quiero la plateada'], 'plata'],
-  [['kiero 2 doradas'], 'oro 2'], [['99 de plata'], 'plata 99'], [['agrega 1 oro'], 'oro'], [['cotizame 3 plata a Mérida'], 'plata 3'], [['3 plata + 1 oro'], 'plata 3, oro'],
+  [['kiero 2 doradas'], 'oro 2'], [['99 de plata'], 'plata 99'], [['agrega 1 oro'], 'oro'], [['cotizame 3 plata a Mérida'], ''], [['3 plata + 1 oro'], 'plata 3, oro'],
   // cajas
   [['quiero una caja'], 'caja()'], [['una caja con oro'], 'caja(oro)'], [['una caja de regalo con botella de plata'], 'caja(plata)'], [['caja de oro rosa, quiero una'], 'caja(rosa)'],
   [['2 cajas personalizadas con oro y una caja con plata'], 'pers(oro) 2, caja(plata)'], [['3 cajas de regalo, 2 con oro y 1 con plata'], 'caja(oro) 2, caja(plata)'],

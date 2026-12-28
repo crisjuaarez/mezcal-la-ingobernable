@@ -1,5 +1,6 @@
 /* Recorrido de la página en un navegador real: npm run test:pagina
-   Portada, pasos, pausa, pedido, recarga, proceso dentro del chat y mensaje de WhatsApp, en seis tamaños. */
+   Portada, pasos, pausa, pedido, recarga, proceso dentro del chat y mensaje de WhatsApp, en siete tamaños.
+   Después: muchas cajas con nombres distintos, deshacer desde la tarjeta, pedido visible en la portada y venta sin la escena. */
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -27,7 +28,7 @@ const revisa = (nombre, bien, dato = '') => {
   if (!bien) fallas++;
   console.log(bien ? 'ok ' : 'MAL', nombre, bien ? '' : dato);
 };
-const TAMANOS = [[390, 844], [320, 568], [844, 390], [768, 1024], [1440, 900], [390, 844, 'reduce']];
+const TAMANOS = [[390, 844], [320, 568], [844, 390], [768, 1024], [1366, 650], [1440, 900], [390, 844, 'reduce']];
 for (const [ancho, alto, movimiento] of TAMANOS) {
   const t = `${ancho}×${alto}${movimiento ? ' sin movimiento' : ''}`;
   const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, hasTouch: ancho < 900, reducedMotion: movimiento || 'no-preference', locale: 'es-MX' });
@@ -61,6 +62,74 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await p.waitForTimeout(700);
   revisa(`${t}: el pedido sobrevive a la recarga`, (await p.innerText('body')).includes('$4,100'));
   revisa(`${t}: sin errores`, !errores.length, errores.join(' | '));
+  await contexto.close();
+}
+
+/* las etiquetas de la escena nunca salen de su franja ni tapan los controles */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 1366, height: 650 } });
+  const p = await contexto.newPage();
+  await p.goto(URL_);
+  await p.waitForTimeout(900);
+  for (let k = 0; k < 6; k++) {
+    await p.evaluate((k) => __escena().ver(k, 0.8), k);
+    await p.waitForTimeout(500);
+    const fuera = await p.evaluate(() => {
+      const e = document.querySelector('#escenario').getBoundingClientRect();
+      return [...document.querySelectorAll('.ets span.si:not([hidden])')].filter((s) => {
+        const r = s.getBoundingClientRect();
+        return r.left < e.left - 1 || r.right > innerWidth + 1 || r.top < e.top - 1 || r.bottom > e.bottom + 1;
+      }).length;
+    });
+    revisa(`1366×650: etiquetas del paso ${k + 1} dentro de la escena`, !fuera, fuera);
+  }
+  await contexto.close();
+}
+
+/* muchas cajas: se agrupan, se aparta una para otro nombre y el botón también se deshace */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const p = await contexto.newPage();
+  const errores = [];
+  p.on('pageerror', (e) => errores.push(e.message));
+  const di = async (m) => {
+    await p.fill('#msg', m);
+    await p.press('#msg', 'Enter');
+    await p.waitForTimeout(400);
+  };
+  const mensaje = () => p.evaluate(() => textoPedido());
+  await p.goto(URL_);
+  await di('quiero 8 cajas personalizadas con oro');
+  revisa('muchas cajas: un solo grupo', (await p.locator('.ped .cajita').count()) == 1);
+  await p.fill('.ped [data-texto]', 'Boda Luz y Raúl');
+  await p.click('.ped [data-aparta]');
+  revisa('muchas cajas: se aparta una', (await p.locator('.ped .cajita').count()) == 2);
+  await p.locator('.ped [data-texto]').last().fill('Abuela Chela');
+  await p.locator('.ped .cajita').last().locator('[data-bot=rosa]').click();
+  const m = await mensaje();
+  revisa('muchas cajas: el mensaje lleva los dos nombres', /7 × .*Oro 24K, dice «Boda Luz y Raúl»/.test(m) && /1 × .*Oro Rosa, dice «Abuela Chela»/.test(m), m);
+  await p.click('#marca');
+  await p.waitForTimeout(300);
+  revisa('portada: el pedido sigue a la vista', await p.locator('#barra').isVisible());
+  await p.click('#barra button');
+  await p.waitForTimeout(400);
+  await p.click('.ped .quitar >> nth=0');
+  await di('deshacer');
+  revisa('deshacer: también revierte un botón', (await mensaje()) == m, await mensaje());
+  revisa('muchas cajas: sin errores', !errores.length, errores.join(' | '));
+  await contexto.close();
+}
+
+/* si la escena y el juego no cargan, se sigue vendiendo */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await contexto.newPage();
+  await p.route(/js\/(escena|juego)\.js/, (r) => r.abort());
+  await p.goto(URL_);
+  await p.fill('#msg', '2 oro a León');
+  await p.press('#msg', 'Enter');
+  await p.waitForTimeout(1600);
+  revisa('sin escena: cobra bien', (await p.innerText('body')).includes('$2,000'));
   await contexto.close();
 }
 await navegador.close();

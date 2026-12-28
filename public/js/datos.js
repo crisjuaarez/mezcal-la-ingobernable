@@ -47,6 +47,20 @@ const N = {
   cancelacion: null, // política de cancelación después de pagar
   existencia: null, // piezas disponibles
   medidas: null, // peso y medidas de botella y caja
+  titular: null, // nombre del titular y banco
+  clase: null, // joven, reposado o añejo
+  edadMaguey: null, // años del maguey al cortarlo
+  destilacion: null, // cobre o barro, y cuántas veces
+  gusano: null, // si alguna edición lleva
+  cajaDoble: null, // caja para dos o más botellas
+  materialCaja: null,
+  empaque: null, // cómo se protege la botella en el envío
+  origenNombre: null, // por qué se llama La Ingobernable
+  cajaSola: null, // caja sin botella
+  logo: null, // logo de empresa en la caja
+  grabarBotella: null,
+  anticipo: null, // pago en partes
+  variosEnvios: null, // costo con varios destinos
   extranjero: null,
   horario: null,
 };
