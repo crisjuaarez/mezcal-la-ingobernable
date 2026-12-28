@@ -7,6 +7,10 @@ const conEnvio = () =>
     : `con envío${datos.ciudad && !/ y /.test(datos.ciudad) ? ` a ${esc(datos.ciudad)}` : ''}, es <b>${$(Pedido.total())}</b>.`;
 const cierra = (dicho) => ({ t: [`${dicho} El total de tu pedido, ${conEnvio()}`], c: ['pedido'], q: [] });
 const agrega = (p, renglones) => {
+  /* lo que dijo que va grabado no se pierde: «ok va, con Oro Rosa y que diga Abril» */
+  const [caja, ...mas] = renglones.filter((r) => esCaja(r.id) && !r.quita);
+  if (p.textos.length == 1 && caja && !mas.length && caja.n == 1 && !(caja.textos || []).length)
+    renglones = renglones.map((r) => (r == caja ? { ...r, id: 'pers', textos: p.textos } : r));
   const nuevo = !Pedido.piezas();
   return tarjetaPedido(Pedido.aplica({ ...p, renglones, otra: 0 }), p, [], nuevo);
 };

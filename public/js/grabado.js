@@ -255,6 +255,10 @@ function hastaElPedido(x) {
 }
 const NO_ES_TEXTO =
   /^(?:(?:mejor|pues|entonces|porfa|por favor|gracias)(?=\W*$)|(?:te|se|les?)\s+l[oa]s?\s+(?:paso|pasamos|mando|mandamos|digo|doy|escribo|env[ií]o|confirmo|dicto|aviso)|(?:luego|despu[eé]s|al\s+rato|todav[ií]a|a[uú]n)\s+(?:te|se|les?|no|los?|las?)(?![\p{L}])|o|y|que|para|nada|algo|dorad[ao]s?|platead[ao]s?|cursivas?|may[uú]sculas?|min[uú]sculas?|grandes?|bonit[ao]s?|elegantes?|g[oó]ticas?|negras?|blancas?|especial\w*|personaliz\w*|de(?: la| el)?|en(?: la)?|va|lleva\w*|cu[aá]nt\w*|puede\w*|tiene\w*|se|es|grabad\w*|del?|la caja|cost\w*|cuesta\w*|por|si|no|hay|incluid\w*|cabe|caben|cab[ií]an?|son|van|m[aá]xima|m[ií]nima|completos?|empresa|marca|mis?|sus?|tus?|nuestr[ao]s?|cada|ustedes|usted|qui[eé]n(?:es)?)(?![\p{L}])/iu;
+/* «que diga el nombre de cada uno», «con mis iniciales»: todavía no dice cuáles */
+const NO_DICE_CUAL =
+  /^\s*(?:el|los|las|un|su|sus|mi|mis)\s+(?:nombres?|iniciales|apellidos?)(?:\s+(?:completos?|de\s+(?:cada\s+(?:un[oa]|quien)|(?:la|mi|el|mis|su|sus|los|las)\s+\p{Ll}+|ellos|ellas|todos)))?[\s.]*$/u;
+const noEsTexto = (x) => NO_ES_TEXTO.test(x) || NO_DICE_CUAL.test(x);
 const PUNTO = '\u2024'; // guarda el lugar del punto en «A.B.» mientras se busca el final del texto
 const NOMBRE = '[A-ZÁÉÍÓÚÑ][\\p{L}]+';
 const NOMBRE_L = `${NOMBRE}(?:\\s+${NOMBRE})*`; // «María Fernanda»
@@ -269,7 +273,7 @@ const LISTA_NOMBRES = new RegExp(
   'gu',
 );
 const PERSONA = new RegExp(
-  `((?:[Ss]e\\s+llama|llamad[ao]|\\bmi\\s+(?:espos|novi|herman|hij|amig|jef|t[ií]|abuel|suegr|prim|cuñad|mam|pap|comadr|compadr)[\\p{L}]*,?)(?=\\s+[A-ZÁÉÍÓÚÑ])|\\bpara(?=\\s+Rosa(?![\\p{L}])))\\s+(${NOMBRE}(?:\\s+${NOMBRE})*(?:\\s+y\\s+${NOMBRE})?)`,
+  `((?:[Ss]e\\s+llama|llamad[ao]|\\bmi\\s+(?:espos|novi|herman|hij|amig|jef|t[ií]|abuel|suegr|prim|cuñad|mam|pap|comadr|compadr)[\\p{L}]*,?)(?=\\s+(?!(?:Oro|Plata)(?![\\p{L}]))[A-ZÁÉÍÓÚÑ])|\\bpara(?=\\s+Rosa(?![\\p{L}])))\\s+(${NOMBRE}(?:\\s+${NOMBRE})*(?:\\s+y\\s+${NOMBRE})?)`,
   'gu',
 );
 const esPregunta = (s) =>
@@ -306,6 +310,13 @@ function sinDestinatarios(t, textos, destino) {
 function sacaTextos(orig) {
   const pregunta = esPregunta(orig);
   orig = orig.replace(/(?<!\p{L})(pa|q)(?=\s)/giu, (x) => (/^q/i.test(x) ? 'que' : 'para'));
+  /* «a nombre de mi hermana, Paola Rivas» */
+  orig = orig.replace(/(a\s+nombre\s+de)\s+mi\s+\p{Ll}+\s*,?\s+(?:que\s+)?(?:se\s+llama\s+)?(?=\p{Lu})/gu, '$1 ');
+  /* «texto: "Feliz cumpleaños", …, nombre: Laura Pineda»: el segundo es quien compra */
+  orig = orig.replace(
+    /((?:texto|diga|frase|leyenda|dice)(?!\p{L}).+?[,;.\n]\s*)(?:(?:mi\s+)?nombre|recibe|destinatario|cliente|a\s+nombre)\s*:\s*(?=\p{Lu})/isu,
+    '$1a nombre de ',
+  );
   const textos = [],
     citas = [],
     destino = new Set(); // los textos que solo dicen para quién es
@@ -384,7 +395,7 @@ function sacaTextos(orig) {
       if (
         !suelto ||
         suelto.length > 60 ||
-        (NO_ES_TEXTO.test(suelto) && !conMayuscula) ||
+        (noEsTexto(suelto) && !conMayuscula) ||
         (pregunta && !conMayuscula) ||
         /^§|@texto/.test(suelto)
       )
@@ -405,6 +416,11 @@ function sacaTextos(orig) {
       (todo, x) => (esLugar(x) ? todo : guarda(x)),
     );
   /* «mi esposa, se llama Rosa», «una Plata para Rosa»: es una persona, no una botella */
+  /* «con los nombres de los novios, Diego & Valeria», «el nombre de mi empresa: Grupo Altamira S.A. de C.V.» */
+  t = t.replace(
+    /(?:con\s+)?(?:(?:el|los|la|las)\s+)?(?:nombres?|iniciales|letras|frase)\s+de\s+(?:mis?|las?|el|los|sus?|nuestr[ao]s?)\s+\p{Ll}+(?:\s+\p{Ll}+)?\s*[,:]\s*(\p{Lu}[\p{L}.&\u2024'’]*(?:\s+(?:(?:de|del|la|los|y|&|e)\s+)*\p{Lu}[\p{L}.&\u2024'’]*)*)/gu,
+    (todo, x) => (esLugar(x) ? todo : ` @texto ${guarda(x)}`),
+  );
   /* «él se llama Memo y ella Lulú» */
   t = t.replace(/(\s+y\s+)(?:ella|[eé]l|su\s+\p{Ll}+)\s+(?:se\s+llama\s+)?(?=\p{Lu}\p{Ll})/gu, '$1');
   let persona = '';
@@ -419,6 +435,7 @@ function sacaTextos(orig) {
   t = t.replace(
     /(?<!\p{L})(?:me\s+llamo|mi\s+nombre(?:\s+completo)?(?:\s+es|\s*:)|(?:va\s+|est[aá]\s+)?a\s+nombre\s+de|(soy))\s+((?:(?:dra?|lic|ing|srt?a?|prof|arq|mtr[oa]|ma|\p{L})\.|\p{L}+)(?:\s+(?!(?:y|e|de(?!\s+la\s|l\s|\s+los\s)|en|a|con|para|por|soy|vivo|estoy|quiero|quisiera|queremos|necesit\p{L}+|ocup\p{L}+|busc\p{L}+|m[aá]nd\p{L}+|dame|me|nos|le|les|te|una?|dos|tengo|mi|desde|gracias|porfa)(?!\p{L}))(?:(?:ma|\p{L})\.|\p{L}+)){0,4})/giu,
     (todo, soy, x) => {
+      if (soy && /^(?:el|la)\s+\p{Lu}/u.test(x)) x = x.replace(/^\S+\s+/, '');
       if (soy && !/^[A-ZÁÉÍÓÚÑ]/.test(x)) return todo;
       if (esLugar(x) || /^(de|del|una?|uno|el|la|los|mayor|menor|nuev[oa]|alguien|qui[eé]n(es)?)(\s|$)/i.test(x))
         return todo;
@@ -426,18 +443,13 @@ function sacaTextos(orig) {
       return ' ';
     },
   );
-  /* «con los nombres de los novios, Diego & Valeria», «el nombre de mi empresa: Grupo Altamira S.A. de C.V.» */
-  t = t.replace(
-    /(?:con\s+)?(?:(?:el|los|la|las)\s+)?(?:nombres?|iniciales|letras|frase)\s+de\s+(?:mis?|las?|el|los|sus?|nuestr[ao]s?)\s+\p{Ll}+(?:\s+\p{Ll}+)?\s*[,:]\s*(\p{Lu}[\p{L}.&\u2024'’]*(?:\s+(?:(?:de|del|la|los|y|&|e)\s+)*\p{Lu}[\p{L}.&\u2024'’]*)*)/gu,
-    (todo, x) => (esLugar(x) ? todo : ` @texto ${guarda(x)}`),
-  );
   const dispara = new RegExp(
     "(?<!(?<!\\p{L})sin\\s+(?:(?:el|los|la|las|su|mi)\\s+)?)((?:con\\s+)?(?:(?:el|los|la|las|un|mi|su|tu)\\s+)?(?:nombres?|letras|iniciales|leyenda|frase|texto)(?:\\s+(?:de|del|que\\s+digan?|sean?|es|son|ser[ií]an?|ser[aá]n?|van?\\s+a\\s+ser|a|por|dice))*\\s*:?|(?:que\\s+)?(?<!(?<!\\p{L})no\\s+)(?:digan?|dice)\\s*:?|grabad[oa]s?(?:\\s+con)?)\\s+([\\p{L}\\d&][\\p{L}\\d &.'’\u2024-]*?)" +
       FIN_TEXTO,
     'giu',
   );
   t = t.replace(dispara, (todo, gatillo, x) =>
-    NO_ES_TEXTO.test(x) ||
+    noEsTexto(x) ||
     (/nombre|letras|iniciales/i.test(gatillo) && /^(?:el|las?|los)\s+\p{Ll}/u.test(x)) ||
     x.length > 60 ||
     (pregunta && !/^[A-ZÁÉÍÓÚÑ\d]/.test(x)) ||

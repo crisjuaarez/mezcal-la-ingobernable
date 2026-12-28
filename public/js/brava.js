@@ -70,6 +70,7 @@ function nombresConMayuscula(orig) {
     );
 }
 function responder(orig) {
+  comoLoDijo = orig;
   orig = sinCortesia(orig.replace(/<\/?[a-z][^>]*>/gi, ' ')) // si pegó algo con formato, solo cuenta el texto
     /* «le quiero poner Ana», «pónganle el nombre Ana», «personalízala con Ana» */
     .replace(
@@ -87,9 +88,35 @@ function responder(orig) {
       /^(?!.*[¿?])(.*?)(?<!\p{L})(?:me|nos)\s+(?:(?:puedes?|pueden|podr[ií]a[sn]?)\s+(?:mandar|enviar|dar|apartar|vender)|mandas|mandan|env[ií]as|env[ií]an|vendes|venden)\s+(?=(?:la|el|las|los|una?|dos|tres|\d+)(?!\p{L}))/iu,
       '$1mándame ',
     )
+    /* «agrega el nombre Sr. Cárdenas a una de las cajas», «y a la otra Sra. Cárdenas» */
+    .replace(
+      /(?<!\p{L})(?:[Aa]gr[eé]ga\p{L}*|[Pp][oó]n\p{L}*|[Gg]r[aá]ba\p{L}*|[Ee]scr[ií]be\p{L}*)\s+(?:el\s+nombre\s+(?:de\s+)?)?["“]?(?!Oro|Plata)(\p{Lu}[\p{L}. ]{1,38}?)["”]?\s+(?:a|en)\s+(una|la\s+otra|otra|la\s+primera|la\s+segunda)(?:\s+de)?(?:\s+(?:las|mis))?(?:\s+cajas?)?[\s.]*$/u,
+      (_, dice, cual) => `${/^una/.test(cual) ? 'una de las cajas' : cual} que diga ${dice}`,
+    )
+    .replace(/^\s*(?:[Yy]\s+)?(?:a|en)\s+la\s+otra\s*[:,]?\s+(?=\p{Lu}(?!ro(?!\p{L})|lata))/u, 'la otra que diga ')
+    /* «para mis hijas Karla y Paola» */
+    .replace(
+      /(?<!\p{L})para\s+mis\s+\p{Ll}+\s*,?\s+(?=\p{Lu}\p{Ll}+(?:\s*,\s*\p{Lu}\p{Ll}+)*\s+y\s+\p{Lu}\p{Ll}+)/gu,
+      'para ',
+    )
+    /* «los nombres: Iris, Olga» */
+    .replace(
+      /^(\s*(?:(?:con\s+)?los\s+)?nombres?\s*(?::|son|ser[ií]an)\s*\p{Lu}[^,]*(?:,\s*\p{Lu}[^,]*)*),\s*(?=\p{Lu}(?:(?!\sy\s)[^,])*$)/u,
+      '$1 y ',
+    )
+    /* «vi su mezcal en una boda y quiero comprar»: la boda ya pasó */
+    .replace(
+      /(?<!\p{L})(?:vi|vimos|prob[eé]|probamos|tom[eé]|conoc[ií]|me\s+(?:regalaron|dieron|recomendaron|hablaron))\s(?![^.,;?!]*(?:caja|oro|plata|rosa|botella|personali))[^.,;?!]{3,60}?\s*[,.]?\s+(?:(?:y|pero|e)\s+)?(?=(?:quiero|quisiera|me\s+(?:interesa|gustar|late)|busco|necesito|cu[aá]nt|qu[eé]\s+precio)(?!\p{L}))/iu,
+      '',
+    )
+    /* «la que tenía hojuelas doradas» */
+    .replace(
+      /(?<!\p{L})(la|una|botella)\s+(?:que\s+(?:ten[ií]a|tiene|trae|lleva)|con|de)\s+(?:las?\s+)?hojuelas\s+(dorad|platead|rosad?)[ao]s(?!\p{L})/giu,
+      (_, la, color) => `${la} de ${/^d/i.test(color) ? 'oro' : /^p/i.test(color) ? 'plata' : 'oro rosa'}`,
+    )
     /* «la caja con hojuelas de Oro»: es la botella que quiere, no una pregunta por las hojuelas */
     .replace(
-      /((?:cajas?|botellas?|regalo|personalizad[ao]s?|una|la|otra)\s+(?:de|con)\s+)(?:las?\s+)?hojuelas?\s+de\s+(?=oro|plata)/giu,
+      /((?:cajas?|botellas?|regalo|personalizad[ao]s?|una|la|otra|mezcal(?:es)?)\s+(?:de|con)\s+)(?:las?\s+)?hojuelas?\s+de\s+(?=oro|plata)/giu,
       '$1',
     );
   orig = nombresConMayuscula(orig);
@@ -107,7 +134,11 @@ function responder(orig) {
     anterior &&
     (/^(deshacer|deshaz\w*|undo)(?: (?:eso|esto|el ultimo cambio|lo ultimo|el cambio))?$|como estaba/.test(s) ||
       /* «déjalas» solo deshace si se acaba de cambiar algo; después de «¿y si quito…?» es dejar todo igual */
-      (recienCambio && /^(no )?(mejor )?(si )?dej(ala|alo|alas|alos)$/.test(s.replace(/ ?,/g, ''))))
+      (recienCambio && /^(no )?(mejor )?(si )?dej(ala|alo|alas|alos)$/.test(s.replace(/ ?,/g, ''))) ||
+      (recienCambio &&
+        /^(?:(?:no|ay|mejor|bueno|siempre si|,) ?)*(?:olvidal[ao]s?|regresal[ao]s?|devuelvel[ao]s?|vuelvel[ao]s? a poner|ponl[ao]s? (?:otra vez|de nuevo|de vuelta))$/.test(
+          s,
+        )))
   ) {
     recienCambio = false;
     Pedido.restaura(anterior);
@@ -129,6 +160,11 @@ function responder(orig) {
   recienCambio = JSON.stringify(foto) != JSON.stringify(Pedido.foto());
   if (recienCambio) {
     anterior = foto;
+    const tocadas = Pedido.cajas.filter((c, i) => {
+      const era = foto.cajas[i];
+      return !era || era.tipo != c.tipo || era.botella != c.botella || era.texto != c.texto;
+    });
+    cajaTocada = tocadas.length == 1 && Pedido.cajas.length >= foto.cajas.length ? tocadas[0] : null;
     /* cambió la Oro por la Rosa: por si dice «bueno, las dos» */
     const [sale, entra] = [1, -1].map((v) =>
       METAL.filter((k) => Math.sign((foto.botellas[k] || 0) - Pedido.cuenta(k)) == v),
@@ -224,10 +260,17 @@ function contesta(orig, s) {
   p.paraQuien =
     l.some((r) => r.id == 'caja' && !r.quita) &&
     [...p.limpio.matchAll(/(?:\bpara|cajas?:|,|\by)\s+(\p{Lu}\p{L}+)/gu)].filter((m) => !esLugar(m[1])).length > 1;
+  /* «Caja personalizada, botella Oro, texto: "…", envío a Zamora»: el pedido en forma de ficha */
+  const ficha =
+    !p.pregunta &&
+    /^[\s,]*(?:\d+ )?@/.test(p.x) &&
+    l.some((x) => esCaja(x.id) && !x.quita && (x.textos.length || x.botellas.length)) &&
+    (p.ciudad || p.nombre || p.direccion || p.fecha);
   const pide =
-    PIDE.test(s) &&
-    !/\b(por que|saber|se puede|puedo|podria|pregunt\w*)\b/.test(s) &&
-    (!p.pregunta || /\b(quiero|dame|me (das|da|vendes?|apartas?|pones?|mandas?|manda|puedes? \w+))\b/.test(s));
+    ficha ||
+    (PIDE.test(s) &&
+      !/\b(por que|saber|se puede|puedo|podria|pregunt\w*)\b/.test(s) &&
+      (!p.pregunta || /\b(quiero|dame|me (das|da|vendes?|apartas?|pones?|mandas?|manda|puedes? \w+))\b/.test(s)));
 
   if (p.noExiste && !l.length) return { t: [NO_EXISTE(p.noExiste)], q: verPedido() };
   /* «quiero 2 oro y quiero saber cuánto tarda»: el pedido está dicho completo, aunque pregunte algo más */
@@ -244,7 +287,7 @@ function contesta(orig, s) {
   for (const paso of TURNO) {
     const r = paso(c);
     if (r) {
-      if (tm.length && !l.length) ultimoTema = tm[0];
+      if (c.tema || (tm.length && !l.length)) ultimoTema = c.tema || tm[0];
       return r;
     }
   }
@@ -404,6 +447,27 @@ function cambioDeUnaLectura({ orig, p }) {
   if (directo) return tarjetaPedido(directo, p);
   /* lleva de varias → «quita una»: ¿cuál? */
   const hay = METAL.filter((k) => Pedido.cuenta(k));
+  /* lleva 6 Oro → «4»: ¿son en total o son más? */
+  const solo =
+    hay.length == 1 &&
+    !Pedido.cajas.length &&
+    !p.pregunta &&
+    !p.antes.renglones &&
+    !p.antes.sueltas &&
+    !p.antes.texto &&
+    /^(?:(?:bueno|mejor|no|ok|entonces|pues|,) )*(\d{1,2})$/.exec(p.x);
+  if (solo && +solo[1] && +solo[1] != Pedido.cuenta(hay[0]) && +solo[1] <= TOPE) {
+    const n = +solo[1],
+      era = Pedido.cuenta(hay[0]);
+    if (/^\W*(?:bueno|mejor|no|ok|entonces|pues)(?!\p{L})/iu.test(comoLoDijo)) {
+      Pedido.pon(hay[0], n);
+      return cierra(`${n > 1 ? 'Quedan' : 'Queda'} ${n} × ${producto(hay[0]).n}, en lugar de ${era}.`);
+    }
+    return {
+      t: [`¿Dejo ${n} en lugar de ${era}, o sumo ${n}?`],
+      q: [`Deja ${n} ${producto(hay[0]).n}`, `Agrega ${n} ${producto(hay[0]).n}`],
+    };
+  }
   if (
     !p.pregunta &&
     hay.length + Pedido.cajas.length > 1 &&
@@ -446,6 +510,79 @@ function completa(c) {
     /^(?:(?:ok|va|si|pues|y|,) )*con (?:la |el )?(?:de )?@\w+$/.test(p.x)
   )
     return agrega(p, [{ ...vista0, botellas: [l[0].id] }]);
+  /* «dos de las de 900» → «una y una» */
+  if (
+    antes.eds &&
+    antes.sueltas == 2 &&
+    !l.length &&
+    !p.pregunta &&
+    /^(?:(?:ok|va|si|pues|,) )*(?:1 y 1|1 de cada (?:1|una)|1 y otra|una y una|las (?:2|dos)|ambas)$/.test(p.x)
+  )
+    return agrega(
+      p,
+      antes.eds.map((k) => uno(k)),
+    );
+  /* «¿la Oro es más cara que la Plata?» */
+  if (p.pregunta && l.length == 2 && l[0].id != l[1].id && /\bmas (?:car|barat|economic)\w*\b/.test(s)) {
+    const [a, b] = l.map((r) => producto(r.id));
+    return {
+      t: [
+        a.$ == b.$
+          ? `Cuestan lo mismo: la ${a.n} y la ${b.n}, ${px(a)} cada una.`
+          : `La ${a.n} cuesta ${px(a)} y la ${b.n}, ${px(b)}: ${$(Math.abs(a.$ - b.$))} de diferencia.`,
+      ],
+      q: ['¿Qué diferencia hay?', `Quiero una ${a.n}`, `Quiero una ${b.n}`],
+    };
+  }
+  /* viendo la Oro → «serían 2 y una de Plata» */
+  const esasY =
+    !p.pregunta &&
+    /^(?:(?:serian?|son|quiero|dame|mandame|ponme|ok|si|va|,) )*(\d+)(?: de es[ao]s)? (?:y|mas|con) (\d+) (?:de )?@(plata|oro|rosa)$/.exec(
+      p.x,
+    );
+  if (esasY && +esasY[1] <= TOPE && l.length == 1) {
+    if (vista0 && METAL.includes(vista0.id) && vista0.id != esasY[3])
+      return agrega(p, [uno(vista0.id, +esasY[1]), uno(esasY[3], +esasY[2])]);
+    const r = agrega(p, [uno(esasY[3], +esasY[2])]);
+    hilo = { sueltas: +esasY[1] };
+    r.t.push(`¿Y ${+esasY[1] > 1 ? `las otras ${esasY[1]}` : 'la otra'}, de cuál?`);
+    r.q = METAL.filter((k) => k != esasY[3]).map((k) => `Agrega ${esasY[1]} ${producto(k).n}`);
+    return r;
+  }
+  /* «un regalo para mi mamá, Oro Rosa, con su nombre Guadalupe»: con nombre es en caja */
+  if (
+    p.textos.length == 1 &&
+    l.length == 1 &&
+    METAL.includes(l[0].id) &&
+    l[0].n == 1 &&
+    !l[0].quita &&
+    !p.pregunta &&
+    !Pedido.cajas.length &&
+    /\bregal\w*/.test(s)
+  )
+    return agrega(p, [{ ...uno('pers'), botellas: [l[0].id], textos: p.textos }]);
+  /* «quiero algo especial con su nombre: Don Eusebio» */
+  if (
+    p.texto &&
+    p.textos.length == 1 &&
+    !l.length &&
+    !Pedido.piezas() &&
+    !p.pregunta &&
+    !antes.renglones &&
+    !antes.cuantas &&
+    !/\bcada\b/.test(s) &&
+    !p.sueltas &&
+    /\b(?:nombre|letras|frase|leyenda|iniciales)\b/.test(s) &&
+    c.tm.every((k) => ['cual', 'regalo', 'fiestas', 'pedido'].includes(k))
+  ) {
+    hilo = { renglones: [{ ...uno('pers'), textos: [p.texto] }], cotizo: true };
+    return {
+      t: [
+        `Eso va en la caja personalizada, ${px(producto('pers'))}: la botella que elijas, llavero, caballitos y botana, con «${esc(p.texto)}» en la caja. ¿Con cuál botella?`,
+      ],
+      q: METAL.map((k) => 'Con ' + producto(k).n),
+    };
+  }
   /* cotizó 40 cajas personalizadas → «agrega 40 con la Plata que digan Grupo Norte» */
   const deEsas =
     vista0 &&
@@ -466,6 +603,46 @@ function completa(c) {
         textos: p.texto ? Array(n).fill(p.texto) : [],
       },
     ]);
+  }
+  /* cotizó 12 cajas (o una con su nombre) → «con Plata todas» */
+  if (
+    vista0 &&
+    esCaja(vista0.id) &&
+    antes.renglones.length == 1 &&
+    (vista0.n > 1 || (vista0.textos || []).length) &&
+    !(vista0.botellas || []).length &&
+    !p.pregunta &&
+    l.length == 1 &&
+    METAL.includes(l[0].id) &&
+    !l[0].quita &&
+    /^(?:(?:ok|va|si|pues|y|todas|que sean|quiero|,) )*(?:con|de) (?:la )?(?:de )?@\w+(?: (?:todas|cada 1|para todas|en todas))?$/.test(
+      p.x,
+    )
+  )
+    return agrega(p, [{ ...vista0, botellas: Array(vista0.n).fill(l[0].id) }]);
+  /* cotizó 12 cajas con el nombre de la empresa → «Constructora Halcón» */
+  if (
+    vista0 &&
+    vista0.id == 'pers' &&
+    vista0.n > 1 &&
+    antes.renglones.length == 1 &&
+    !(vista0.textos || []).length &&
+    !l.length &&
+    !p.pregunta &&
+    !p.ciudad &&
+    !p.sueltas &&
+    /^[^\p{L}]*\p{Lu}[\p{L}\d.&'’ ]{2,40}[.!\s]*$/u.test(orig) &&
+    pareceNombre(orig.trim()) != 'no'
+  ) {
+    const dice = p.texto || orig.trim().replace(/[.!]+$/, '');
+    hilo = { renglones: [{ ...vista0, textos: Array(vista0.n).fill(dice) }], cotizo: true };
+    if ((vista0.botellas || []).length) return agrega(p, hilo.renglones);
+    return {
+      t: [
+        `${vista0.n} cajas personalizadas, todas con «${esc(dice)}»: ${$(vista0.n * producto('pers').$ + N.envio)} con envío. ¿Con cuál botella?`,
+      ],
+      q: METAL.map((k) => `Con ${producto(k).n} todas`),
+    };
   }
   /* viendo la caja → «¿y puedo escoger la Oro?» */
   if (
@@ -500,6 +677,11 @@ function completa(c) {
   /* «¿de qué es el llavero?» → «¿los puedo comprar aparte?» */
   if (ultimoTema == 'contenido' && !l.length && p.pregunta && /\b(?:aparte|por separado|suelt[ao]s?)\b/.test(s))
     return R.contenido('llavero aparte', p);
+  /* «¿son caballitos de vidrio?» → «¿cuántos trae?» */
+  if (ultimoTema == 'contenido' && /^(?:y )?cuant[oa]s (?:trae|traen|son|vienen|incluye|incluyen|lleva)$/.test(s)) {
+    c.tema = 'contenido';
+    return R.contenido('caballitos', p);
+  }
   /* «¿la personalizada tarda más?» → «¿cuánto más?» */
   if (/^(?:y )?(?:como )?cuanto mas$/.test(s) && ultimoTema == 'entrega')
     return R.entrega('personalizada tarda mas', p);
@@ -640,6 +822,31 @@ function respondePropuesta(c) {
     const cual = m && antes.opciones[m[1] == 'ultima' ? antes.opciones.length - 1 : k];
     if (cual) return agrega(p, cual);
   }
+  if (
+    antes.dosNombres &&
+    Pedido.cajas.length == 1 &&
+    !p.pregunta &&
+    !l.length &&
+    parteNombres(orig).length > 1 &&
+    parteNombres(orig).every((x) => /^\p{Lu}/u.test(x))
+  ) {
+    Pedido.cajas[0].texto = orig
+      .trim()
+      .replace(/[.!]+$/, '')
+      .slice(0, 60);
+    return cierra(`Listo, la caja dice «${esc(Pedido.cajas[0].texto)}».`);
+  }
+  /* «Salud, compadre, Rogelio» → «mejor nomás el nombre» */
+  if (
+    antes.soloEso &&
+    !p.pregunta &&
+    !l.length &&
+    Pedido.cajas.includes(antes.enEsa) &&
+    /\b(?:solo|nomas|nada mas|unicamente)\b.*\b(?:nombre|eso|ese)\b/.test(s)
+  ) {
+    antes.enEsa.texto = antes.soloEso;
+    return cierra(`Listo, la caja dice solo «${esc(antes.soloEso)}».`);
+  }
   /* «¿le caben dos renglones?» → «Jubilación 2027» */
   const conTextoYa = Pedido.cajas.filter((c) => c.texto);
   if (antes.otroRenglon && conTextoYa.length == 1 && !p.pregunta && !l.length && !p.ciudad) {
@@ -647,6 +854,7 @@ function respondePropuesta(c) {
     if (/^(?:\p{Lu}|\d)/u.test(mas) && !FRENA.test(s)) {
       p.fecha = undefined;
       conTextoYa[0].texto = `${conTextoYa[0].texto}, ${mas}`.slice(0, 60);
+      hilo = { soloEso: mas, enEsa: conTextoYa[0] };
       return cierra(`Listo, la caja ahora dice «${esc(conTextoYa[0].texto)}».`);
     }
   }
@@ -864,6 +1072,54 @@ function preguntaDelPedido(c) {
     };
   }
 
+  /* la caja dice «Don Eusebio» → «¿puede decir también 70 años?» */
+  const suTexto = Pedido.cajas.filter((c) => c.texto);
+  const tambien =
+    p.pregunta &&
+    suTexto.length == 1 &&
+    /(?<!\p{L})(?:decir|diga|poner\p{L}*|agregar\p{L}*|llevar|pong\p{L}*|grab\p{L}*)(?!\p{L}).*?(?:tambi[eé]n|adem[aá]s)\s+([\p{L}\d][^?]{1,30}?)[\s?]*$/iu.exec(
+      orig,
+    );
+  if (tambien && !l.length && !/^(?:la|el|una?|su|mi|algo|otr[ao]|m[aá]s|de|en)(?!\p{L})/iu.test(tambien[1])) {
+    const [caja] = suTexto,
+      queda = `${caja.texto}, ${tambien[1]}`.slice(0, 60);
+    hilo = {
+      accion: () => {
+        caja.texto = queda;
+        return `Listo, la caja dice «${esc(queda)}».`;
+      },
+    };
+    return { t: [`Sí. Quedaría «${esc(queda)}». ¿Lo dejo así?`], q: ['Sí, así', 'No, como estaba'] };
+  }
+  /* la caja dice «Salud, compadre» → «¿le puedes poner también su nombre?» */
+  if (
+    p.pregunta &&
+    suTexto.length == 1 &&
+    Pedido.cajas.length == 1 &&
+    !l.length &&
+    !p.textos.length &&
+    /\btambien\b.*\bnombre\b|\bnombre\b.*\btambien\b/.test(s)
+  ) {
+    hilo = { otroRenglon: true };
+    return { t: [`Sí, junto a «${esc(suTexto[0].texto)}». ¿Qué nombre va?`], q: [] };
+  }
+  /* la caja dice «Ernesto» → «¿y si quiero dos nombres?» */
+  if (
+    p.pregunta &&
+    Pedido.cajas.length == 1 &&
+    Pedido.cajas[0].tipo == 'pers' &&
+    !l.length &&
+    !p.textos.length &&
+    /\b(?:dos|2|mas|varios|otro) nombres?\b/.test(s)
+  ) {
+    hilo = { dosNombres: true };
+    return {
+      t: [
+        `Los dos caben en la misma caja, por ejemplo «Ernesto y Sofía» (largo máximo: ${dato('maxLetras', 'cuántas letras caben')}), o una caja para cada quien: otros ${$(producto('pers').$)}. ¿Qué nombres van?`,
+      ],
+      q: ['Ver mi pedido'],
+    };
+  }
   /* lleva una caja → «¿la caja puede decir "70 años"?»: es la suya, no otra */
   if (
     p.pregunta &&
@@ -1373,7 +1629,7 @@ function corrigePedido(c) {
     !p.texto &&
     !p.pregunta &&
     !duro &&
-    /\b(?:con|son|van|lleven?|pon\w*|quiero) .*\bnombres?\b/.test(s) &&
+    /\b(?:con|son|van|lleven?|pon\w*|quiero) .*\b(?:nombres?|iniciales|apellidos?)\b/.test(s) &&
     !/\bsin nombre/.test(s)
   ) {
     hilo = { texto: true };
@@ -1544,6 +1800,15 @@ function sinProducto(c) {
       };
     }
     hilo = { sueltas: p.sueltas };
+    /* «dos de las de 900» */
+    if (/\bde (?:las )?(?:de )?(?:a )?\$? ?900\b/.test(s)) {
+      const n = p.sueltas;
+      hilo.eds = ['oro', 'rosa'];
+      return {
+        t: [`De ${$(producto('oro').$)} hay dos: Oro 24K y Oro Rosa. ¿Cuál${n > 1 ? 'es' : ''} quieres?`],
+        q: [n == 2 ? '1 Oro 24K y 1 Oro Rosa' : '', `${n} Oro 24K`, `${n} Oro Rosa`].filter(Boolean),
+      };
+    }
     return {
       t: [`¿${p.sueltas} de cuál? Elige y te hago la cuenta.`],
       c: ['precios'],
@@ -1715,6 +1980,8 @@ function porTema(todos, p) {
             /\b(\d{1,2}) (?:de mis |de nuestros )?(?:client|person|emplead|invitad|amig|companer|colaborador|socio|padrino|regal|obsequi|prim[oa]|herman|compadr|comadr|jef|doctor|maestr|ti[oa]s|abuel|suegr|cunad|sobrin|ahijad|niet|hij|vecin|familiar)/g,
           ),
       ].map((m) => +m[1]),
+      /* «para mis padrinos, son 6» */
+      +(/\bson (?:como |unos )?(\d{1,2})\b(?! (?:de|para|pesos))/.exec(numeros(p.s).replace(/ +/g, ' ')) || [])[1] || 0,
     );
     hilo = n > 1 && n <= TOPE ? { cajas: true, cuantas: n } : { cajas: true };
   }

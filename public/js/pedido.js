@@ -179,7 +179,7 @@ const Pedido = (() => {
     const dicen = p.renglones.filter((r) => r.id == 'pers' && !r.quita).flatMap((r) => r.textos.filter(Boolean));
     const k = hechos.indexOf(`Agregué ${di(sumadas.pers, 'pers')}.`);
     if (k >= 0 && dicen.length && dicen.length < 7)
-      hechos[k] = `Agregué ${di(sumadas.pers, 'pers')} (${juntaY([...new Set(dicen)].map((x) => `«${esc(x)}»`))}).`;
+      hechos[k] = `Agregué ${di(sumadas.pers, 'pers')} (${juntaY([...new Set(dicen)].map((x) => `«${x}»`))}).`;
     return hechos;
   }
 

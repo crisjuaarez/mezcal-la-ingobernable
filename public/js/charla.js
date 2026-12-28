@@ -60,7 +60,7 @@ const POR_CONFIRMAR = [
     'si mandan foto antes de enviarlo',
   ],
   [
-    /\b(?:que|cual) (?:tipo de )?letra\b|en que letra|tipografia|\blaser\b|a mano\b.*\bgrab|\bgrab\w* a mano\b/,
+    /^a color(?:es)?$|\b(?:letras?|grabado|nombre|placa)\b.*\b(?:dorad|platead)[ao]s?\b(?!.*\bcaja)|\b(?:dorad|platead)[ao]s?\b.*\b(?:letras?|grabado|placa)\b|\bque color(?:es)? (?:es|son|va|van|lleva)\b.*\b(?:letra|grabado|nombre)|\b(?:letra|grabado|nombre)\w*\b.*\b(?:a color|que color|de color)|\b(?:que|cual) (?:tipo de )?letra\b|en que letra|tipografia|\blaser\b|a mano\b.*\bgrab|\bgrab\w* a mano\b/,
     'Tipo de letra y acabado de la placa',
     'acabadoPlaca',
     'cómo se graba y con qué letra',
@@ -397,6 +397,18 @@ const ANTES = [
 ];
 
 const DESPUES = [
+  /* «¿es para mujer?», «¿le gusta a los hombres?» */
+  [
+    /^(?:y )?(?:es|son|seria) (?:mas )?(?:para|de) (?:1 |una? |las? |los? )?(?:mujer|hombre|dama|caballero|senora|senor|viejit|joven)\w*$/,
+    () => ({
+      t: ['Es para quien la disfrute. Cambian las hojuelas, no para quién es.'],
+      q: conPedido(['Ver mi pedido'], ['¿Qué diferencia hay?', '¿Cuánto cuesta?']),
+    }),
+  ],
+  /* «¿y mañana?», después de preguntar por hoy */
+  [/^(?:y )?(?:pasado )?manana$/, (p) => R.entrega('para manana', p)],
+  /* «ni modo, va» */
+  [/^(?:(?:bueno|va|ok|pues|dale|sale|,) ?){2,}$/, () => (Pedido.piezas() ? R.pedido() : null)],
   /* «se trabó tu página» */
   [
     /\b(?:se )?(?:trab(?:o|a|ad[ao]|ando)|congel(?:o|ad[ao])|cicl\w*)\b|no (?:carga|abre|funciona|jala|hace nada|(?:me |se |le )*(?:aparece|sale|deja|responde))|\bboton\b|(?:pagina|sitio)\b.*\b(?:lent[ao]|falla|error)/,
@@ -505,7 +517,7 @@ const DESPUES = [
   ],
   /* «¿me la guardas?», «apártamela hasta el viernes» */
   [
-    /\b(?:guard|apart|separ)\w*(?!.*\b(?:refri\w*|congel\w*|frio|datos)\b)/,
+    /\b(?:guard|separ|apart(?!e\b))\w*(?!.*\b(?:refri\w*|congel\w*|frio|datos)\b)/,
     () => ({
       t: [
         `Apartar una pieza: ${dato('apartado', 'si apartan y por cuánto tiempo')}. Se aparta por WhatsApp, no desde aquí: manda tu pedido y pregúntalo ahí.`,

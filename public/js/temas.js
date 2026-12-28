@@ -206,7 +206,7 @@ const TEMAS = [
   ['material', /(caja|cajas).*(madera|material|carton|hech[ao]s?)|de que (es|son) (la|las) cajas?|que madera/],
   [
     'viene_en_caja',
-    /(viene|vienen|llega|llegan|incluyen?|traen?|mandan|van) (en |con )?(su |una )?(caja|empaque|estuche)\b(?!.*regalo)|botella.* sin caja/,
+    /\b(?:bien|como) (?:empacad\w*|protegid\w*|envuelt\w*|embalad\w*)|\bempacan\b|(viene|vienen|llega|llegan|incluyen?|traen?|mandan|van) (en |con )?(su |una )?(caja|empaque|estuche)\b(?!.*regalo)|botella.* sin caja/,
   ],
   [
     'nombre_marca',
@@ -248,7 +248,7 @@ const TEMAS = [
   ],
   [
     'mayoreo',
-    /mayoreo|mayorista|\b\d+ (?:botellas |cajas |piezas )?(?:al|por|cada) (?:mes|semana)\b|para empresas\b|corporativ|distribu|revend|vender (su|tu|el|este) mezcal|(en|para) mi (tienda|negocio|bar|restaurante?|hotel)|\bcajas? (?:de|con) (?:6|10|12|18|20|24|doce|seis|veinticuatro)\b|evento|(?<!regalo de )\bboda|restaurant|\bbar\b|descuento|promo|volumen/,
+    /mayoreo|mayorista|\b\d+ (?:botellas |cajas |piezas )?(?:al|por|cada) (?:mes|semana)\b|para empresas\b|corporativ|distribu|revend|vender (su|tu|el|este) mezcal|(en|para) mi (tienda|negocio|bar|restaurante?|hotel)|\bcajas? (?:de|con) (?:6|10|12|18|20|24|doce|seis|veinticuatro)\b|evento|(?<!(?:regalo|padrinos?|madrinas?|aniversario|damas) de )\bboda|restaurant|\bbar\b|descuento|promo|volumen/,
   ],
   [
     'ia',
@@ -273,11 +273,11 @@ const TEMAS = [
   ],
   [
     'cual',
-    /recomiend|recomendacion|\balgo (?:que (?:se vea|sea|este|luzca) )?(?:muy |mas )?(especial|bonito|diferente|original|elegante|bueno|chido|rico|padre|fino|lujos[ao]|presentable|formal)\b|cual (?:(?:le|les|me|nos) )?(?:puede|podria|va a|crees que (?:le|les) )? ?(?:conviene|elijo|compro|escojo|llevo|gust\w*|das|darias|pongo|queda mejor)|cual es (la |el )?(mejor|mas)|se vende mas|(?:compra|piden|pide|se lleva)n? mas\b|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
+    /\bno (?:toma|tomo|toman|tomamos|bebe|beben) (?:mucho|casi|tanto)|recomiend|recomendacion|\balgo (?:que (?:se vea|sea|este|luzca) )?(?:muy |mas )?(especial|bonito|diferente|original|elegante|bueno|chido|rico|padre|fino|lujos[ao]|presentable|formal)\b|cual (?:(?:le|les|me|nos) )?(?:puede|podria|va a|crees que (?:le|les) )? ?(?:conviene|elijo|compro|escojo|llevo|gust\w*|das|darias|pongo|queda mejor)|cual es (la |el )?(mejor|mas)|se vende mas|(?:compra|piden|pide|se lleva)n? mas\b|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
   ],
   [
     'regalo',
-    /regal(?!as\b|ame|eme|enme|a\b (un|una|info))|\b(paquete|combo|kit)\b|(con|que lleve|que tenga) su nombre|navidad|\breyes\b|\bgradu(a|o|acion)\b|cumple|aniversario|\bmis? (papas?|mamas?|novi[ao]|jef[ea]s?|espos[ao]|herman[ao]s?|amig[ao]s?|suegr[ao]s?|compadres?|comadres?|ti[ao]s?|abuel[ao]s?|padrin[ao]s?|madrinas?|prim[ao]s?|cunad[ao]s?|hij[ao]s?|soci[ao]s?|sobrin[ao]s?|niet[ao]s?|ahijad[ao]s?|maestr[ao]s?|client[ea]s?|doctora?)\b|para un detalle/,
+    /regal(?!as\b|ame|eme|enme|a\b (un|una|info))|\b(paquete|combo|kit)\b|(con|que lleve|que tenga) su nombre|navidad|\breyes\b|\bgradu(a|o|acion)\b|cumple|aniversario|\bdias? de (?:la|las|los|el|mi)? ?(?:madres?|padres?|mamas?|papas?|abuel\w*|maestr\w*|amistad|san valentin)\b|san valentin|\bmis? (papas?|mamas?|novi[ao]|jef[ea]s?|espos[ao]|herman[ao]s?|amig[ao]s?|suegr[ao]s?|compadres?|comadres?|ti[ao]s?|abuel[ao]s?|padrin[ao]s?|madrinas?|prim[ao]s?|cunad[ao]s?|hij[ao]s?|soci[ao]s?|sobrin[ao]s?|niet[ao]s?|ahijad[ao]s?|maestr[ao]s?|client[ea]s?|doctora?)\b|para un detalle/,
   ],
   [
     'comopido',
@@ -289,7 +289,7 @@ const TEMAS = [
   ],
   [
     'pedido',
-    /\b(esta|todo) bien( asi)?$|^asi esta bien|\bes todo$|\bconfirm(o|ar|ado|amos)\b(?! (el envio|los))|mi pedido|carrito|me l[ao]s? llevo|l[ao]s? quiero$|eso es todo|^es todo|^nada mas$|cerramos|\btotal\b|comprar|ordenar|\bpedir\b|finaliz|cerrar|quiero (uno|una|mezcal|comprar)|cuanto (llevo|debo|te debo|es|seria|va|va a ser|seria todo)( todo| en total| por todo)?$|como (?:va|vamos|quedo|queda)(?: mi pedido| todo| la cuenta)?$|cuant[oa]s? (llevo|es todo|debo|quedo|queda|salio|van|tengo|botellas llevo|cajas llevo)|que (llevo|traigo|pedi)$|mi cuenta$/,
+    /\b(esta|todo) bien( asi)?$|^asi esta bien|\bes todo$|\bconfirm(o|ar|ado|amos)\b(?! (el envio|los))|mi pedido|carrito|me l[ao]s? llevo|l[ao]s? quiero$|eso es todo|^es todo|^nada mas$|cerramos|\btotal\b|comprar|ordenar|\bpedir\b|finaliz|cerrar|quiero (uno|una|mezcal|comprar)|cuanto (llevo|debo|te debo|es|seria|va|va a ser|seria todo)( todo| en total| por todo)?$|(?:como|asi) (?:va|vamos|quedo|queda|esta)(?: mi pedido| todo| la cuenta)?$|cuant[oa]s? (llevo|es todo|debo|quedo|queda|salio|van|tengo|botellas llevo|cajas llevo)|que (llevo|traigo|pedi)$|mi cuenta$/,
   ],
   [
     'queja',
@@ -714,7 +714,21 @@ const R = {
     c: pregunta('existencia'),
     q: ['¿Cuánto cuesta?', '¿Cuánto tarda el envío?'],
   }),
-  extremo: (s) => {
+  extremo: (s, p_) => {
+    /* «¿la Rosa es más cara?»: pregunta por esa, no por la más cara de todas */
+    const esa = p_ && p_.pregunta && p_.renglones.length == 1 && producto(p_.renglones[0].id);
+    if (esa) {
+      const otras = N.prod.filter((q) => q.id != esa.id && esCaja(q.id) == esCaja(esa.id));
+      const dif = otras.map((q) =>
+        q.$ == esa.$
+          ? `lo mismo que la ${q.n}`
+          : `${$(Math.abs(esa.$ - q.$))} ${esa.$ > q.$ ? 'más' : 'menos'} que la ${q.n}`,
+      );
+      return {
+        t: [`La <b>${esa.n}</b> cuesta ${px(esa)}: ${juntaY(dif)}.`],
+        q: [`Quiero una ${esa.n}`, '¿Qué diferencia hay?'],
+      };
+    }
     const deMas = /mas (car|fin)/.test(s);
     const orden = [...N.prod].sort((a, b) => a.$ - b.$);
     const p = deMas ? orden[orden.length - 1] : orden[0];
