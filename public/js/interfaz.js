@@ -321,7 +321,13 @@ if (typeof Juego == 'undefined')
      Hasta MUCHAS se muestran una por una; de ahí en adelante se juntan las que son iguales y se puede apartar una para hacerla distinta. */
   const MUCHAS = 6;
   const deTipo = (tipo) => Pedido.cajas.filter((c) => c.tipo == tipo);
-  const cuales = (l, ix) => (ix == '*' ? l : String(ix).split(',').map((i) => l[+i])).filter(Boolean);
+  const cuales = (l, ix) =>
+    (ix == '*'
+      ? l
+      : String(ix)
+          .split(',')
+          .map((i) => l[+i])
+    ).filter(Boolean);
   const aparte = new WeakMap(); // cajas que el cliente apartó para darles otro nombre u otra botella
   const grupos = (l) => {
     if (l.length <= MUCHAS) return l.map((_, i) => [i]);
@@ -391,7 +397,7 @@ if (typeof Juego == 'undefined')
   ${pers ? '<figure class="muestra"><div class="placa"></div><figcaption>Vista de muestra. El acabado de la placa te lo confirman por WhatsApp.</figcaption></figure>' : ''}
   ${seccion('pers')}${seccion('caja')}
   <div class="ren"><span>Envío a todo México</span><span>${$(N.envio)}</span><span class="tot">Total</span><span class="tot" data-total aria-live="polite"></span></div>
-  <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label>${datos.direccion ? '<label for="fDir">Dirección<input id="fDir" data-d="direccion" maxlength="120" autocomplete="street-address"></label>' : ''}<label for="fFec">¿Para qué fecha? <small>Opcional</small><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
+  <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label><label for="fDir"><span>Dirección <small>Opcional</small></span><input id="fDir" data-d="direccion" maxlength="140" autocomplete="street-address" placeholder="Calle, número, colonia y C.P."></label><label for="fFec"><span>¿Para qué fecha? <small>Opcional</small></span><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
   <label class="edad" for="fEdad"><input id="fEdad" type="checkbox">Soy mayor de 18 años</label><p class="err" role="alert" hidden></p>
   <div class="acc"><a class="btn" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a><button type="button" class="btn sec" data-copia>Copiar pedido</button></div>
   <p class="nota">Estos datos se quedan en tu navegador hasta que mandas el mensaje.</p>
@@ -407,9 +413,10 @@ if (typeof Juego == 'undefined')
         '<h3 tabindex="-1">Tu pedido está vacío</h3><div class="chips"><button type="button" class="chip">¿Cuánto cuesta?</button></div>';
       return;
     }
-    const llave = [...METAL.map((k) => !!Pedido.cuenta(k)), deTipo('caja').length, deTipo('pers').length, !!datos.direccion].join();
+    const llave = [...METAL.map((k) => !!Pedido.cuenta(k)), deTipo('caja').length, deTipo('pers').length].join();
     if (todo || tarjeta.dataset.llave != llave) {
-      if (tarjeta.contains(document.activeElement) && document.activeElement.dataset.texto) document.activeElement.blur();
+      if (tarjeta.contains(document.activeElement) && document.activeElement.dataset.texto)
+        document.activeElement.blur();
       tarjeta.dataset.llave = llave;
       armaPedido();
     }
@@ -436,8 +443,35 @@ if (typeof Juego == 'undefined')
     tarjeta.querySelector('[data-wa]').href = waURL(textoPedido());
   }
 
+  /* la barra de abajo: «Ver pedido» o, con la tarjeta a la vista, «Pedir por WhatsApp» */
+  const observa = (f, rootMargin) =>
+    'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach(f), { root: log, rootMargin });
+  const viendo = observa((x) => x.target == tarjeta && marcaBarra(x.isIntersecting), '-35% 0px -20% 0px');
+  /* con el botón de la tarjeta en pantalla, la barra solo dice el total: no hay dos botones iguales */
+  const boton = observa((x) => x.target.isConnected && barra.classList.toggle('calma', x.isIntersecting), '0px');
+  let vigilada = null;
+  function marcaBarra(si) {
+    si = si && !!Pedido.piezas();
+    barra.classList.toggle('pide', si);
+    barra.querySelector('b').textContent = si ? 'Pedir por WhatsApp' : 'Ver pedido';
+  }
+  let botonVisto = null;
+  function vigila() {
+    const b = tarjeta && tarjeta.querySelector('[data-wa]');
+    if (boton && b != botonVisto) {
+      botonVisto && boton.unobserve(botonVisto);
+      botonVisto = b;
+      b ? boton.observe(b) : barra.classList.remove('calma');
+    }
+    if (!viendo || vigilada == tarjeta) return;
+    vigilada && viendo.unobserve(vigilada);
+    vigilada = tarjeta;
+    tarjeta ? viendo.observe(tarjeta) : marcaBarra(false);
+  }
+
   function refresca() {
     pintaPedido();
+    vigila();
     document.querySelectorAll('.cant').forEach((c) => {
       const n = Pedido.cuenta(c.dataset.p);
       c.classList.toggle('cero', !n);
@@ -455,8 +489,12 @@ if (typeof Juego == 'undefined')
     guarda();
   }
 
+  const SALUDO = 'Hola, La Ingobernable. Quiero información de su mezcal.';
   /* la plática se guarda con lo que se contestó, para repetirla tal cual al recargar */
   function guarda() {
+    vigila();
+    /* el WhatsApp de arriba lleva el pedido si ya hay uno */
+    id('waCab').href = waURL(Pedido.piezas() ? textoPedido() : SALUDO);
     try {
       sessionStorage.setItem('ingobernable', JSON.stringify(foto()));
     } catch {}
@@ -555,10 +593,11 @@ if (typeof Juego == 'undefined')
       const r = guardado || responder(texto);
       dichos.push({ yo: texto, r });
       c.innerHTML = '';
-      r.t.filter(Boolean).forEach(parrafo);
+      [r.t || []].flat().filter(Boolean).forEach(parrafo);
       for (const llave of r.c || []) {
-        const [k, arg] = llave.split(':'),
-          n = CARTAS[k](arg);
+        const [k, arg] = String(llave).split(':');
+        if (!Object.hasOwn(CARTAS, k)) continue; // plática guardada con otra versión de la página
+        const n = CARTAS[k](arg);
         c.append(n);
         n.listo && n.listo(!!guardado);
         /* la escena pesa: al repetir la plática queda solo el botón para volver a verla */
@@ -646,7 +685,9 @@ if (typeof Juego == 'undefined')
       if (tipo == 'pers') c.texto = '';
       pintaPedido(true);
       guarda();
-      const n = tarjeta.querySelector(`[data-texto="${ix}"]`) || tarjeta.querySelector(`.cajita[data-tipo=${tipo}] [data-ix="${ix}"]`);
+      const n =
+        tarjeta.querySelector(`[data-texto="${ix}"]`) ||
+        tarjeta.querySelector(`.cajita[data-tipo=${tipo}] [data-ix="${ix}"]`);
       n && n.focus();
     } else if ('vacia' in b.dataset) {
       recuerda();
@@ -654,9 +695,13 @@ if (typeof Juego == 'undefined')
       refresca();
       tarjeta.querySelector('h3').focus();
     } else if ('ped' in b.dataset || b.closest('#barra')) {
-      if (tarjeta && tarjeta.isConnected && b.closest('#barra') && Pedido.piezas())
-        tarjeta.scrollIntoView({ block: 'start', behavior: quieto.matches ? 'auto' : 'smooth' });
-      else decir('Ver mi pedido');
+      const hay = tarjeta && tarjeta.isConnected && Pedido.piezas();
+      if (hay && b.closest('#barra')) {
+        /* si la tarjeta ya se está viendo, la barra es el botón de pedir */
+        if (barra.classList.contains('pide') && !barra.classList.contains('calma'))
+          tarjeta.querySelector('[data-wa]').click();
+        else tarjeta.scrollIntoView({ block: 'start', behavior: quieto.matches ? 'auto' : 'smooth' });
+      } else decir('Ver mi pedido');
     } else if ('wa' in b.dataset) {
       const f = Pedido.sinBotella().length,
         p = tarjeta.querySelector('.err');
@@ -714,7 +759,6 @@ if (typeof Juego == 'undefined')
   });
   id('nueva').onclick = inicio;
   id('marca').onclick = () => enChat && inicio();
-  id('waCab').href = waURL('Hola, La Ingobernable. Quiero información de su mezcal.');
 
   /* minijuego: se pausa la escena y, al terminar, puede mandar a ver la edición alcanzada */
   {
@@ -832,11 +876,18 @@ if (typeof Juego == 'undefined')
       bloqueo = !!s.bloqueo;
     }
     const antes = (s && s.dichos) || [];
-    if (antes.length) {
-      antes.forEach((x) => x && x.r && decir(String(x.yo), x.r));
-      refresca();
-      log.scrollTop = log.scrollHeight;
-    } else {
+    let repetida = false;
+    if (antes.length)
+      try {
+        antes.forEach((x) => x && x.r && decir(String(x.yo), x.r));
+        refresca();
+        log.scrollTop = log.scrollHeight;
+        repetida = true;
+      } catch {
+        /* lo guardado no se pudo repetir: se empieza de nuevo, pero el pedido se queda */
+        return inicio();
+      }
+    if (!repetida) {
       escena = crearEscena(id('fondo'), id('escenario'), id('panel'));
       refresca();
     }

@@ -8,12 +8,17 @@ import vm from 'node:vm';
 
 const JS = new URL(process.env.SITIO || '../public/js/', import.meta.url);
 const FIJAS = new URL('platicas.json', import.meta.url);
-const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js'].map((f) => readFileSync(new URL(f, JS), 'utf8')).join('\n');
+const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js']
+  .map((f) => readFileSync(new URL(f, JS), 'utf8'))
+  .join('\n');
 
 /* siempre es 27 de diciembre de 2026: las respuestas sobre fechas no dependen del día en que corra la prueba */
 const resultado = (platica) => {
   const c = vm.createContext({});
-  vm.runInContext(codigo + ';HOY = () => new Date(2026, 11, 27, 12);globalThis.api={responder,Pedido,textoPedido,datos:()=>datos}', c);
+  vm.runInContext(
+    codigo + ';HOY = () => new Date(2026, 11, 27, 12);globalThis.api={responder,Pedido,textoPedido,datos:()=>datos}',
+    c,
+  );
   const { responder, Pedido, textoPedido, datos } = c.api;
   let r;
   for (const m of platica) r = responder(m);
@@ -21,9 +26,15 @@ const resultado = (platica) => {
   assert.ok(!/undefined|null|NaN/.test(JSON.stringify(r) + textoPedido()), JSON.stringify(r));
   const d = datos();
   return {
-    pedido: Pedido.resumen().map((l) => `${l.n} × ${l.nombre}${l.detalle ? ` (${l.detalle})` : ''}`).join(' + ') || 'vacío',
+    pedido:
+      Pedido.resumen()
+        .map((l) => `${l.n} × ${l.nombre}${l.detalle ? ` (${l.detalle})` : ''}`)
+        .join(' + ') || 'vacío',
     total: Pedido.piezas() ? Pedido.total() : 0,
-    datos: ['nombre', 'ciudad', 'direccion', 'fecha'].filter((k) => d[k]).map((k) => `${k}: ${d[k]}`).join(' · '),
+    datos: ['nombre', 'ciudad', 'direccion', 'fecha']
+      .filter((k) => d[k])
+      .map((k) => `${k}: ${d[k]}`)
+      .join(' · '),
     dice: (textos[0] || '').slice(0, 90),
   };
 };
@@ -34,7 +45,8 @@ if (process.env.ACTUALIZA) {
   writeFileSync(FIJAS, `[\n${filas.join(',\n')}\n]\n`);
 }
 test('pláticas revisadas: pedido, total, datos y respuesta', async (t) => {
-  for (const { platica, ...debe } of casos) await t.test(platica.join('  →  '), () => assert.deepEqual(resultado(platica), debe));
+  for (const { platica, ...debe } of casos)
+    await t.test(platica.join('  →  '), () => assert.deepEqual(resultado(platica), debe));
 });
 
 /* reglas que valen para cualquier frase, no solo para las de la lista */
@@ -44,8 +56,18 @@ test('una pregunta de precio nunca cambia el pedido', () => {
       assert.equal(resultado(['1 plata', pregunta]).pedido, '1 × Plata', pregunta);
 });
 test('deshacer regresa al pedido anterior después de cualquier cambio', () => {
-  for (const cambio of ['quita la oro', 'mejor 5 oro', 'cambia la oro por rosa', 'agrega una caja con plata', 'vacía mi pedido'])
-    assert.equal(resultado(['2 oro y 1 plata', cambio, 'Deshacer']).pedido, resultado(['2 oro y 1 plata']).pedido, cambio);
+  for (const cambio of [
+    'quita la oro',
+    'mejor 5 oro',
+    'cambia la oro por rosa',
+    'agrega una caja con plata',
+    'vacía mi pedido',
+  ])
+    assert.equal(
+      resultado(['2 oro y 1 plata', cambio, 'Deshacer']).pedido,
+      resultado(['2 oro y 1 plata']).pedido,
+      cambio,
+    );
 });
 
 /* los precios que ven los buscadores y quien no tiene JavaScript salen de los mismos datos que cobra Brava */

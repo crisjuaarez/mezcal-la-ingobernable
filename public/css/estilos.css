@@ -2,13 +2,13 @@
   font-family: Antonio;
   font-weight: 100 700;
   font-display: swap;
-  src: url(../fonts/antonio.woff2) format("woff2");
+  src: url(../fonts/antonio.woff2) format('woff2');
 }
 @font-face {
-  font-family: "Hanken Grotesk";
+  font-family: 'Hanken Grotesk';
   font-weight: 100 900;
   font-display: swap;
-  src: url(../fonts/hanken.woff2) format("woff2");
+  src: url(../fonts/hanken.woff2) format('woff2');
 }
 /* Paleta: el degradado del logo (oro arriba, cobre abajo) hecho paisaje; rojo del moño como único acento. */
 :root {
@@ -39,7 +39,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    400 1rem/1.5 "Hanken Grotesk",
+    400 1rem/1.5 'Hanken Grotesk',
     system-ui,
     sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -47,7 +47,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: Antonio, "Arial Narrow", Impact, sans-serif;
+  font-family: Antonio, 'Arial Narrow', Impact, sans-serif;
   font-weight: 700;
   margin: 0;
   line-height: 1.08;
@@ -102,12 +102,22 @@ button {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: "cab" auto "hero" auto "log" auto "barra" auto "form" auto "opc" auto "pro" minmax(0, 1fr) / minmax(
+  grid-template: 'cab' auto 'hero' auto 'log' auto 'barra' auto 'form' auto 'opc' auto 'pro' minmax(0, 1fr) / minmax(
       0,
       1fr
     );
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+}
+#amb {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.34;
+  pointer-events: none;
 }
 #fondo {
   position: absolute;
@@ -131,7 +141,7 @@ header {
   text-align: left;
   font:
     700 1.3125rem/1 Antonio,
-    "Arial Narrow",
+    'Arial Narrow',
     sans-serif;
   text-transform: uppercase;
   min-height: 44px;
@@ -143,7 +153,7 @@ header {
 }
 .marca small {
   font:
-    500 0.8125rem/1 "Hanken Grotesk",
+    500 0.8125rem/1 'Hanken Grotesk',
     sans-serif;
   text-transform: none;
 }
@@ -555,7 +565,7 @@ header {
   gap: 7px;
   box-shadow: inset 0 0 0 1.5px var(--linea);
 }
-.metal button[aria-pressed="true"] {
+.metal button[aria-pressed='true'] {
   font-weight: 700;
 }
 .metal i {
@@ -724,7 +734,7 @@ header {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font:
-    0.9375rem/1.45 "Hanken Grotesk",
+    0.9375rem/1.45 'Hanken Grotesk',
     sans-serif;
   background: var(--campo);
   border-radius: 12px;
@@ -758,6 +768,23 @@ header {
 }
 #barra button:hover {
   background: #84402f;
+}
+/* con la tarjeta del pedido a la vista, la barra es el botón de pedir */
+#barra.pide button {
+  background: #c8102e;
+}
+#barra.pide button:hover {
+  background: #a90d26;
+}
+#barra.pide b {
+  text-decoration: none;
+}
+#barra.pide.calma button {
+  background: none;
+  box-shadow: inset 0 0 0 1px #ffe6b833;
+}
+#barra.pide.calma b {
+  visibility: hidden;
 }
 @container app (max-width:350px) {
   #barra em {
@@ -820,9 +847,10 @@ header {
 }
 .pasos b {
   font:
-    700 1.25rem/1.2 Antonio,
+    700 1.375rem/1.2 Antonio,
     sans-serif;
   display: block;
+  margin-bottom: 3px;
 }
 .ctrl {
   display: flex;
@@ -872,7 +900,7 @@ header {
   overflow: hidden;
 }
 .ctrl li i::before {
-  content: "";
+  content: '';
   display: block;
   height: 100%;
   width: calc(var(--v, 0) * 100%);
@@ -967,7 +995,7 @@ header {
 @container app (max-height:480px) and (min-aspect-ratio:12/10) {
   .inicio #marco {
     grid-template:
-      "cab pro" auto "hero pro" minmax(0, 1fr) "form pro" auto "opc pro" minmax(0, 1.4fr) / minmax(0, 1fr)
+      'cab pro' auto 'hero pro' minmax(0, 1fr) 'form pro' auto 'opc pro' minmax(0, 1.4fr) / minmax(0, 1fr)
       minmax(0, 1fr);
   }
   .inicio #fondo {
@@ -1014,6 +1042,11 @@ header {
   .panel .mayor {
     display: none;
   }
+  .inicio #legal {
+    display: block;
+    padding: 4px 0 0;
+    font-size: 0.75rem;
+  }
   #panel {
     padding-inline: 14px;
   }
@@ -1024,7 +1057,7 @@ header {
     padding-block: 10px 14px;
   }
   .platica #marco {
-    grid-template: "cab cab" auto "log log" minmax(0, 1fr) "form barra" auto/minmax(0, 1fr) auto;
+    grid-template: 'cab cab' auto 'log log' minmax(0, 1fr) 'form barra' auto/minmax(0, 1fr) auto;
   }
   #barra {
     padding-left: 0;
@@ -1166,7 +1199,7 @@ header {
   text-align: center;
   font:
     700 clamp(2.125rem, 7cqh, 3.25rem)/1.05 Antonio,
-    "Arial Narrow",
+    'Arial Narrow',
     sans-serif;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
@@ -1179,7 +1212,7 @@ header {
   text-align: center;
   font:
     700 clamp(1.25rem, 4.4cqh, 1.875rem)/1.15 Antonio,
-    "Arial Narrow",
+    'Arial Narrow',
     sans-serif;
   pointer-events: none;
   transition: color 0.6s;
@@ -1321,7 +1354,7 @@ header {
 }
 #fondo::after,
 .fsale::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1455,7 +1488,7 @@ header .marca {
 .btn {
   transition: background 0.2s;
 }
-.metal button[aria-pressed="true"] {
+.metal button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2.5px var(--ink);
 }
 .ctrl li i::before {
@@ -1482,7 +1515,7 @@ header .marca {
   left: 0;
   top: 0;
   font:
-    500 clamp(0.8125rem, 1.9cqh, 1.0625rem)/1.15 "Hanken Grotesk",
+    500 clamp(0.8125rem, 1.9cqh, 1.0625rem)/1.15 'Hanken Grotesk',
     sans-serif;
   color: #fff6e2;
   background: #140805c9;
@@ -1525,7 +1558,7 @@ header .marca {
   background: #160a06;
 }
 .lienzo::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: auto 0 0;
   height: 34%;
@@ -1555,8 +1588,8 @@ header .marca {
   align-self: start;
   background: #1d0d07;
 }
-.prod .mini[src*="caja"],
-.prod .mini[src*="pers"] {
+.prod .mini[src*='caja'],
+.prod .mini[src*='pers'] {
   object-position: 46% 50%;
 }
 .prod .elige {
@@ -1682,7 +1715,7 @@ header .marca {
   white-space: nowrap;
   font:
     700 180px/1 Antonio,
-    "Arial Narrow",
+    'Arial Narrow',
     sans-serif;
   color: #e9b757;
   background: linear-gradient(96deg, #a86f22 4%, #ffe6a4 28%, #d59a38 48%, #fff2c6 66%, #b87c2a 94%);
@@ -1744,8 +1777,8 @@ header .marca {
     padding: 0 16px 10px;
     border: 0;
   }
-  .lista .prod:has([src*="caja"]),
-  .lista .prod:has([src*="pers"]) {
+  .lista .prod:has([src*='caja']),
+  .lista .prod:has([src*='pers']) {
     grid-column: span 3;
   }
   .lista .prod .mini {
@@ -1755,8 +1788,8 @@ header .marca {
     margin: 0 -16px 10px;
     border-radius: 0;
   }
-  .lista .prod .mini[src*="caja"],
-  .lista .prod .mini[src*="pers"] {
+  .lista .prod .mini[src*='caja'],
+  .lista .prod .mini[src*='pers'] {
     aspect-ratio: 4/3;
     object-position: 50% 50%;
   }
@@ -1863,7 +1896,10 @@ header .marca {
 @container app (min-width:900px) and (min-height:481px) and (min-aspect-ratio:14/10) {
   .inicio #marco {
     grid-template:
-      "cab cab" auto "hero pro" minmax(0, 1fr) "form pro" auto "opc pro" auto "barra pro" minmax(0, 0.9fr) / minmax(0, 11fr)
+      'cab cab' auto 'hero pro' minmax(0, 1fr) 'form pro' auto 'opc pro' auto 'barra pro' minmax(0, 0.9fr) / minmax(
+        0,
+        11fr
+      )
       minmax(0, 13fr);
   }
   .inicio #hero {
@@ -1920,6 +1956,16 @@ header .marca {
   .inicio .panel .mayor {
     text-align: left;
   }
+  .inicio .pasos b {
+    font-size: clamp(1.625rem, 2.3cqw, 2.5rem);
+    line-height: 1.1;
+    margin-bottom: clamp(4px, 0.9cqh, 10px);
+  }
+  .inicio .pasos p {
+    font-size: clamp(1rem, 1.25cqw, 1.25rem);
+    line-height: 1.45;
+    max-width: 36em;
+  }
   .inicio #panel {
     padding: 0 clamp(20px, 3cqw, 44px) 12px 20px;
   }
@@ -1942,6 +1988,23 @@ header .marca {
       linear-gradient(90deg, var(--bg) 0, #140a06e8 8%, #140a0670 23%, #140a0600 39%),
       linear-gradient(0deg, var(--bg) 0, #140a06d9 9%, #140a0600 27%),
       linear-gradient(180deg, #140a06a6 0, #140a0600 15%);
+  }
+  /* la toma se deshace en su propio color en vez de terminar en negro */
+  @supports (mask-composite: intersect) {
+    .inicio #amb {
+      display: block;
+    }
+    .inicio #app #fondo::after {
+      inset: 0 0 0 -43%;
+      background: linear-gradient(180deg, #140a06a6 0, #140a0600 15%);
+    }
+    .inicio #fondo .gl,
+    .inicio #fondo .fx {
+      mask-image:
+        linear-gradient(90deg, #0000 0, #0003 9%, #000a 23%, #000 38%),
+        linear-gradient(0deg, #0000 0, #0004 9%, #000 27%);
+      mask-composite: intersect;
+    }
   }
 }
 @container app (min-width:900px) and (max-width:1199px) and (min-height:481px) and (min-aspect-ratio:14/10) {
@@ -1966,7 +2029,7 @@ body,
     0 18px 50px #0006,
     inset 0 0 0 1px #ffe6b814;
 }
-input[type="checkbox"] {
+input[type='checkbox'] {
   accent-color: #f0b547;
 }
 .platica .caja:focus-within {
@@ -2009,7 +2072,7 @@ input[type="checkbox"] {
 .cajita .cab b {
   font:
     500 1.1875rem/1.2 Antonio,
-    "Arial Narrow",
+    'Arial Narrow',
     sans-serif;
 }
 .cajita .metal {
@@ -2111,7 +2174,7 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 .edad input::after {
-  content: "";
+  content: '';
   width: 12px;
   height: 6px;
   border: solid #22100a;
@@ -2138,7 +2201,7 @@ input[type="checkbox"] {
 
 /* ───────── La plática sigue en la misma mesa: la toma de la portada queda atrás, desenfocada ───────── */
 .platica #app::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -2172,4 +2235,19 @@ img.rota {
 }
 .cajita .chip {
   justify-self: start;
+}
+/* en el teléfono la foto va junto a su nota: los datos del pedido quedan más cerca */
+@container app (max-width:560px) {
+  .muestra {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .muestra figcaption {
+    margin: 0;
+  }
+  #barra.pide em {
+    display: none;
+  }
 }

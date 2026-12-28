@@ -21,13 +21,13 @@ const INTRO = [
 ];
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 let uid = 0;
-const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  lin = (p, a, b) => lim((p - a) / (b - a)),
-  sua = (k) => k * k * (3 - 2 * k),
-  az = (i) => {
-    const s = Math.sin(i * 127.1 + 3.7) * 43758.5;
-    return s - Math.floor(s);
-  };
+const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (p, a, b) => lim((p - a) / (b - a));
+const sua = (k) => k * k * (3 - 2 * k);
+const az = (i) => {
+  const s = Math.sin(i * 127.1 + 3.7) * 43758.5;
+  return s - Math.floor(s);
+};
 const mez = (a, b, k) =>
   '#' +
   [1, 3, 5]
@@ -194,6 +194,27 @@ const crearEscena = (() => {
       ['Oro Rosa', 't_rosa', { v: [0, -18], h: [0, -20] }, 0.2],
     ],
   ];
+  /* videos cortos que se pegan a la placa con el mismo movimiento de cámara. zona: [x, y, ancho, alto] en cada toma;
+     base: debajo va la toma sin lo que se mueve; vueltas: se repite; sigue: la etiqueta que acompaña al movimiento */
+  const VIDEOS = {
+    0: { n: 'jima', base: true, sigue: 'coa', zona: { v: [0, 0.16, 0.97, 0.66], h: [0.2, 0.02, 0.54, 0.84] } },
+    2: {
+      n: 'tahona',
+      base: true,
+      sigue: 'piedra',
+      vueltas: true,
+      zona: { v: [0, 0.38, 1, 0.46], h: [0.06, 0.22, 0.92, 0.64] },
+    },
+    5: { n: 'llena', zona: { v: [0.28, 0.1, 0.44, 0.76], h: [0.34, 0.02, 0.32, 0.8] } },
+  };
+  const LLENA = 0.7; // parte del paso 6 en que la botella ya quedó llena
+  const ETQ_VIDEO = {
+    0: [
+      ['Pencas anchas, dientes cobrizos', 'pencas', { v: [-20, -92], h: [30, -86] }, 0.03, 0.42],
+      ['Coa: corta las pencas', 'coa', { v: [92, -46], h: [165, -58] }, 0.1, 0.74],
+      ['Piña: el corazón', 'corazon', { v: [-20, -96], h: [-130, -80] }, 0.78],
+    ],
+  };
   const VS =
     'attribute vec2 p;uniform vec4 r;varying vec2 v;void main(){v=r.xy+(p*vec2(.5,-.5)+.5)*r.zw;gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;varying vec2 v;uniform sampler2D a,b,z;uniform vec2 m;uniform float f,t,al,as;uniform vec4 hu,fu,lr,ll;uniform sampler2D l;uniform float lo;
@@ -299,24 +320,56 @@ const crearEscena = (() => {
       cg.height = Math.round(H * D);
       dosD = cg.getContext('2d');
     };
-    /* la tahona da la vuelta completa: video corto que se pega a la placa con el mismo movimiento de cámara */
-    const VID = { v: [0, 0.38, 1, 0.46], h: [0.06, 0.22, 0.92, 0.64] };
+    /* el video del paso que se ve, y si ya se está pintando */
+    const vids = new Map();
     let vid = null,
-      vor = '',
       girando = false;
-    const gira = () => {
-      const ahorra = navigator.connection && navigator.connection.saveData;
-      const si = gl && pl(paso) == 2 && anda && !quieto.matches && !ahorra;
-      if (si && vor != or) {
-        vor = or;
-        vid = document.createElement('video');
-        vid.muted = vid.loop = vid.playsInline = true;
-        vid.setAttribute('muted', '');
-        vid.setAttribute('playsinline', '');
-        vid.preload = 'auto';
-        vid.src = `img/tahona-${or}.mp4`;
+    const hayVideos = () => gl && !quieto.matches && !(navigator.connection && navigator.connection.saveData);
+    const video = (i) => {
+      const d = VIDEOS[i];
+      if (!d || !hayVideos()) return null;
+      const k = d.n + '-' + or;
+      let v = vids.get(k);
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = v.playsInline = true;
+        v.loop = !!d.vueltas;
+        v.setAttribute('muted', '');
+        v.setAttribute('playsinline', '');
+        v.preload = 'auto';
+        vids.set(k, v);
+        /* se baja completo para poder saltar a cualquier cuadro, aunque el servidor no mande pedazos */
+        const url = `img/${k}.mp4`;
+        const lista = () => {
+          if (vid == v) {
+            alDia();
+            gira();
+          }
+        };
+        fetch(url)
+          .then((r) => (r.ok ? r.blob() : Promise.reject()))
+          .then((b) => {
+            v.src = URL.createObjectURL(b);
+            lista();
+          })
+          .catch(() => {
+            v.src = url;
+            lista();
+          });
+        v.onseeked = v.onloadeddata = () => vivo && !raf && pinta();
       }
-      if (vid) si ? vid.play().catch(() => {}) : vid.pause();
+      return v;
+    };
+    /* los que corren una sola vez van con el avance del paso */
+    const alDia = () => {
+      if (!vid || VIDEOS[paso].vueltas) return;
+      const s = p * larga();
+      vid.currentTime = vid.duration ? Math.min(s, vid.duration - 0.05) : s;
+    };
+    const gira = () => {
+      vid = video(paso);
+      for (const v of vids.values()) if (v != vid) v.pause();
+      if (vid) anda ? vid.play().catch(() => {}) : vid.pause();
     };
     const sinL = !portada;
     /* panel */
@@ -354,6 +407,7 @@ const crearEscena = (() => {
       mx = 0,
       my = 0,
       espera = 0,
+      salto = 0,
       etq = [];
     const pl = (i) => (i < 0 ? 5 : i),
       nom = (i) => `e${pl(i) + 1}-${or}`,
@@ -366,8 +420,9 @@ const crearEscena = (() => {
       Img(n, re);
       gl && Img(n + '-z', re);
       if (pl(i) == 1 || pl(i) == 4) gl && Img(n + '-b', re);
-      /* la misma toma sin la piedra: queda debajo cuando el video la hace girar */
-      if (pl(i) == 2 && gl && !quieto.matches) [Img(n + '-b', re), Img(n + '-bz', re)];
+      /* la misma toma sin lo que se mueve: queda debajo del video */
+      if (VIDEOS[i] && VIDEOS[i].base && hayVideos()) [Img(n + '-b', re), Img(n + '-bz', re)];
+      video(i);
     };
     const rect = (i, z = 1) => {
       const [pw, ph] = TAM[or],
@@ -380,7 +435,7 @@ const crearEscena = (() => {
               Math.max(cx / fx_ / pw, (W - cx) / (1 - fx_) / pw, cy / fy / ph, (H - cy) / (1 - fy) / ph),
               or == 'h'
                 ? Math.min((alto * (lado ? 1.02 : 1.4)) / (0.47 * ph), ancho / (0.6 * pw))
-                : (alto * 1.4) / (0.3 * ph),
+                : (alto * (alto < 200 ? 1.1 : 1.4)) / (0.3 * ph),
             ),
           ) * z,
         w = pw * s,
@@ -415,11 +470,14 @@ const crearEscena = (() => {
         return true;
       }
       const fuego = pl(i) == 1 || pl(i) == 4,
-        b = fuego || (pl(i) == 2 && vid) ? Img(n + '-b') : { ok: false },
-        zb = pl(i) == 2 && vid ? Img(n + '-bz') : { ok: false },
-        conVideo = pl(i) == 2 && vid && vor == or && vid.readyState > 1 && b.ok && zb.ok,
-        z = conVideo ? zb : Img(n + '-z'),
-        hayB = (fuego && b.ok && o.ok) || conVideo,
+        d = VIDEOS[i],
+        v = d && video(i),
+        base = v && d.base,
+        b = fuego || base ? Img(n + '-b') : { ok: false },
+        zb = base ? Img(n + '-bz') : { ok: false },
+        conVideo = !!v && v.readyState > 1 && (!base || (b.ok && zb.ok)),
+        z = conVideo && base ? zb : Img(n + '-z'),
+        hayB = (fuego && b.ok && o.ok) || (conVideo && base),
         A = ANC[n],
         mv = quieto.matches ? 0 : 1;
       if (i == paso) girando = conVideo;
@@ -428,10 +486,10 @@ const crearEscena = (() => {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, hayB ? tex(n + 'b', b.i) : tex(o.ok ? n : n + 'l', im.i));
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, z.ok ? tex(n + (conVideo ? 'bz' : 'z'), z.i) : tex('gris'));
+      gl.bindTexture(gl.TEXTURE_2D, z.ok ? tex(n + (conVideo && base ? 'bz' : 'z'), z.i) : tex('gris'));
       gl.uniform4f(U.r, -r[0] / r[2], -r[1] / r[3], W / r[2], H / r[3]);
       gl.uniform2f(U.m, mx * mv, my * mv);
-      gl.uniform1f(U.f, conVideo ? 0 : hayB ? llamas() : 1);
+      gl.uniform1f(U.f, conVideo && base ? 0 : hayB ? llamas() : 1);
       gl.uniform1f(U.t, t);
       gl.uniform1f(U.al, al);
       gl.uniform1f(U.as, TAM[or][0] / TAM[or][1]);
@@ -451,8 +509,8 @@ const crearEscena = (() => {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, tex(conVideo ? 'vid' : 'gris'));
       if (conVideo) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid);
-        gl.uniform4f(U.lr, ...VID[or]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+        gl.uniform4f(U.lr, ...d.zona[or]);
       }
       {
         const [m, q] =
@@ -621,7 +679,7 @@ const crearEscena = (() => {
         for (const [k, n0] of [
           ['plata', 38],
           ['rosa', 38],
-          ['oro', 64],
+          ['oro', girando ? Math.round(64 * lin(p, LLENA, LLENA + 0.1)) : 64],
         ]) {
           const Q = A[k];
           for (let i = 0; i < n0; i++) {
@@ -652,7 +710,7 @@ const crearEscena = (() => {
       etq =
         paso < 0
           ? []
-          : ETQ[paso].map(([tx, k, pos, de, ha]) => {
+          : ((hayVideos() && ETQ_VIDEO[paso]) || ETQ[paso]).map(([tx, k, pos, de, ha]) => {
               const s = document.createElement('span'),
                 l = document.createElementNS('http://www.w3.org/2000/svg', 'g');
               s.textContent = tx;
@@ -663,11 +721,11 @@ const crearEscena = (() => {
             });
       acomoda();
     }
-    /* la tahona da la vuelta: su ancla sigue al video */
+    /* lo que se mueve en el video lleva su etiqueta consigo */
     const enVia = (via) => {
-      const q = (((vid.currentTime || 0) / (vid.duration || 10)) % 1) * via.length,
+      const q = Math.min(0.9999, (vid.currentTime || 0) / (vid.duration || 10)) * via.length,
         i = Math.floor(q),
-        k = q - i,
+        k = VIDEOS[paso].vueltas || i < via.length - 1 ? q - i : 0,
         a = via[i % via.length],
         b = via[(i + 1) % via.length];
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
@@ -684,12 +742,15 @@ const crearEscena = (() => {
         aPantalla = enP(paso, 0),
         A = ANC[nom(paso)],
         k = lim(alto / 300, 0.6, 1.4),
+        holgura = alto < 200 ? 16 : 2,
         puestas = [];
       ets.classList.toggle('no', alto < 118);
       for (const e of etq) {
-        const [x, y] = A[e.k] ? aPantalla(e.k == 'piedra' && A.via && girando ? enVia(A.via) : A[e.k]) : [-1, -1],
+        const [x, y] = A[e.k]
+            ? aPantalla(VIDEOS[paso] && e.k == VIDEOS[paso].sigue && A.via && girando ? enVia(A.via) : A[e.k])
+            : [-1, -1],
           /* si lo que se señala queda fuera de la franja, no se etiqueta: la línea cruzaría los controles */
-          hay = A[e.k] && e.pos[or] && x > x0 && x < x1 && y > y0 - 2 && y < y1 + 2;
+          hay = A[e.k] && e.pos[or] && x > x0 && x < x1 && y > y0 - holgura && y < y1 + holgura;
         e.s.hidden = !hay;
         e.l.style.display = hay ? '' : 'none';
         if (!hay) continue;
@@ -741,8 +802,25 @@ const crearEscena = (() => {
       if (gl) gl.viewport(0, 0, cg.width, cg.height);
       return true;
     };
+    /* el color de cada toma, difuminado, llena lo que queda fuera de ella en pantallas anchas */
+    const amb = portada && document.getElementById('amb'),
+      ag = amb && amb.getContext('2d');
+    let ambDe = '';
+    function ambiente() {
+      if (!lado || !ag) return;
+      const llave = nom(paso) + (sale != null && ex < 1 ? ex.toFixed(2) : '');
+      if (llave == ambDe) return;
+      const lq = (i) => Img('data:image/webp;base64,' + LQ[nom(i)]);
+      if (!lq(paso).ok) return;
+      ambDe = llave;
+      ag.globalAlpha = 1;
+      if (sale != null && ex < 1 && lq(sale).ok) ag.drawImage(lq(sale).i, 0, 0, amb.width, amb.height);
+      ag.globalAlpha = sale != null && ex < 1 ? sua(ex) : 1;
+      ag.drawImage(lq(paso).i, 0, 0, amb.width, amb.height);
+    }
     function pinta() {
       if (!vivo || !W) return;
+      ambiente();
       const dr = quieto.matches ? 0 : 1;
       /* recorrido corto a propósito: más allá, los postes y el mango de la coa se doblan */
       mx = dr * (0.0095 * Math.sin(t * 0.23) + 0.0065 * px);
@@ -756,6 +834,7 @@ const crearEscena = (() => {
         dosD.fillRect(0, 0, cg.width, cg.height);
       }
       if (sale != null && ex < 1) placa(sale, 1, 1);
+      const giraba = girando;
       const ok = placa(paso, sale != null && ex < 1 ? sua(ex) : 1, p);
       fx.setTransform(D, 0, 0, D, 0, 0);
       fx.clearRect(0, 0, W, H);
@@ -769,9 +848,16 @@ const crearEscena = (() => {
         FX[pl(paso)](ANC[nom(paso)], enP(paso, p), lim(e, 0.7, 2.2));
         fx.restore();
       }
-      if (pl(paso) == 2 && vid && !vid.paused) acomoda();
+      if (vid && VIDEOS[paso].sigue && (!vid.paused || !anda || giraba != girando)) acomoda();
+      /* mientras la piedra pasa por lo que señala una etiqueta, esa etiqueta se esconde */
+      const A = ANC[nom(paso)],
+        pasa = girando && VIDEOS[paso].vueltas && A.via ? enVia(A.via) : null;
       etq.forEach((e) => {
-        const v = quieto.matches ? !e.ha : p >= e.de && (!e.ha || p < e.ha);
+        const tapado =
+          pasa &&
+          e.k != VIDEOS[paso].sigue &&
+          Math.hypot(pasa[0] - A[e.k][0], (pasa[1] - A[e.k][1]) * 0.8) < (or == 'v' ? 0.17 : 0.12);
+        const v = quieto.matches ? !e.ha : p >= e.de && (!e.ha || p < e.ha) && !tapado;
         e.s.classList.toggle('si', v);
         e.l.classList.toggle('si', v);
       });
@@ -803,8 +889,9 @@ const crearEscena = (() => {
       if (!W && !medir()) return;
       pide(paso);
       setTimeout(() => vivo && pide(paso < 0 ? 0 : (paso + 1) % 6), 900);
-      etiquetas();
       gira();
+      alDia();
+      etiquetas();
       pinta();
       if (quieto.matches && paso >= 0) tabs[paso].style.setProperty('--v', 1);
       arranca();
@@ -827,6 +914,11 @@ const crearEscena = (() => {
           ir(paso + 1);
           return;
         }
+        /* si el teléfono no deja correr videos solos (ahorro de batería), se avanza cuadro por cuadro */
+        if (vid && vid.paused && !vid.ended && !VIDEOS[paso].vueltas && n - salto > 120) {
+          salto = n;
+          alDia();
+        }
       }
       pinta();
       arranca();
@@ -842,8 +934,11 @@ const crearEscena = (() => {
     const marcha = (v) => {
       anda = v;
       botones();
+      if (v && !quieto.matches && p >= 0.85) {
+        p = 0;
+        vid && alDia();
+      }
       gira();
-      if (v && !quieto.matches && p >= 0.85) p = 0;
       arranca();
     };
     let tx = 0,
@@ -893,6 +988,7 @@ const crearEscena = (() => {
         if (q != null) {
           p = q;
           t = 2 + q * 9;
+          alDia();
           pinta();
         }
       },
@@ -904,7 +1000,10 @@ const crearEscena = (() => {
       },
       fin() {
         vivo = false;
-        vid && vid.pause();
+        vids.forEach((v) => {
+          v.pause();
+          if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+        });
         cancelAnimationFrame(raf);
         clearTimeout(espera);
         ro.disconnect();

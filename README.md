@@ -7,7 +7,8 @@ Sitio estático: HTML, CSS y JavaScript, sin dependencias en producción ni paso
 ```bash
 npx serve public      # verlo en local (con doble clic también abre, pero sin el movimiento de cámara)
 npm test              # Brava sin navegador: pláticas completas con su pedido, su total y lo que contesta
-npm i && npm run test:pagina   # recorrido en un navegador real, en siete tamaños
+npm ci && npm run test:pagina  # recorrido en un navegador real, en siete tamaños
+npm run revisa        # ESLint y Prettier
 ```
 
 Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
@@ -24,12 +25,13 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | `public/js/temas.js` | Qué preguntan y qué se contesta |
 | `public/js/brava.js` | Lleva la plática: memoria del turno anterior, deshacer y mensaje de WhatsApp (`responder`, `textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
-| `public/js/escena.js` | Seis tomas con profundidad real (WebGL), fuego, humo, burbujas, hojuelas y etiquetas |
+| `public/js/escena.js` | Seis tomas con profundidad real (WebGL), videos de la jima, la tahona y el llenado, fuego, humo, burbujas, hojuelas y etiquetas |
 | `public/js/datos3d.js` | Generado por Blender: miniaturas y coordenadas proyectadas |
 | `public/js/juego.js` | Minijuego «Vuelo ingobernable» |
 | `tests/brava.test.mjs` | Tabla de pedidos y tabla de respuestas |
+| `tests/pedidos.test.mjs` | Formas de pedir, corregir, grabar un nombre y dar un domicilio, y lo que debe quedar |
 | `tests/platicas.test.mjs`, `platicas.json` | Pláticas de punta a punta con su resultado revisado a mano, reglas generales y precios de `index.html` contra `datos.js` |
-| `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, muchas cajas, deshacer y venta sin la escena |
+| `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, cierre por WhatsApp, muchas cajas, deshacer y venta sin la escena |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
 ### Cambiar precios o datos

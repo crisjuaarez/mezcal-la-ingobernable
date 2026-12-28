@@ -8,7 +8,15 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = process.env.PUBLICO || fileURLToPath(new URL('../public/', import.meta.url));
-const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+const TIPO = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4',
+};
 const servidor = createServer(async (pide, da) => {
   const ruta = normalize(new URL(pide.url, 'http://x').pathname);
   try {
@@ -22,16 +30,32 @@ const servidor = createServer(async (pide, da) => {
 await new Promise((ya) => servidor.once('listening', ya));
 const URL_ = `http://127.0.0.1:${servidor.address().port}/`;
 
-const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+const navegador = await chromium.launch({
+  executablePath: process.env.CHROME || undefined,
+  args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+});
 let fallas = 0;
 const revisa = (nombre, bien, dato = '') => {
   if (!bien) fallas++;
   console.log(bien ? 'ok ' : 'MAL', nombre, bien ? '' : dato);
 };
-const TAMANOS = [[390, 844], [320, 568], [844, 390], [768, 1024], [1366, 650], [1440, 900], [390, 844, 'reduce']];
+const TAMANOS = [
+  [390, 844],
+  [320, 568],
+  [844, 390],
+  [768, 1024],
+  [1366, 650],
+  [1440, 900],
+  [390, 844, 'reduce'],
+];
 for (const [ancho, alto, movimiento] of TAMANOS) {
   const t = `${ancho}×${alto}${movimiento ? ' sin movimiento' : ''}`;
-  const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, hasTouch: ancho < 900, reducedMotion: movimiento || 'no-preference', locale: 'es-MX' });
+  const contexto = await navegador.newContext({
+    viewport: { width: ancho, height: alto },
+    hasTouch: ancho < 900,
+    reducedMotion: movimiento || 'no-preference',
+    locale: 'es-MX',
+  });
   const p = await contexto.newPage();
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
@@ -47,7 +71,10 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await p.waitForTimeout(500);
   revisa(`${t}: la portada cabe`, await cabe());
   revisa(`${t}: cuatro opciones`, (await p.locator('#opciones button').count()) == 4);
-  revisa(`${t}: ${movimiento ? 'arranca en pausa' : 'arranca sola'}`, (await p.evaluate(() => __escena().anda)) == !movimiento);
+  revisa(
+    `${t}: ${movimiento ? 'arranca en pausa' : 'arranca sola'}`,
+    (await p.evaluate(() => __escena().anda)) == !movimiento,
+  );
   for (let k = 0; k < 7; k++) await p.click('.ctrl button[aria-label="Paso siguiente"]');
   revisa(`${t}: recorre los seis pasos y vuelve`, (await paso()) == 0, await paso());
   await p.click('.ctrl .play');
@@ -86,9 +113,71 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await contexto.close();
 }
 
+/* cierre de la venta: dirección completa, barra que pide, WhatsApp con el pedido y sesión vieja que no truena */
+{
+  const contexto = await navegador.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const p = await contexto.newPage();
+  const errores = [];
+  p.on('pageerror', (e) => errores.push(e.message));
+  const di = async (m) => {
+    await p.fill('#msg', m);
+    await p.press('#msg', 'Enter');
+    await p.waitForTimeout(500);
+  };
+  const barra = () => p.innerText('#barra b');
+  await p.goto(URL_);
+  await di('quiero 2 oro');
+  await di('Calle Hidalgo 45, colonia Centro, Toluca, CP 50000');
+  revisa(
+    'cierre: la dirección queda en su campo',
+    (await p.inputValue('#fDir')) == 'Calle Hidalgo 45, colonia Centro, Toluca, CP 50000',
+  );
+  revisa('cierre: la ciudad queda en su campo', (await p.inputValue('#fCiu')) == 'Toluca');
+  revisa('cierre: la barra pide por WhatsApp', (await barra()) == 'Pedir por WhatsApp', await barra());
+  const href = decodeURIComponent(await p.getAttribute('#waCab', 'href'));
+  revisa(
+    'cierre: el WhatsApp de arriba lleva el pedido',
+    href.includes('2 × Oro 24K') && href.includes('Calle Hidalgo 45'),
+    href,
+  );
+  await p.click('#barra button');
+  await p.waitForTimeout(300);
+  revisa('cierre: sin confirmar la edad no sale', await p.locator('.ped .err').isVisible());
+  await p.evaluate(() => {
+    const s = JSON.parse(sessionStorage.ingobernable);
+    s.dichos[0].r.c = ['tarjeta-que-ya-no-existe'];
+    sessionStorage.ingobernable = JSON.stringify(s);
+  });
+  await p.reload();
+  await p.waitForTimeout(500);
+  revisa(
+    'cierre: una sesión de otra versión no truena',
+    !errores.length && (await p.innerText('body')).includes('$2,000'),
+    errores.join(' | '),
+  );
+  await contexto.close();
+}
+
+/* acostado también se avisa la edad */
+{
+  const contexto = await navegador.newContext({ viewport: { width: 844, height: 390 } });
+  const p = await contexto.newPage();
+  await p.goto(URL_);
+  revisa('844×390: aviso de mayoría de edad a la vista', await p.locator('#legal').isVisible());
+  await contexto.close();
+}
+
 /* muchas cajas: se agrupan, se aparta una para otro nombre y el botón también se deshace */
 {
-  const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const contexto = await navegador.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
   const p = await contexto.newPage();
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
@@ -107,7 +196,11 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await p.locator('.ped [data-texto]').last().fill('Abuela Chela');
   await p.locator('.ped .cajita').last().locator('[data-bot=rosa]').click();
   const m = await mensaje();
-  revisa('muchas cajas: el mensaje lleva los dos nombres', /7 × .*Oro 24K, dice «Boda Luz y Raúl»/.test(m) && /1 × .*Oro Rosa, dice «Abuela Chela»/.test(m), m);
+  revisa(
+    'muchas cajas: el mensaje lleva los dos nombres',
+    /7 × .*Oro 24K, dice «Boda Luz y Raúl»/.test(m) && /1 × .*Oro Rosa, dice «Abuela Chela»/.test(m),
+    m,
+  );
   await p.click('#marca');
   await p.waitForTimeout(300);
   revisa('portada: el pedido sigue a la vista', await p.locator('#barra').isVisible());

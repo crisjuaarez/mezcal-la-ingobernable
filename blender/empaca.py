@@ -9,9 +9,12 @@ def dora(i,meta=40,k=.38):
     h=cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2HSV);H=h[...,0].copy();H=np.where(H>200,H-360,H);N=np.where(H<meta,meta-(meta-H)*k,H);h[...,0]=np.where(N<0,N+360,N);h[...,1]*=np.where(H<30,.92,1)
     o=cv2.cvtColor(h,cv2.COLOR_HSV2BGR)*255;y=lambda x:(x*[.0722,.7152,.2126]).sum(-1,keepdims=True);return np.clip(o*(y(i.astype(float))+4)/(y(o)+4)*.5+o*.5,0,255).astype(np.uint8)
 def postigo(i,o):
-    # baja solo las rendijas blancas de la ventana del molino, para que no compitan con el título; el muro no se toca
+    # las rendijas de la ventana del molino: luz tibia de tarde con su resplandor, no un blanco plano
     H,W=i.shape[:2];x0,x1,y0,y1=(.26,.46,.0,.30) if o=='h' else (.0,.42,.18,.42);m=np.zeros((H//4,W//4),np.float32);m[int(y0*H/4):int(y1*H/4),int(x0*W/4):int(x1*W/4)]=1;m=cv2.resize(cv2.GaussianBlur(m,(0,0),9),(W,H))
-    k=cv2.GaussianBlur(np.clip((i.max(2).astype(np.float32)-165)/60,0,1),(0,0),1.2)*m;return (i*(1-k*.50)[...,None]).astype(np.uint8)
+    f=i.astype(np.float32);l=f.min(2);k=np.clip((l-60)/50,0,1)*m;e=max(3,round(W/2300*5)|1);d=cv2.GaussianBlur(cv2.dilate(k,np.ones((e,e))),(0,0),W/2300*1.2)
+    r=f*(1-d[...,None]*np.array([.44,.13,.0],np.float32)) # el blanco pasa a luz de tarde
+    g=sum(cv2.resize(cv2.GaussianBlur(cv2.resize(k,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),s*W/2300),(W,H))*a for s,a in ((5,.7),(18,1.1),(60,1.3)))
+    r=255-(255-r)*(1-np.clip(g,0,1)[...,None]*np.array([.08,.30,.68],np.float32));return np.clip(r,0,255).astype(np.uint8)
 def fuente(e,o):
     for p in (f'out/F{e}_{o}.png',f'out/s{e}_{o}.png'):
         if os.path.exists(p):return p
@@ -29,6 +32,10 @@ for e in range(1,7):
 for o in 'vh': # la tahona sin piedra, para que el video la haga girar encima
     if os.path.exists(f'out/F3p_{o}.png'):
         i=postigo(cv2.imread(f'out/F3p_{o}.png'),o);H,W=i.shape[:2];web(i,f'e3-{o}-b.webp',78);web(cv2.resize(cv2.imread(f'out/Z3p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA),f'e3-{o}-bz.webp',70)
+for o in 'vh': # la jima terminada, sin coa: es donde acaba el video
+    if os.path.exists(f'out/F1p_{o}.png'):
+        i=cv2.imread(f'out/F1p_{o}.png');W,H=(900,1600) if o=='v' else (1728,1080);web(i,f'e1-{o}-b.webp',86);z=cv2.resize(cv2.imread(f'out/Z1p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA);web(cv2.GaussianBlur(cv2.dilate(z,np.ones((9,9))),(0,0),3),f'e1-{o}-bz.webp',70)
+        J=json.load(open(f'out/jima_{o}.json'));AN[f'e1-{o}'].update(via=J['via'],corazon=J['corazon'])
 for o in 'vh':
     if os.path.exists(f'out/M_{o}.png'):
         m=cv2.imread(f'out/M_{o}.png');m=cv2.erode(cv2.resize(m,(360,640) if o=='v' else (690,432),interpolation=cv2.INTER_AREA),np.ones((3,3)));Image.fromarray(m[...,::-1]).save(D+f'e6-{o}-m.webp','WEBP',lossless=True,method=6)

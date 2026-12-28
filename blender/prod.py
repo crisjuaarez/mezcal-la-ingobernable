@@ -33,7 +33,7 @@ else:
         o=llavero(metal('llav',MET[ed][0],.36),(0,-.30,.02),(0,0,-.35),1.);q_=luz('soft',(-.4,3.9,3.7),(0,-.1,0),300,5.0,'#ffe6b8');cl=bpy.data.collections.new('solo');[cl.objects.link(x) for x in bpy.data.objects if x.type=='MESH' and x.name.split('.')[0] not in ('mesa','fondo')];q_.light_linking.receiver_collection=cl;b_=cilindro(.9,.05,-.001,80,mat_madera('#3a2113','#6e4526',eje='X',rug=.3,foto_='wood_table_worn',tam=13,d=.05,cuanto=.6,brillo=.25),.01);b_.location=(9,9,0);c=((.35,-3.6,3.3),(.06,.10,.03),92,.40,(0,-.30,.05))
     if cual=='botana':
         from abierta import frasco
-        frasco(-.36,.25,0,.3);frasco(.42,-.15,0,-.5);c=((.35,-4.4,2.5),(0,.02,.40),92,.40,(.42,-.45,.8))
+        frasco(0,0,0,-.35);c=((.25,-4.4,2.4),(0,0,.40),104,.40,(0,-.32,.8))
     luz('a',(-2.6,-2.6,3.6),(0,0,.3),130,1.3,'#fff3e2');luz('b',(2.6,1.4,2.2),(0,0,.3),120,.8,'#ffcf8a',tam2=2.4);luz('c',(0,-3.4,1.6),(0,0,.3),30,1.8,'#ffe9cf');q_=luz('at',(0,1.6,.3),(0,0,.3),16,.9,TONO[ed][1]);q_.visible_transmission=False;q_.visible_glossy=False
     camara(*c)
 render(sal)

@@ -14,6 +14,7 @@ BLEND=botella.blend python3 s6.py h 1 36 x   # guarda la escena editable en luga
 |---|---|
 | `s1.py` … `s6.py` | Las seis tomas: maguey, horno, molienda, fermentación, destilación y botella. `v` = 900×1600 y `h` = 1728×1080 a escala 1; se publican a 1.33 |
 | `s3loop.py`, `s3via.py`, `giro.py` | Vuelta completa de la tahona, ruta de su etiqueta y video con máscara de movimiento |
+| `s1jima.py`, `s6llena.py`, `cuadros.py` | La jima (la coa quita las pencas) y el llenado de la botella, cuadro por cuadro, y su video con máscara. Corren una vez y terminan en la toma fija |
 | `prod.py` | Botella por edición, hojuelas de cerca, llavero, caballitos y botana |
 | `cajas.py`, `abierta.py` | Caja con moño, caja con placa, caja abierta por edición |
 | `juego3d.py` | Personajes, pencas, hojuelas y suelo del minijuego |

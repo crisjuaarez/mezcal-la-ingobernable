@@ -16,8 +16,8 @@ sierra(150,-230,230,30,cerro,mcerro('#26301a','#8a7040',('#a07a6a',60,520,.72,.8
 sierra(420,-620,620,105,cerro2,mcerro('#2a2f22','#5a4a30',('#b98f7c',60,1100,.86,.6)),200)
 # plantas
 P=(-.18,0) if V else (-.42,0)
-h=maguey(1.,4);h.location=(P[0],P[1],g(P[0],P[1])-.015)
-base=maguey(.95,9,34,46,9);base.location=(0,0,-50);col=[c for c in base.children]
+h=maguey(1.12,4,46);h.location=(P[0],P[1],g(P[0],P[1])-.015)
+base=maguey(.95,9,30,44,9,secas=3);base.location=(0,0,-50);col=[c for c in base.children]
 r=np.random.default_rng(12)
 for i in range(16):
     for j in range(-9,10):
@@ -29,15 +29,15 @@ for i in range(16):
 px,py=(.42,-.50) if V else (.52,-.42);p=pina(.145,3,0);p.location=(px,py,g(px,py)+.115);p.rotation_euler=(.12,.16,.4)
 r2=np.random.default_rng(5)
 for i in range(7):
-    v_,f_,u_,dv,df,du=penca(.34*(.8+.4*r2.random()),.12,.12,.2,700+i,50,11,8);a=r2.random()*6.28;x,y=px+(.24+.24*r2.random())*math.cos(a),py+(.20+.16*r2.random())*math.sin(a)*.7
+    v_,f_,u_,dv,df,du=penca(.44*(.8+.4*r2.random()),.070,.10,.12,700+i,60,11,13,punta=.1);a=r2.random()*6.28;x,y=px+(.24+.24*r2.random())*math.cos(a),py+(.20+.16*r2.random())*math.sin(a)*.7
     if math.hypot(x-px,y-py)<.17:continue
     m1=malla('cortada',v_,f_,bpy.data.materials['penca'],uv=u_);m2=malla('cd',dv,df,bpy.data.materials['diente'],uv=du);e=une([m1,m2],'c');m1.data.attributes.new('az','FLOAT','POINT');e.location=(x,y,g(x,y)+.012);e.rotation_euler=(r2.normal()*.15,-.12,r2.random()*6.28)
-def coa(x,y,rot,inc,az):
-    ma=mat_madera('#7a4a24','#b98850','#3a1c0c',14,'Z',.5);c=torno([(0,0),(.0125,0),(.0140,.3),(.0125,.8),(.0135,1.15),(.012,1.17),(0,1.175)],24,ma,'cabo');c.location=(0,0,.17)
+def coa(x,y,rot,inc,az,largo=1.):
+    ma=mat_madera('#7a4a24','#b98850','#3a1c0c',14,'Z',.5);c=torno([(0,0),(.0125,0),(.0140,.3*largo),(.0125,.8*largo),(.0135,1.15*largo),(.012,1.17*largo),(0,1.175*largo)],24,ma,'cabo');c.location=(0,0,.17)
     n=40;t=np.linspace(0,2*np.pi,n,endpoint=False);X=.082*np.cos(t);Z=.085+.092*np.sin(t);Z=np.where(Z>.13,.13+(Z-.13)*.35,Z);v=np.vstack([np.stack([X,0*X+.0015,Z],-1),np.stack([X,0*X-.0015,Z],-1),np.stack([X*.96,0*X,Z*.98-.004],-1)]);i=np.arange(n);j=(i+1)%n;fa=[tuple(i.tolist()),tuple((i+n)[::-1].tolist())]+[(int(a),int(b),int(b+n),int(a+n)) for a,b in zip(i,j)]
     m=M('hoja_coa');no=m.ruido(m.co(),22,7,.65);ac=m.fin(m.mat(Base_Color=m.rampa(no,(.35,'#5b4a40'),(.6,'#a8a29a')),Metallic=.9,Roughness=m.rango(no,.3,.7,.55,.25),Normal=m.bump(no,.2,.004)));l=malla('hoja_coa',v,fa,ac,False);ca=torno([(.0135,.13),(.0175,.135),(.0175,.24),(.0150,.25)],24,ac,'casq')
     e=une([c,l,ca],'coa');e.location=(x,y,g(x,y)+.0);e.rotation_euler=(inc,rot,az);return e
-coa(px+(.12 if V else .30),py+.14,.17,-.10,.25)
+co_=coa(px+(.12 if V else .30),py+.14,.17,-.10,.25)
 # piedras y pasto
 B=[roca_base(i,3) for i in range(9)];n=16000;X=r.random(n)*9-4.5;Y=r.random(n)*5.6-2.5;S=.0022+.036*r.random(n)**13+.009*r.random(n)**3;ok=(np.hypot(X-P[0],Y-P[1])>.12)&(np.hypot(X-px,Y-py)>.13+S);X,Y,S=X[ok],Y[ok],S[ok];mr_=mat_roca('#7a5a40','#b89878','#42291a',14)
 for k,(l0,l1,lv) in enumerate(((0,.006,1),(.006,.016,2),(.016,9,3))):

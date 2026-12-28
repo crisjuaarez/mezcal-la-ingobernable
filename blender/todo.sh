@@ -9,5 +9,5 @@ while read -r linea; do
   echo ">> $linea"; env $entorno python3 $orden < /dev/null; echo "$linea" >> out/hecho.txt
 done < renders.txt
 python3 s3via.py
-for o in v h; do python3 giro.py $o; done
+for o in v h; do python3 giro.py $o; python3 cuadros.py jima $o; python3 cuadros.py llena $o; done
 python3 empaca.py; python3 empaca2.py

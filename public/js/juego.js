@@ -157,7 +157,11 @@ const Juego = (() => {
       [0, 'rgba(26,12,6,.78)'],
       [1, 'rgba(26,12,6,0)'],
     ]);
-    if (atras) pinta(0, 0, 0, 1, [[1, 'rgba(52,26,14,.52)'], [0, 'rgba(52,26,14,.52)']]);
+    if (atras)
+      pinta(0, 0, 0, 1, [
+        [1, 'rgba(52,26,14,.52)'],
+        [0, 'rgba(52,26,14,.52)'],
+      ]);
     vivas.set(k, o);
     return o;
   };
@@ -446,6 +450,13 @@ const Juego = (() => {
         y = 4,
         q = METAL.indexOf(mt),
         lv = 0.9 - (0.62 * n) / META;
+      /* fondo propio, como el marcador: así no se pierde cuando pasa una penca detrás */
+      if (c.roundRect) {
+        c.fillStyle = '#1f0d09cc';
+        c.beginPath();
+        c.roundRect(x + 6, y, z - 12, z + 2, 16);
+        c.fill();
+      }
       c.globalAlpha = 0.42;
       c.filter = 'grayscale(1) brightness(.7)';
       c.drawImage(fr, q * a, 0, a, a, x, y, z, z);

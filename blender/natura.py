@@ -12,34 +12,43 @@ def bruma(m,sh,col,d0,d1,mx=1,p=1.):
     v=m.n('ShaderNodeCameraData').outputs['View Distance'];f=m.ma('MULTIPLY',m.ma('POWER',m.rango(v,d0,d1,0,1,'LINEAR'),p),mx);lp=m.n('ShaderNodeLightPath').outputs[0];f=m.ma('MULTIPLY',f,lp)
     return m.mezs(f,sh,m.n('ShaderNodeEmission',{0:col,1:1}).outputs[0])
 # ── maguey cupreata
-def mat_penca(claro='#9dbb8c',osc='#567f57',seco=0):
-    m=M('penca');u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);x,y=u[0],u[1];co=m.co();rz=m.n('ShaderNodeAttribute',attribute_name='az').outputs[2]
-    no=m.ruido(co,7,6,.6);fino=m.ruido(co,60,5,.65);ax=m.ma('ABSOLUTE',m.ma('SUBTRACT',m.ma('MULTIPLY',x,2),1))
-    base=m.mix(m.ma('ADD',m.ma('MULTIPLY',no,.7),m.ma('MULTIPLY',rz,.35)),osc,claro);base=m.mix(m.rango(y,.0,.28,.75,0),base,'#cfe0a4')
-    # huella de las pencas vecinas: banda clara ondulada
-    on=m.ma('ADD',.66,m.ma('MULTIPLY',.05,m.ma('SINE',m.ma('MULTIPLY',y,88))));hu=m.ma('SUBTRACT',1,m.rango(m.ma('ABSOLUTE',m.ma('SUBTRACT',ax,on)),.0,.055));hu=m.ma('MULTIPLY',hu,m.rango(y,.25,.5));base=m.mix(m.ma('MULTIPLY',hu,.42),base,'#b9d3a0')
-    blo=m.rango(fino,.42,.7);base=m.mix(m.ma('MULTIPLY',blo,.35),base,'#a9c6a4')
-    bor=m.rango(ax,.955,.995);base=m.mix(bor,base,'#7b4a22');base=m.mix(m.rango(y,.955,.99),base,'#4a2a18')
-    es=m.ruido(m.n('ShaderNodeCombineXYZ',{0:m.ma('MULTIPLY',x,46),1:m.ma('MULTIPLY',y,3.2),2:m.ma('MULTIPLY',rz,40)}).outputs[0],1,5,.7);base=m.mix(m.ma('MULTIPLY',m.rango(es,.42,.72),.38),base,'#d3dfb8');ma=m.rango(m.ruido(co,4.2,9,.75,1.2),.56,.68);base=m.mix(m.ma('MULTIPLY',ma,.7),base,'#8a7348');pu=m.rango(m.voro(co,55),.0,.16,1,0);base=m.mix(m.ma('MULTIPLY',pu,m.ma('MULTIPLY',m.rango(no,.5,.62),.75)),base,'#4d3a22');base=m.mix(m.ma('MULTIPLY',m.rango(m.ma('SUBTRACT',rz,y),.55,.85),.55),base,'#b9a95c');pol=m.rango(m.sep(m.geo('Normal'))[2],.3,.95);base=m.mix(m.ma('MULTIPLY',m.ma('MULTIPLY',pol,m.rango(fino,.35,.6)),.30),base,'#b99a78')
-    h=m.ma('ADD',m.ma('ADD',m.ma('MULTIPLY',fino,.5),m.ma('MULTIPLY',hu,1.2)),m.ma('ADD',m.ma('MULTIPLY',es,.9),m.ma('MULTIPLY',pu,-.8)))
-    p=m.mat(Base_Color=base,Roughness=m.rango(fino,.3,.7,.38,.6),Normal=m.bump(h,.42,.004),Specular_IOR_Level=.45,Subsurface_Weight=.12,Subsurface_Radius=(.01,.02,.006),Subsurface_Scale=.6)
-    tr=m.n('ShaderNodeBsdfTranslucent',{0:m.mix(.5,base,'#a8d048')}).outputs[0];return m.fin(m.mezs(.22,p,tr))
+def mat_penca(claro='#93b795',osc='#4c7350',seco=0):
+    # verde cenizo con cera, huellas de las hojas vecinas, orilla delgada cobriza, polvo y cicatrices
+    m=M('penca');u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);x,y=u[0],u[1];co=m.co();rz=m.n('ShaderNodeAttribute',attribute_name='az').outputs[2];ax=m.ma('ABSOLUTE',m.ma('SUBTRACT',m.ma('MULTIPLY',x,2),1))
+    no=m.ruido(co,5,8,.65);me=m.ruido(co,17,7,.68);fino=m.ruido(co,95,5,.7);largo=m.ruido(m.n('ShaderNodeCombineXYZ',{0:m.ma('MULTIPLY',x,30),1:m.ma('MULTIPLY',y,2.6),2:m.ma('MULTIPLY',rz,40)}).outputs[0],1,6,.7)
+    base=m.mix(m.ma('ADD',m.ma('MULTIPLY',m.rango(no,.30,.68),.62),m.ma('MULTIPLY',rz,.38)),osc,claro);base=m.mix(m.ma('MULTIPLY',m.rango(rz,.55,1.),.45),base,'#7f9a56');base=m.mix(m.rango(y,.0,.24,.80,0),base,'#cfd9a2')
+    # cera blanquecina, más en el canal; se borra a manchas
+    ce=m.ma('MULTIPLY',m.rango(me,.38,.60),m.rango(ax,.95,.15,.15,.55));base=m.mix(ce,base,'#b4cbb6')
+    # huella: la orilla dentada de la hoja vecina quedó marcada
+    on=m.ma('ADD',.60,m.ma('MULTIPLY',.045,m.ma('SINE',m.ma('MULTIPLY',y,104))));hu=m.ma('MULTIPLY',m.ma('SUBTRACT',1,m.rango(m.ma('ABSOLUTE',m.ma('SUBTRACT',ax,m.ma('SUBTRACT',on,m.ma('MULTIPLY',y,.18)))),.0,.035)),m.ma('MULTIPLY',m.rango(y,.18,.40),m.rango(me,.40,.55)));base=m.mix(m.ma('MULTIPLY',hu,.38),base,'#c4d8b8')
+    base=m.mix(m.ma('MULTIPLY',m.rango(largo,.46,.74),.30),base,'#6b8a55');base=m.mix(m.ma('MULTIPLY',m.rango(fino,.50,.72),.22),base,'#d9e2c4')
+    ci=m.rango(m.ruido(m.co(esc=(1,1,1.6)),3.4,10,.78,1.4),.585,.66);base=m.mix(m.ma('MULTIPLY',ci,.80),base,'#7a6038');pu=m.ma('MULTIPLY',m.rango(m.voro(co,70),.0,.15,1,0),m.rango(no,.50,.62));base=m.mix(m.ma('MULTIPLY',pu,.70),base,'#4a3822')
+    qu=m.rango(m.ma('SUBTRACT',m.ma('ADD',y,m.ma('MULTIPLY',m.ma('SUBTRACT',me,.5),.30)),m.ma('MULTIPLY',m.ma('SUBTRACT',1,rz),.16)),.86,.95);base=m.mix(m.ma('MULTIPLY',qu,.85),base,'#6a4a2c')
+    bor=m.rango(m.ma('ADD',ax,m.ma('MULTIPLY',m.ma('SUBTRACT',me,.5),.03)),.965,.992);base=m.mix(bor,base,'#6d3f22');base=m.mix(m.rango(y,.965,.99),base,'#33201a')
+    pol=m.rango(m.sep(m.geo('Normal'))[2],.35,.95);base=m.mix(m.ma('MULTIPLY',m.ma('MULTIPLY',pol,m.rango(me,.42,.66)),.34),base,'#b08f6c')
+    h=m.ma('ADD',m.ma('ADD',m.ma('MULTIPLY',fino,.35),m.ma('MULTIPLY',hu,.9)),m.ma('ADD',m.ma('MULTIPLY',largo,.8),m.ma('ADD',m.ma('MULTIPLY',ci,-.9),m.ma('MULTIPLY',me,.5))))
+    p=m.mat(Base_Color=base,Roughness=m.ma('ADD',m.rango(me,.3,.7,.36,.56),m.ma('MULTIPLY',ci,.3)),Normal=m.bump(h,.40,.0045),Specular_IOR_Level=.42,Coat_Weight=.10,Coat_Roughness=.35,Subsurface_Weight=.16,Subsurface_Radius=(.012,.022,.006),Subsurface_Scale=.6)
+    return m.fin(p)
+def mat_penca_seca():
+    m=M('penca_seca');u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);co=m.co();n=m.ruido(co,8,8,.7);fi=m.ruido(m.n('ShaderNodeCombineXYZ',{0:m.ma('MULTIPLY',u[0],60),1:m.ma('MULTIPLY',u[1],3),2:0}).outputs[0],1,6,.7);c=m.mix(m.rango(n,.32,.66),'#4d3420','#a58257');c=m.mix(m.ma('MULTIPLY',m.rango(fi,.45,.68),.55),c,'#2c1b10');return m.fin(m.mat(Base_Color=c,Roughness=.85,Normal=m.bump(m.ma('ADD',fi,n),.9,.006),Specular_IOR_Level=.2))
 def mat_diente():
     m=M('diente');u=m.sep(m.n('ShaderNodeTexCoord').outputs[2]);return m.fin(m.mat(Base_Color=m.rampa(u[1],(0,'#8f5a36'),(.35,'#7a4022'),(1,'#2c1a14')),Roughness=.38,Specular_IOR_Level=.5))
-def penca(L=.55,W=.17,a0=.5,curva=.55,sem=0,nt=90,ns=17,dientes=11,torsion=0):
-    """hoja en el plano xz creciendo hacia +x; a0 = ángulo inicial sobre el horizonte, curva = cuánto se abre"""
+def penca(L=.62,W=.085,a0=.5,curva=.55,sem=0,nt=90,ns=17,dientes=17,torsion=0,punta=.45,grosor=1.):
+    """hoja en el plano xz creciendo hacia +x; W = medio ancho, a0 = ángulo inicial sobre el horizonte, curva = cuánto se arquea, punta = cuánto vuelve a subir"""
     r=np.random.default_rng(sem);t=np.linspace(0,1,nt);s=np.linspace(-1,1,ns)
-    w=W*(.42*(1-t)**1.6+1.06*np.sin(np.pi*np.clip(t,0,1)**.86)**.78*(1-.12*t));w=w*np.clip((1-t)/.10,0,1)**.62;w[-1]=0
-    fa=r.random()*6.28;td=np.sort(np.clip(np.linspace(.13,.93,dientes)+r.normal(size=dientes)*.007,.1,.95))
-    hump=sum(np.exp(-((t-q)/.018)**2) for q in td);w=w+W*.055*hump*np.clip((1-t)*4,0,1)-W*.02
-    w=np.maximum(w,0.0008)
-    ang=a0-curva*(t**1.5)*1.1+.10*np.sin(t*5+fa)*r.random();dx=np.cos(ang)*L/(nt-1);dz=np.sin(ang)*L/(nt-1);cx=np.r_[0,np.cumsum(dx[:-1])];cz=np.r_[0,np.cumsum(dz[:-1])]
-    Nx,Nz=-np.sin(ang),np.cos(ang);T,S=np.meshgrid(np.arange(nt),s,indexing='ij');con=(.36-.18*t)[T];tw=torsion*t[T]
-    cur=con*w[T]*(np.abs(S)**2.1)+.010*np.sin(t[T]*21+fa+S*1.5)*np.abs(S)**3*(W/.17);lat=S*w[T]*np.cos(con*np.abs(S)*.9)
-    gr=(.021*(1-.72*t)[T]+.003)*np.clip(1-np.abs(S)**3,0,1)*(L/.55)+.0012
+    # lanza carnosa: cuello un poco angosto, panza a media hoja y punta larga
+    w=np.interp(t,np.linspace(0,1,400),cv2.GaussianBlur(np.interp(np.linspace(0,1,400),[0,.07,.20,.46,.64,.79,.90,.965,1],[1.02,.90,.76,1.0,.93,.67,.36,.13,.02]).astype(np.float32).reshape(1,-1),(0,0),9)[0])*W;w=w*np.clip((1-t)/.02,0,1)**.6;w[-1]=0
+    fa=r.random()*6.28;td=np.sort(np.clip(.10+.86*(np.arange(dientes)+.5)/dientes*(1+.0*t[0])+r.normal(size=dientes)*.008,.08,.95))
+    hump=sum(np.exp(-((t-q)/(.32/dientes))**2) for q in td);w=w+W*.05*hump*np.clip((1-t)*4,0,1)-W*.02
+    w=np.maximum(w,0.0006)
+    ang=a0-curva*(t**1.25)*1.25+punta*t**3.2+.09*np.sin(t*4.2+fa)*r.random();dx=np.cos(ang)*L/(nt-1);dz=np.sin(ang)*L/(nt-1);cx=np.r_[0,np.cumsum(dx[:-1])];cz=np.r_[0,np.cumsum(dz[:-1])]
+    Nx,Nz=-np.sin(ang),np.cos(ang);T,S=np.meshgrid(np.arange(nt),s,indexing='ij');con=(.74-.40*t+.25*t**3)[T];tw=torsion*t[T]
+    # canal al centro, orillas que se alzan y ondulan
+    cur=con*w[T]*(np.abs(S)**1.75)+.0065*(L/.62)*np.sin(t[T]*17+fa+np.sign(S)*1.1)*np.abs(S)**3*np.sin(np.pi*t[T]);lat=S*w[T]*np.cos(con*np.abs(S)*.62)
+    gu=(.040*np.exp(-t*3.4)+.0135*(1-t)**.7+.0014)*grosor*(L/.62);gr=gu[T]*np.clip(1-np.abs(S)**2.4,0,1)**.8+.0016
     def cara(off):
         n=cur+off;return np.stack([cx[T]+Nx[T]*n,lat*np.cos(tw)-n*np.sin(tw)*.5,cz[T]+Nz[T]*n+lat*np.sin(tw)],-1).reshape(-1,3)
-    A=cara(gr*.35),cara(-gr*.65);v=np.vstack(A);f=rejilla(nt,ns);F=np.vstack([f,f[:, ::-1]+nt*ns]);uv=np.stack([(S+1)/2,t[T]],-1).reshape(-1,2);uv=np.vstack([uv,uv])
+    A=cara(gr*.22),cara(-gr*.78);v=np.vstack(A);f=rejilla(nt,ns);F=np.vstack([f,f[:, ::-1]+nt*ns]);uv=np.stack([(S+1)/2,t[T]],-1).reshape(-1,2);uv=np.vstack([uv,uv])
     # costuras laterales y punta
     q=np.arange(nt-1);o=nt*ns
     for c in (0,ns-1):
@@ -60,22 +69,29 @@ def penca(L=.55,W=.17,a0=.5,curva=.55,sem=0,nt=90,ns=17,dientes=11,torsion=0):
     for q_ in td:
         i=min(int(q_*(nt-1)),nt-2)
         for c,sg in ((0,-1),(ns-1,1)):
-            p=(G[i,c]+A[1].reshape(nt,ns,3)[i,c])/2;inn=G[i,ns//2];d=p-inn;d/=np.linalg.norm(d)+1e-9;tg=G[i+1,c]-G[i,c];tg/=np.linalg.norm(tg)+1e-9;no=np.cross(d,tg);h=(.021+.012*r.random())*(W/.17)*(1.25-.55*q_);gancho(p-d*.007,d,tg*(1 if r.random()>.3 else -.7),no,h,h*.29)
-    p=G[-1,ns//2];tg=G[-1,ns//2]-G[-4,ns//2];tg/=np.linalg.norm(tg);gancho(p-tg*.022,tg,np.array([0,1.,0])*.05+tg*0,np.array([0,0,1.]),.05*(L/.55),.0052);
+            p=(G[i,c]+A[1].reshape(nt,ns,3)[i,c])/2;inn=G[i,ns//2];d=p-inn;d/=np.linalg.norm(d)+1e-9;tg=G[i+1,c]-G[i,c];tg/=np.linalg.norm(tg)+1e-9;no=np.cross(d,tg);h=(.0105+.0075*r.random()**1.5)*(L/.62)*(1.15-.5*q_);gancho(p-d*.0035,d,tg*(1 if r.random()>.3 else -.7),no,h,h*.34)
+    p=G[-1,ns//2];tg=G[-1,ns//2]-G[-4,ns//2];tg/=np.linalg.norm(tg);gancho(p-tg*.022,tg,np.array([0,1.,0])*.05+tg*0,np.array([0,0,1.]),.034*(L/.62),.0034);
     return v,F,uv,np.array(dv),np.array(df),np.array(du)
 def giro(v,g,inc=0):
     c,s=np.cos(g),np.sin(g);R=np.array([[c,-s,0],[s,c,0],[0,0,1]]);return v@R.T
-def maguey(esc=1,sem=1,hojas=46,nt=90,ns=17,quita=None,pina=False):
-    r=np.random.default_rng(sem);V=[];F=[];U=[];Z=[];DV=[];DF=[];DU=[];o=od=0
-    for i in range(hojas):
-        k=i/(hojas-1) # 0 = afuera, 1 = cogollo
-        g=i*2.39996+r.normal()*.08;a0=np.interp(k,[0,.35,.7,1],[.22,.70,1.12,1.52])+r.normal()*.05;L=np.interp(k,[0,.3,.75,1],[.50,.60,.50,.36])*(1+r.normal()*.06);W=np.interp(k,[0,.4,1],[.155,.165,.075])*(1+r.normal()*.05);cu=np.interp(k,[0,.5,1],[.02,.30,.03])+r.normal()*.07-(.28 if k<.3 and r.random()<.5 else 0)
+def maguey(esc=1,sem=1,hojas=38,nt=90,ns=17,quita=None,pina=False,junta=True,secas=5):
+    """roseta abierta; con junta=False devuelve cada penca por separado, de afuera hacia el cogollo"""
+    r=np.random.default_rng(sem);V=[];F=[];U=[];Z=[];DV=[];DF=[];DU=[];o=od=0;suelta=[]
+    for i in range(hojas+secas):
+        seca=i<secas;k=max(0,i-secas)/(hojas-1) # 0 = afuera, 1 = cogollo
+        g=i*2.39996+r.normal()*.13;a0=np.interp(k,[0,.18,.45,.75,1],[.34,.62,.98,1.30,1.54])+r.normal()*.07;L=np.interp(k,[0,.3,.7,1],[.56,.66,.58,.42])*(1+r.normal()*.08);W=np.interp(k,[0,.4,.8,1],[.078,.088,.066,.036])*(1+r.normal()*.07);cu=np.interp(k,[0,.35,.7,1],[.62,.72,.42,.04])+r.normal()*.12;pu=np.interp(k,[0,.5,1],[.60,.50,.05])+r.normal()*.15
+        if seca:a0,L,W,cu,pu=.10+.10*r.random(),.44+.12*r.random(),.060,.42+.2*r.random(),.1
         if quita and quita(k,g):continue
-        v,f,u,dv,df,du=penca(L,W,a0,cu,sem*100+i,nt,ns,int(np.interp(k,[0,1],[11,8])),r.normal()*.18)
-        v=v+[np.interp(k,[0,1],[.085,.012]),0,np.interp(k,[0,1],[.03,.17])];dv=dv+[np.interp(k,[0,1],[.085,.012]),0,np.interp(k,[0,1],[.03,.17])]
-        V.append(giro(v,g));F.append(f+o);U.append(u);Z.append(np.full(len(v),r.random()));o+=len(v);DV.append(giro(dv,g));DF.append(df+od);DU.append(du);od+=len(dv)
-    a=malla('pencas',np.vstack(V)*esc,np.vstack(F),mat_penca(),uv=np.vstack(U));at=a.data.attributes.new('az','FLOAT','POINT');at.data.foreach_set('value',np.concatenate(Z).astype(np.float32))
-    b=malla('dientes',np.vstack(DV)*esc,np.vstack(DF),mat_diente(),uv=np.vstack(DU));return une([a,b],'maguey')
+        v,f,u,dv,df,du=penca(L,W,a0,cu,sem*100+i,nt,ns,int(np.interp(k,[0,1],[17,11])),r.normal()*.30*(2.2 if seca else 1),pu,.45 if seca else 1.)
+        if seca:v=v+np.stack([0*v[:,0],.012*np.sin(v[:,0]*31+i),.010*np.sin(v[:,0]*23+2*i)*np.clip(v[:,0]*4,0,1)],-1)
+        q=np.array([np.interp(k,[0,1],[.070,.008]),0,np.interp(k,[0,1],[.03 if not seca else .02,.19])]);v=v+q;dv=dv+q
+        az=np.full(len(v),r.random());v=giro(v,g);dv=giro(dv,g)
+        if not junta or seca:
+            mt=(bpy.data.materials.get('penca_seca') or mat_penca_seca()) if seca else (bpy.data.materials.get('penca') or mat_penca());a=malla('penca_',v*esc,f,mt,uv=u);at=a.data.attributes.new('az','FLOAT','POINT');at.data.foreach_set('value',az.astype(np.float32));b=malla('dientes_',dv*esc,df,bpy.data.materials.get('diente') or mat_diente(),uv=du);e=une([a,b],'penca_%02d'%i);suelta.append((e,g,k,seca));continue
+        V.append(v);F.append(f+o);U.append(u);Z.append(az);o+=len(v);DV.append(dv);DF.append(df+od);DU.append(du);od+=len(dv)
+    if not junta:return suelta
+    a=malla('pencas',np.vstack(V)*esc,np.vstack(F),bpy.data.materials.get('penca') or mat_penca(),uv=np.vstack(U));at=a.data.attributes.new('az','FLOAT','POINT');at.data.foreach_set('value',np.concatenate(Z).astype(np.float32))
+    b=malla('dientes',np.vstack(DV)*esc,np.vstack(DF),bpy.data.materials.get('diente') or mat_diente(),uv=np.vstack(DU));return une([a,b]+[c for e,_,_,_ in suelta for c in [e]],'maguey')
 # ── piedras, pasto, terreno
 def roca_base(sem,sub=3,ang=.5):
     import bmesh;bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1);v=np.array([x.co[:] for x in bm.verts]);f=np.array([[l.vert.index for l in q.loops] for q in bm.faces]);bm.free();r=np.random.default_rng(sem)
@@ -109,7 +125,7 @@ def terreno(f,x0,x1,y0,y1,nx,ny,mat,nombre='terreno',py=1.):
 def suelo(sem=3,amp=.05,ext=6.):
     N=1024;R=fbm(N,8,5,.52,sem)-.5;D=fbm(N,6,40,.6,sem+1)-.5
     def f(X,Y):
-        u=((np.asarray(X)/ext)%1*(N-1)).astype(np.float32);v=((np.asarray(Y)/ext)%1*(N-1)).astype(np.float32);sh=u.shape;u=u.reshape(-1);v=v.reshape(-1)
+        es=lambda a:1-np.abs((np.asarray(a)/ext+.5)%2-1);u=(es(X)*(N-1)).astype(np.float32);v=(es(Y)*(N-1)).astype(np.float32);sh=u.shape;u=u.reshape(-1);v=v.reshape(-1)
         return ((R[v.astype(int),u.astype(int)]*amp*4+D[v.astype(int),u.astype(int)]*amp*.55)).reshape(sh)
     return f
 def mata_pasto(sem,k=46,h=.22,ab=.5):

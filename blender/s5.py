@@ -47,11 +47,18 @@ for z in (.14,.86):
     for i in range(n-1):F+=[(n+i,n+i+1,3*n+i+1,3*n+i),(2*n+i,2*n+i+1,3*n+i+1,3*n+i)]
     malla('aro',V_,F,mh)
 # agua
-NA=1.0;x=np.linspace(-1,1,2);ag=vidrio('agua','#f0fcfd',1.33,0,.97,abso='#9fd6dc',den=.10);pts=[];aa=np.linspace(0,np.pi,60);V_=[];zz=np.linspace(.046,NA,24)
+NA=1.0;x=np.linspace(-1,1,2);ag=vidrio('agua','#f0fcfd',1.33,0,.97,abso='#9ccaf4',den=.075);
+t_=ag.node_tree;k_=M.__new__(M);k_.m=ag;k_.t=t_;on=k_.bump(k_.ma('ADD',k_.ruido(k_.co(esc=(1,1,.5)),5.5,3,.5),k_.ma('MULTIPLY',k_.ruido(k_.co(esc=(1,1,.7)),17,3,.5),.35)),.55,.05)
+for n_ in t_.nodes:
+    if 'Normal' in n_.inputs and n_.type in ('BSDF_GLASS','BSDF_PRINCIPLED','BSDF_REFRACTION','BSDF_GLOSSY'):t_.links.new(on,n_.inputs['Normal'])
+pts=[];aa=np.linspace(0,np.pi,60);V_=[];zz=np.linspace(.046,NA,24)
 for z in zz:V_+= [(BX+(RR(z)-.002)*np.cos(t),BY-.12+(RR(z)-.002)*np.sin(t),.10+z) for t in aa]
 F=[(j*60+i,(j+1)*60+i,(j+1)*60+i+1,j*60+i+1) for j in range(23) for i in range(59)]+[(j*60,(j)*60+59,(j+1)*60+59,(j+1)*60) for j in range(23)]+[tuple(range(60)),tuple(range(23*60+59,23*60-1,-1))];malla('agua',V_,F,ag,False)
-vg_=mat_madera('#4a2c18','#7a5030',foto_='rough_wood',tam=.8,eje='Y')
-for x_ in (-.27,0,.27):caja(.12,.75,.22,(BX+x_,BY+.13,-.01),vg_,.012,2,'calzo')
+# descansa sobre piedras de río
+rc=np.random.default_rng(31);pc=[];sc=[]
+for y_ in (-.13,.18,.42):
+    for x_ in (-.31,-.02,.29):pc.append((BX+x_+.03*rc.normal(),BY+y_+.02*rc.normal(),-.035));sc.append(.112+.018*rc.random())
+esparce([roca_base(300+i,4,.45) for i in range(6)],np.array(pc),np.array(sc),mat_roca('#5d5048','#8d7c6c','#2e2620',9,cuanto=.8),'calzo',9,.80)
 # hornilla de adobe con boca de fuego
 def adobe_(tam,ti):
     m=M('adobe');co=m.co('Object');wp=m.n('ShaderNodeNewGeometry').outputs[0];rz=m.azar();col,ru,no_,hh=foto(m,'clay_plaster',tam,'Z',rz,ti,1.,1.35,d=.02);p=m.sep(wp);dx=m.ma('MAXIMUM',m.ma('SUBTRACT',m.ma('ABSOLUTE',m.ma('SUBTRACT',p[0],OX)),.27),0);dz=m.ma('MAXIMUM',m.ma('SUBTRACT',p[2],.42),0);d_=m.ma('SQRT',m.ma('ADD',m.ma('MULTIPLY',dx,dx),m.ma('MULTIPLY',m.ma('MULTIPLY',dz,dz),.45)));ho=m.ma('MULTIPLY',m.rango(m.ma('ADD',d_,m.ma('MULTIPLY',m.ma('SUBTRACT',m.ruido(wp,6,7,.65),.5),.22)),.0,.24,1,0),.88)

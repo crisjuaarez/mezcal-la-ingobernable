@@ -12,7 +12,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
       - run: npm test
+      - run: npm run revisa
   pagina:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-package-lock
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:pagina
