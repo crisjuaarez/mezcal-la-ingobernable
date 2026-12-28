@@ -1,0 +1,16 @@
+{
+  "name": "mezcal-la-ingobernable",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx serve public",
+    "test": "node --test tests/brava.test.mjs",
+    "test:pagina": "node tests/pagina.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

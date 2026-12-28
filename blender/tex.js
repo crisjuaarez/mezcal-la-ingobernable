@@ -1,0 +1,28 @@
+const {chromium}=require('playwright'),fs=require('fs'),R=(process.env.NODE_PATH||__dirname+'/node_modules').split(':')[0]+'/';
+const f=(n,p)=>`@font-face{font-family:${n};font-weight:100 900;src:url(data:font/woff2;base64,${fs.readFileSync(R+p).toString('base64')})}`;
+const css=f('Bebas','@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2')+f('Script','@fontsource/mrs-saint-delafield/files/mrs-saint-delafield-latin-400-normal.woff2')+f('Anto','@fontsource-variable/antonio/files/antonio-latin-wght-normal.woff2');
+const logo=fs.readFileSync('tex/logo.txt','utf8');
+const sh=k=>{const p=[[0,139],[44,129.5],[50.5,119],[45,86],[53,51],[32,35.5],[0,23]];const c=[0,82],q=p.map(([x,z])=>[c[0]+(x-c[0])*k,c[1]+(z-c[1])*k]);const [a,b,d,e,g,h,i]=q;const m=s=>([x,z])=>`${(s*x).toFixed(2)},${(-z).toFixed(2)}`,r=m(1),l=m(-1);
+ return `M${r(a)}L${r(b)}Q${r([b[0]+1.5*k,b[1]-6*k])} ${r(d)}Q${r([e[0]-2.500*k,e[1]+10*k])} ${r(e)}Q${r([e[0]+.5*k,g[1]+12*k])} ${r(g)}Q${r([h[0]+12*k,h[1]+6*k])} ${r(h)}Q${r([14*k,h[1]-3*k])} ${r(i)}Q${l([14*k,h[1]-3*k])} ${l(h)}Q${l([h[0]+12*k,h[1]+6*k])} ${l(g)}Q${l([e[0]+.5*k,g[1]+12*k])} ${l(e)}Q${l([e[0]-2.500*k,e[1]+10*k])} ${l(d)}Q${l([b[0]+1.500*k,b[1]-6*k])} ${l(b)}Z`};
+const LG=(x,z,h,c)=>`<g transform="translate(${x-h*.391},${-z-h}) scale(${h/1000})"><path d="${logo}" fill="${c}"/></g>`;
+const greca=(x,y,s,n,c)=>{let d='';for(let i=0;i<n;i++){const a=x+i*s*6;d+=`M${a},${y+s*5}V${y}H${a+s*5}V${y+s*4}H${a+s*2}V${y+s*2}H${a+s*3.200}`}return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${s*.85}"/>`};
+const T=(t,z,cap,w,c,fam='Bebas',x=0,an='middle')=>`<text x="${x}" y="${-z}" font-family="${fam}" font-size="${(cap/.7).toFixed(2)}" text-anchor="${an}" ${w?`textLength="${w}" lengthAdjust="spacingAndGlyphs"`:''} fill="${c}">${t}</text>`;
+const G='#0f0',B='#00f',S='#f00';
+const etiqueta=ed=>`<g style="mix-blend-mode:normal"><path d="${sh(1)}" fill="${S}"/><path d="${sh(.985)}" fill="none" stroke="#ff0" stroke-width="1.500"/><path d="${sh(.94)}" fill="none" stroke="#ff0" stroke-width=".35"/>
+ ${LG(.6,94.600,37,'#ff0')}<g stroke="#f0f" stroke-width=".16">${T('-  Mezcal de  Zihuaquio  -',86.300,6.900,70,'#f0f','Script')}</g>${T('LA INGOBERNABLE',73.300,7,58,'#f0f')}<text x="30.300" y="-77.800" font-family="Bebas" font-size="3.600" fill="#f0f">®</text>${T('- HECHO EN EL ESTADO DE GUERRERO -',69.600,2.100,38,'#f0f')}
+ ${T(ed,58.800,8.200,0,'#ff0')}${T('MEZCAL ARTESANAL',53.200,3.200,28,'#f0f')}${T('100% AGAVE - CUPREATA',48.700,3.200,36,'#f0f')}${T('DENOMINACIÓN DE ORIGEN PROTEGIDA',42.700,3.700,64,'#f0f')}${T('CONT. NET. 750 ML',37.300,2.600,20,'#f0f')}</g>`;
+const hoja=(x,z,a,l,w)=>`<path transform="translate(${x},${-z}) rotate(${a})" d="M0,0C${w*.62},${-l*.22} ${w*.55},${-l*.7} 0,${-l}C${-w*.55},${-l*.7} ${-w*.62},${-l*.22} 0,0Z"/>`;
+const laurel=()=>{let h='',v='';for(const s of[1,-1]){for(let i=0;i<9;i++){const t=i/8,z=27+t*82,bx=s*(57.500+3.200*Math.sin(t*3.100)-t*4);const L=15.500-3.500*t,W=6.600-1.300*t;
+  h+=hoja(bx+s*.6,z,s*(34-8*t),L,W)+hoja(bx-s*.6,z+3.500,-s*(20-4*t),L*.62,W*.8)}h+=hoja(s*55,112,s*-6,13,5.500)+hoja(s*47,124,s*-34,9,4)}return h};
+const tallo=()=>[1,-1].map(s=>`<path d="M${s*55},-20${[...Array(20)].map((_,i)=>{const t=i/19;return`L${(s*(57.500+3.200*Math.sin(t*3.100)-t*4)).toFixed(2)},${-(25+t*88)}`}).join('')}" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round"/>`).join('');
+const cara=(c,bg='#000')=>`<svg xmlns="http://www.w3.org/2000/svg" width="2800" height="3000" viewBox="-70 -150 140 150"><rect x="-70" y="-150" width="140" height="150" fill="${bg}"/>${c}</svg>`;
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'}),p=await b.newPage({viewport:{width:2800,height:3000}});
+const go=async(n,s,w,h)=>{await p.setViewportSize({width:w,height:h});await p.setContent(`<style>${css}*{margin:0}body{background:#000}svg{display:block}</style>${s}`);await p.evaluate(()=>document.fonts.ready);await p.evaluate(()=>Promise.all(['Bebas','Script','Anto'].map(f=>document.fonts.load('20px '+f))));await p.waitForTimeout(150);await p.screenshot({path:`tex/${n}.png`})};
+for(const [k,t] of [['oro','ORO 24K'],['plata','PLATA'],['rosa','ORO ROSA']])await go('et_'+k,cara(etiqueta(t)),2800,3000);
+await go('hojas',cara(`<g fill="#fff">${laurel()}</g>`),2800,3000);
+await go('lineas',cara(`${tallo()}<path d="${sh(1.045)}" fill="none" stroke="#fff" stroke-width="1.400"/>`),2800,3000);
+await go('escudo',cara(`<path d="${sh(1.03)}" fill="#fff"/>`),2800,3000);
+await go('banda',`<svg width="4160" height="560" viewBox="0 0 208 28"><rect width="208" height="28" fill="#efe6d2"/>${greca(1,2.400,1.150,30,'#17120f')}${greca(1,20.400,1.150,30,'#17120f')}<rect y="1" width="208" height=".5" fill="#17120f"/><rect y="26.600" width="208" height=".5" fill="#17120f"/>${[16,68,120,172].map((x,i)=>`<text x="${x}" y="16.800" font-family="Script" font-size="10" fill="#17120f">La Ingobernable</text>`).join('')}</svg>`,4160,560);
+await go('logo',`<svg width="1600" height="2000" viewBox="-60 -70 902 1140"><rect x="-60" y="-70" width="902" height="1140" fill="#000"/><path d="${logo}" fill="#fff"/></svg>`,1600,2000);
+await go('sello',`<svg width="1600" height="1600" viewBox="-50 -50 100 100"><rect x="-50" y="-50" width="100" height="100" fill="#000"/><g transform="rotate(38)"><rect x="-9" y="-50" width="18" height="100" fill="#f2ede2"/>${greca(-48,-7.500,.9,18,'#111').replace('<path','<path transform="rotate(90)"')}${greca(-48,3.200,.9,18,'#111').replace('<path','<path transform="rotate(90)"')}</g><circle r="25" fill="#f2ede2"/><g transform="translate(-14.300,-18.500) scale(.037)"><path d="${logo}" fill="#7d1d12"/></g></svg>`,1600,1600);
+await b.close()})()

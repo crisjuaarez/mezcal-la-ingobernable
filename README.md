@@ -2,29 +2,30 @@
 
 Landing conversacional para vender mezcal artesanal de Zihuaquio, Guerrero, a todo México. El chat es la página principal: Brava, la asistente, cotiza, explica el proceso y deja el pedido escrito en WhatsApp.
 
-Es un solo archivo, `public/index.html`, sin dependencias ni paso de build. Las tipografías cargan de Google Fonts.
-
-## Correrla en local
+Sitio estático: HTML, CSS y JavaScript, sin dependencias en producción ni paso de build. Todo lo que carga vive en `public/`.
 
 ```bash
-npx serve public
+npx serve public      # verlo en local (con doble clic también abre, pero sin el movimiento de cámara)
+npm test              # batería de Brava: más de 300 pláticas con su pedido y su total
+npm i && npm run test:pagina   # recorrido en un navegador real, en seis tamaños
 ```
 
-También abre directo con doble clic en `public/index.html`.
+Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 
-## Despliegue
+## Dónde está cada cosa
 
-Netlify publica solo la carpeta `public/` (ver `netlify.toml`). No hay comando de build.
-
-## Cómo está organizado `public/index.html`
-
-| Bloque | Qué hace |
+| Archivo | Qué hace |
 |---|---|
-| `1. Datos del negocio` | Objeto `N`: WhatsApp, precios, envío y datos por confirmar |
-| `2. La escena` | `crearEscena()`: corte transversal en SVG, seis pasos, con pausa y navegación |
-| `3. Brava` | `leerProductos()`, `TEMAS`, `R` y `responder()`: entiende el mensaje, arma el pedido y contesta |
-| `4. Interfaz` | Mensajes, tarjetas, pedido, vitrina de hojuelas y manejo del teclado móvil |
-| `5. Minijuego` | `Juego`: canvas, un solo botón, cuatro personajes a elegir (`PERS`, solo cambia el dibujo), 8 hojuelas llenan una botella. Pide confirmar mayoría de edad y no da premios |
+| `public/js/datos.js` | Objeto `N`: WhatsApp, precios, envío y datos por confirmar |
+| `public/js/pedido.js` | Modelo del pedido e intérprete de frases (`interpreta`, `Pedido`). Sin interfaz |
+| `public/js/brava.js` | Temas, respuestas y mensaje de WhatsApp (`responder`, `textoPedido`). Sin interfaz |
+| `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
+| `public/js/escena.js` | Seis tomas con profundidad real (WebGL), fuego, humo, burbujas, hojuelas y etiquetas |
+| `public/js/datos3d.js` | Generado por Blender: miniaturas y coordenadas proyectadas |
+| `public/js/juego.js` | Minijuego «Vuelo ingobernable» |
+| `tests/brava.test.mjs` | Pruebas de pedidos y respuestas, sin navegador |
+| `tests/pagina.mjs` | Portada, pasos, pausa, pedido, recarga y proceso en el chat, con Playwright |
+| `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
 ### Cambiar precios o datos
 
@@ -35,6 +36,12 @@ paqueteria: null            // «Paquetería: [paquetería y número de guía]»
 paqueteria: 'texto real'    // «Paquetería: texto real»
 ```
 
+### Cómo entiende un pedido
+
+`interpreta('2 cajas personalizadas, una con oro para Ana y otra con plata para Luis')` devuelve renglones; `Pedido.aplica()` los suma, cambia o quita y dice qué hizo. `sigueElHilo()` recuerda el turno anterior: «¿cuánto cuesta la Oro?», «dame 2». Cada caja guarda su propia botella y su propio texto. Ante la duda se pregunta o se cobra de menos, nunca de más.
+
+Si una frase real se entiende mal, agrégala a `PEDIDOS` en `tests/brava.test.mjs` con el resultado esperado y corrige hasta que pase.
+
 ### Conectar un modelo de IA
 
 Brava responde con reglas locales, sin red. Para usar un modelo, sustituye `responder(texto)` y conserva su forma de salida:
@@ -43,7 +50,7 @@ Brava responde con reglas locales, sin red. Para usar un modelo, sustituye `resp
 { t: ['párrafos en HTML'], c: ['precios' | 'regalo' | 'pedido' | 'proceso' | 'hojuelas:oro' | 'pregunta' | 'wa'], q: ['sugerencias'], d: ['texto después de las tarjetas'] }
 ```
 
-`t` y `d` se insertan como HTML: escapa con `esc()` todo lo que venga del modelo o del cliente. La llave del modelo va en un backend, nunca en este archivo.
+`t` y `d` se insertan como HTML: escapa con `esc()` todo lo que venga del modelo o del cliente. La llave del modelo va en un backend, nunca en este sitio.
 
 ## Catálogo vigente
 
@@ -56,30 +63,14 @@ Brava responde con reglas locales, sin red. Para usar un modelo, sustituye `resp
 | Caja personalizada | $2,100 |
 | Envío a todo México | $200 por pedido |
 
-Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marca, y botana sorpresa. Pago por transferencia.
+Las cajas llevan botella a elección, llavero y caballitos exclusivos de la marca, y botana sorpresa. Entrega de 2 a 3 días. Pago por transferencia.
 
-## Pendientes antes de lanzar
+## Accesibilidad y respaldo
 
-- [x] Días de entrega: 2 a 3 días
-- [ ] Paquetería
-- [ ] Garantía si la botella llega rota
-- [ ] Ficha de grado alimenticio de las hojuelas (oro, plata y oro rosa)
-- [ ] Pureza de la plata
-- [ ] Grados de alcohol de cada edición
-- [ ] Número de caballitos por caja y alérgenos de la botana
-- [ ] Factura, certificado y lote
-- [ ] Precio de mayoreo
-- [ ] Maestro mezcalero, año de fundación, notas de cata, horas de horno y equipo de molienda
-- [ ] Validar con el maestro mezcalero que la escena corresponde a su proceso
-- [ ] Cambiar el logo tipográfico y las botellas ilustradas por el logo en SVG y fotos propias
-- [ ] Probar en un iPhone y un Android reales
+- Respeta «reducir movimiento»: la escena no avanza sola y las tarjetas no se animan.
+- Sin WebGL la escena se dibuja en 2D; si una imagen no carga, la compra sigue funcionando.
+- La plática y el pedido se guardan solo en `sessionStorage` del navegador. Nada sale hasta que la persona manda el WhatsApp.
 
-## Accesibilidad
+## Licencias
 
-- Respeta `prefers-reduced-motion`: la escena queda fija y se navega por paso.
-- Soporta de 320 px a escritorio, en horizontal y con el teclado abierto (`visualViewport`).
-- El pedido pide confirmar mayoría de edad antes de abrir WhatsApp.
-
-### Repositorio público
-
-El plan gratuito de Netlify solo acepta un colaborador en repositorios privados. Por eso este repositorio es público: si se vuelve privado, Netlify bloqueará los commits de otros colaboradores («Unrecognized Git contributor»).
+Tipografías Antonio y Hanken Grotesk: SIL Open Font License 1.1. Texturas de Poly Haven: CC0. El nombre, el logo y las etiquetas son de La Ingobernable.

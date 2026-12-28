@@ -1,0 +1,51 @@
+# convierte renders a WebP y escribe las coordenadas para la página
+import cv2,numpy as np,json,os,glob,base64,sys
+from PIL import Image
+SITIO=os.environ.get('SITIO',os.path.dirname(os.path.abspath(__file__))+'/../public/');D=SITIO+'img/';prov='--prov' in sys.argv
+def web(i,p,q=80):Image.fromarray(cv2.cvtColor(i,cv2.COLOR_BGRA2RGBA if i.shape[2]==4 else cv2.COLOR_BGR2RGB)).save(D+p,'WEBP',quality=q,method=6)
+LQ={};AN={}
+def dora(i,meta=40,k=.38):
+    """gradación: los naranjas del rebote de oro sobre oro vuelven al amarillo del oro de 24K"""
+    h=cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2HSV);H=h[...,0].copy();H=np.where(H>200,H-360,H);N=np.where(H<meta,meta-(meta-H)*k,H);h[...,0]=np.where(N<0,N+360,N);h[...,1]*=np.where(H<30,.92,1)
+    o=cv2.cvtColor(h,cv2.COLOR_HSV2BGR)*255;y=lambda x:(x*[.0722,.7152,.2126]).sum(-1,keepdims=True);return np.clip(o*(y(i.astype(float))+4)/(y(o)+4)*.5+o*.5,0,255).astype(np.uint8)
+def postigo(i,o):
+    # baja la luz que entra por la ventana del molino: detrás va el título
+    H,W=i.shape[:2];x0,x1,y0,y1=(.26,.46,.0,.30) if o=='h' else (.0,.42,.18,.42);m=np.zeros((H,W),np.float32);m[int(y0*H):int(y1*H),int(x0*W):int(x1*W)]=1
+    k=np.clip((i.max(2).astype(np.float32)-70)/90,0,1)*m;return (i*(1-k*.62)[...,None]).astype(np.uint8)
+def fuente(e,o):
+    for p in (f'out/F{e}_{o}.png',f'out/s{e}_{o}.png'):
+        if os.path.exists(p):return p
+for e in range(1,7):
+    for o in 'vh':
+        p=fuente(e,o);W,H=(900,1600) if o=='v' else (1728,1080);i=cv2.imread(p)
+        if i.shape[1]!=W:i=cv2.resize(i,(W,H),interpolation=cv2.INTER_CUBIC)
+        if e==3:i=postigo(i,o)
+        n=f'e{e}-{o}';web(i,n+'.webp',80);t=cv2.GaussianBlur(cv2.resize(i,(W//60,H//60),interpolation=cv2.INTER_AREA),(0,0),.7);Image.fromarray(t[...,::-1]).save('/tmp/l.webp','WEBP',quality=40,method=6);LQ[n]=base64.b64encode(open('/tmp/l.webp','rb').read()).decode()
+        z=cv2.imread(f'out/Z{e}_{o}.png');z=cv2.resize(z,(W//4,H//4),interpolation=cv2.INTER_AREA);web(z,n+'-z.webp',70);AN[n]=json.load(open(f'out/Z{e}_{o}.json'))
+        b=f'out/G{e}_{o}.png'
+        if os.path.exists(b):g=cv2.imread(b);web(cv2.resize(g,(W//2,H//2),interpolation=cv2.INTER_AREA),n+'-b.webp',74)
+for o in 'vh': # la tahona sin piedra, para que el video la haga girar encima
+    if os.path.exists(f'out/F3p_{o}.png'):
+        i=postigo(cv2.imread(f'out/F3p_{o}.png'),o);H,W=i.shape[:2];web(i,f'e3-{o}-b.webp',80);web(cv2.resize(cv2.imread(f'out/Z3p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA),f'e3-{o}-bz.webp',70)
+for o in 'vh':
+    if os.path.exists(f'out/M_{o}.png'):
+        m=cv2.imread(f'out/M_{o}.png');m=cv2.erode(cv2.resize(m,(360,640) if o=='v' else (690,432),interpolation=cv2.INTER_AREA),np.ones((3,3)));Image.fromarray(m[...,::-1]).save(D+f'e6-{o}-m.webp','WEBP',lossless=True,method=6)
+i=cv2.imread(fuente(6,'h'));i=cv2.GaussianBlur(cv2.resize(i[0:900],(960,500),interpolation=cv2.INTER_AREA),(0,0),9);web((i*.55).astype(np.uint8),'ambiente.webp',60)
+i=cv2.resize(cv2.imread(fuente(6,'h')),(1728,1080));Image.fromarray(cv2.resize(i[70:977],(1200,630),interpolation=cv2.INTER_AREA)[...,::-1]).save(D+'og.jpg',quality=84,optimize=True,progressive=True)
+def pon(src,dst,w=None,q=80,crop=None,tono=lambda i:i):
+    if not os.path.exists(src):return
+    i=cv2.imread(src,-1)
+    if crop:x0,y0,x1,y1=crop;h,w0=i.shape[:2];i=i[int(y0*h):int(y1*h),int(x0*w0):int(x1*w0)]
+    if w and w!=i.shape[1]:i=cv2.resize(i,(w,round(i.shape[0]*w/i.shape[1])),interpolation=cv2.INTER_AREA)
+    web(tono(i),dst,q)
+for ed in ('oro','plata','rosa'):
+    pon(f'out/P_bot_{ed}.png' if os.path.exists(f'out/P_bot_{ed}.png') else f'out/p2_{ed}.png',f'bot-{ed}.webp',720,82);pon(f'out/P_mac_{ed}.png' if os.path.exists(f'out/P_mac_{ed}.png') else 'out/t_a.png',f'mac-{ed}.webp',840,78,tono=dora if ed=='oro' else (lambda i:i));pon(f'out/P_ab_{ed}.png' if os.path.exists(f'out/P_ab_{ed}.png') else 'out/abierta_oro.png',f'ab-{ed}.webp',1080,80)
+for a,b,c in (('llavero','llavero','t_b'),('caballitos','caballitos','t_c'),('botana','botana','t_d')):pon(f'out/P_{a}.png' if os.path.exists(f'out/P_{a}.png') else f'out/{c}.png',b+'.webp',400,80)
+for a in ('caja','pers'):pon(f'out/P_{a}.png' if os.path.exists(f'out/P_{a}.png') else f'out/caja_{a}.png',a+'.webp',1080,80)
+if os.path.exists('out/via.json'):
+    for o,l in json.load(open('out/via.json')).items():AN[f'e3-{o}']['via']=l
+AN['bot']=json.load(open('out/Zbot.json'))
+if os.path.exists('out/caja_pers.json'):AN['pers']=[[x,round(1-y,5)] for x,y in json.load(open('out/caja_pers.json'))]
+R=lambda v:[R(x) for x in v] if isinstance(v,list) else {k:R(x) for k,x in v.items()} if isinstance(v,dict) else round(v,3)
+open(SITIO+'js/datos3d.js','w').write('/* Generado por blender/empaca.py: miniaturas borrosas (LQ) y anclas 3D proyectadas a cada toma (ANC). */\nconst LQ='+json.dumps(LQ,separators=(',',':'))+',\nANC='+json.dumps(R({k:({a:b for a,b in v.items()} if isinstance(v,dict) else v) for k,v in AN.items()}),separators=(',',':'))+';')
+print(sum(os.path.getsize(f) for f in glob.glob(D+'*'))//1024,'KB','');[print(os.path.basename(f),os.path.getsize(f)//1024) for f in sorted(glob.glob(D+'*')) if '-z' not in f]
