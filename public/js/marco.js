@@ -80,7 +80,7 @@ const M_FICHAS = [
     'regalo',
     `(?:cajas?\\s+)?(?:de\\s+)?\\$?1[,.]?800|de\\s+regalo|sencill[ao]s?|normal(?:es|ita)?|sin\\s+(?:nombre|grabar|grabado|letras|nada)|lis[ao]s?|b[aá]sicas?`,
   ],
-  ['pers', `(?:de\\s+)?\\$?2[,.]?100|per[sz]\\p{L}*[lz]\\p{L}*d[ao]s?|grabad(?:[ao]s?|it[ao]s?)|rotulad[ao]s?`],
+  ['pers', `(?:de\\s+)?\\$?2[,.]?100|pe?r[sz]\\p{L}*[lz]\\p{L}*d[ao]s?|grabad(?:[ao]s?|it[ao]s?)|rotulad[ao]s?`],
   [
     'pers',
     `(?:y\\s+)?(?:con|de|que\\s+(?:lleva|trae|tiene|traen|llevan))\\s+${M_SU_NOMBRE}`,
@@ -88,7 +88,7 @@ const M_FICHAS = [
   ],
   [
     'dice',
-    `(?:(?:que|y|donde|para\\s+que)\\s+)*(?:(?:les?\\s+)?(?<!me\\s)(?:pongan?(?:le)?|pones|ponen)|p[oó]ng[ae]n?les?|p[oó]nles?|ponerles?|gr[aá]b[ea]n?les?|escr[ií]b[ea]n?les?|digan?|dijeran?|dir[ií]an?|diciendo|dicen?|(?:deben?|tienen?\\s+que|van\\s+a|va\\s+a)\\s+(?:decir|llevar\\s+escrito)|(?:lleven?|llevar[aá]|traen?|traigan?|tengan?)\\s+(?:el\\s+)?(?:nombre|texto|grabado)|(?:va|vaya|vayan)\\s+(?:grabad[ao]s?\\s+)?(?:con\\s+)?(?:el\\s+)?nombre)(?:\\s+(?:el\\s+)?nombre)?(?:\\s+de(?=\\s+\\p{Lu}))?\\s*:?`,
+    `(?:(?:que|y|donde|para\\s+que)\\s+)*(?:(?:les?\\s+)?(?<!me\\s)(?:pongan?(?:le)?|pones|ponen)|p[oó]ng[ae]n?les?|p[oó]nles?|ponerles?|gr[aá]b[ea]n?les?|escr[ií]b[ea]n?les?|digan?|dijeran?|dir[ií]an?|diciendo|(?<!(?:me|te|nos)\\s)dicen?|(?:deben?|tienen?\\s+que|van\\s+a|va\\s+a)\\s+(?:decir|llevar\\s+escrito)|(?:lleven?|llevar[aá]|traen?|traigan?|tengan?)\\s+(?:el\\s+)?(?:nombre|texto|grabado)|(?:va|vaya|vayan)\\s+(?:grabad[ao]s?\\s+)?(?:con\\s+)?(?:el\\s+)?nombre)(?:\\s+(?:el\\s+)?nombre)?(?:\\s+de(?=\\s+\\p{Lu}))?\\s*:?`,
   ],
   ['dice', `(?:su|el|mi)\\s+nombre\\s+(?:\\p{Ll}+\\s+){1,2}es`],
   [
@@ -132,7 +132,7 @@ const M_ACABA_TEXTO = new RegExp(
       '\\s*[,;:!?\\n()]',
       '\\s{3,}',
       '\\s*\\.(?:\\s|$)',
-      '\\s+(?:y|e|pero)\\s+(?:adentro|dentro|con|que|la|el|las|los|una?|otr[ao]s?|botella|llev[ae]n?|va|para|dos|tres|cuatro|\\d|aparte|tambi[eé]n|de|quiero|todo|m[aá]nda\\p{L}*|s[uú]mal\\p{L}*|agr[eé]ga\\p{L}*|ponme|me)(?!\\p{L})',
+      '\\s+(?:y|e|pero)\\s+(?:adentro|dentro|con|que|la|el|las|los|una?|otr[ao]s?|botella|llev[ae]n?|va|para|dos|tres|cuatro|(?:cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte)\\s+(?:botell|caj|de|oro|plata|rosa)\\p{L}*|\\d|aparte|tambi[eé]n|de|quiero|todo|m[aá]nda\\p{L}*|s[uú]mal\\p{L}*|agr[eé]ga\\p{L}*|ponme|me)(?!\\p{L})',
       `\\s+(?:con|cn|c/|en|de)\\s*(?:(?:la|el|una|botella|botellas|mezcal|de)\\s+)*(?:${M_EDICION}|botella)(?!\\p{L})`,
       '\\s+(?:con|cn)\\s+(?:todo|env\\p{L}*|la\\s+de)(?!\\p{L})',
       '\\s+(?:una?|otra|la\\s+otra)\\s+(?:q|que|caja|pa|para|de|con|cn)(?!\\p{L})',
@@ -187,13 +187,24 @@ function textoDesde(t, i) {
         /* «Con amor para Socorro» */
         (/^\s+para\s+\p{Lu}/u.test(m[0]) &&
           /^(?:con|feliz|felic\p{L}*|gracias|todo|hecho|de\s+parte)(?!\p{L})/iu.test(t.slice(desde, j))) ||
+        /* «Maestra Amparo, gracias siempre» */
+        (/^\s+gracias$/iu.test(m[0]) && /,$/.test(t.slice(desde, j).trim())) ||
+        /* «Bodas de oro», «Bodas de plata» */
+        (/^\s+de\s+(?:oro|plata)$/iu.test(m[0]) && /(?<!\p{L})bodas$/iu.test(t.slice(desde, j).trim())) ||
+        /* «Mil Gracias» */
+        (/^\s+Gracias$/u.test(m[0]) && !/\s/.test(t.slice(desde, j).trim())) ||
         /* «Bodas de Plata»: con mayúscula y después de «de», es parte del texto */
         /^\s+de\s+(?:Oro|Plata)/.test(m[0]) ||
         /* «Felices 50 años, papá», «Te amo, Ruth» */
         (/^\s*,/.test(m[0]) &&
           /\s/.test(t.slice(desde, j).trim()) &&
-          /^(?:felic|feliz|te |gracias|para |con |con amor|eres|siempre|por )/.test(limpia(t.slice(desde, j)) + ' ') &&
-          /^\s*,\s*(?:para\s+(?:el|la)\s+mejor|de\s+tu|que\s|pap|mam|amor|abuel|t[ií][oa]|\p{Lu}\p{L}+\s*(?:[.!,]|$))/iu.test(
+          (/^(?:felic|feliz|te |gracias|para |con |con amor|eres|siempre|por )/.test(limpia(t.slice(desde, j)) + ' ') ||
+            /^\s*,\s*(?:[Dd]o[nñ]a?\s+\p{Lu}\p{L}+|(?:mi\s+)?amor|pap[aá]|mam[aá]|gracias\s+(?:siempre|por\s+(?:todo|tanto)))\s*(?:[,.!]|$)/u.test(
+              t.slice(j),
+            ) ||
+            (/^\s*,\s*\p{Lu}\p{Ll}+\s*(?:[.!]|$)/u.test(t.slice(j)) &&
+              !esLugar(t.slice(j).replace(/[^\p{L}]/gu, '')))) &&
+          /^\s*,\s*(?:para\s+(?:el|la)\s+mejor|do[nñ]a?\s|de\s+tu|que\s|pap|mam|(?:mi\s+)?amor|gracias\s|abuel|t[ií][oa]|\p{Lu}\p{L}+\s*(?:[.!,]|$))/iu.test(
             t.slice(j),
           ) &&
           !/^\s*,\s*(?:oro|plata|rosa|con|todas|una|dos)/iu.test(t.slice(j))) ||
@@ -245,7 +256,7 @@ function fichas(t, tapado = t) {
         ficha && !(varias && /^(?:edicion|orden|ella|num|regalo)$/.test(ficha.k) && nom[0].length > ficha.t.length);
       const comun =
         inicio &&
-        !varias &&
+        !(varias && /\p{L}/u.test(w[1])) && // «Vendimos 200 boletos»
         !NOMBRES.has(limpia(w[0])) &&
         !NOMBRES_AMBIGUOS.has(limpia(w[0])) &&
         !PARIENTE.test(limpia(w[0])) &&
@@ -381,7 +392,7 @@ const M_RELLENO =
   /^(?:quiero|quisiera|queremos|queria|dame|deme|denme|me|nos|te|les?|das|dan|da|mandame|manda|mandas|mandan|agrega\w*|anota\w*|apunta\w*|apart\w+|ponme|ponganme|pon|llevo|llevar\w*|necesito|necesitamos|ocupo|ocupamos|encargo|encargar\w*|pedir\w*|comprar\w*|voy|vamos|a|al|querer|van|va|ser|seria|serian|son|es|vaya|vayan|sean|sea|que|la|el|lo|las|los|unas|unos|porfa\w*|favor|por|pues|entonces|ok|bueno|hola|buenas?|buenos|dias|tardes|noches|si|sip|edicion|regalas|grandes?|bonit[ao]s?|total|lleven?|lleva|traiga|traigan|trae|incluya|tengan?|please|gracias|plis|oye|oiga|amig[ao]|joven|ver|mire|mira|solo|nada|aqui|ahi|asi|esas?|es[eo]s?|ya|ahorita|piezas?|cosas|ventas?|regalarle|regalarles|regalar|mandarle|se|tu|usted|ustedes|hay|adentro|dentro|cual|vez|una|mas|como|todo|junto|tambien|creo|gustaria|iria|irian|pondria|encantaria|urge|urgen|digamos|quedamos|andamos|estoy|llevame|llevate|surteme|vendeme|preparame|hazme|haganme|armame|consigueme|sumale|suma|echale|echame|agregale|agregame|aumentale|incluye|completo|completa|exacto|perfecto|sale|orale|dale|jale|mi|mis|su|sus|yo|pero|unos|ah|eh|jaja\w*|pues)$/;
 /* con estas palabras la frase corrige, niega, compara o cuenta algo: no es dictar un pedido */
 const M_ALTO =
-  /(?<!\p{L})(?:no|ni|nunca|tampoco|qu[ií]t\p{L}*|(?<!que\s)s[aá]ca\p{L}*|sin\s+(?:la|el|plata|oro|rosa)|tiene|había|hech[ao]s?|traj[oe]\p{L}*|acab[aoó]\p{L}*|ense[ñn]\p{L}*|(?<!a\s)ver|gusta\p{L}*|encanta\p{L}*|cabe[ns]?|car[ao]s?|barat[ao]s?|(?<!y\s)media(?!\s+docena)|cada\s+(?:edici|color|tipo|botella|nombre|sabor)\p{L}*|(?:de|con)\s+cada\s+una|elimin\p{L}*|cambi\p{L}*|c[aá]mbia\p{L}*|cancel\p{L}*|borra\p{L}*|mejor(?!\s+(?:amig|mam|pap|jef|maestr|t[ií][ao]|abuel|herman|espos|novi|regalo|compadre|comadre))|en\s+vez|en\s+lugar|deja\p{L}*|d[eé]ja\p{L}*|cu[aá]nt\p{L}*|m[ií][ao]s?|(?<!tal\s)cu[aá]l\p{L}*|cómo|(?<=(?:^|[.?¿])\s*)como|perd[oó]n|digo|era|eran|(?<!tod[ao]s\s)igual\p{L}*|hay(?!\s+que)|tienen|tienes|cotiz\p{L}*|misma\s+caja|sola\s+caja|cuesta\p{L}*|vale[ns]?|precios?|(?<!me\s)puede\p{L}*|entre|o|compró|compr[eé]|ped[ií]|llevé|llevó|encargu?[eé]|encargó|compraron|(?<!de\s)pasad[ao]|si\s+(?:compro|llevo|pido)|recib[ií]|regaló|me\s+regalo|regalaron|vac[ií]as?|prob[eé]|vi(?!\s+su)|vende[ns]?|venden|gratis|descuento\p{L}*|iva|factura\p{L}*|cambio|en\s+total\s+son|repart(?!idor)\p{L}*)(?!\p{L})/iu;
+  /(?<!\p{L})(?:no|ni|nunca|tampoco|qu[ií]t\p{L}*|(?<!que\s)s[aá]ca\p{L}*|sin\s+(?:la|el|plata|oro|rosa)|tiene|había|hech[ao]s?|traj[oe]\p{L}*|acab[aoó]\p{L}*|ense[ñn]\p{L}*|(?<!a\s)ver|gusta\p{L}*|encanta\p{L}*|cabe[ns]?|car[ao]s?|barat[ao]s?|(?<!y\s)media(?!\s+docena)|cada\s+(?:edici|color|tipo|botella|nombre|sabor)\p{L}*|(?:de|con)\s+cada\s+una|elimin\p{L}*|cambi\p{L}*|c[aá]mbia\p{L}*|cancel\p{L}*|borra\p{L}*|mejor(?!\s+(?:amig|mam|pap|jef|maestr|t[ií][ao]|abuel|herman|espos|novi|regalo|compadre|comadre))|en\s+vez|en\s+lugar|deja\p{L}*|d[eé]ja\p{L}*|cu[aá]nt\p{L}*|m[ií][ao]s?|(?<!tal\s)cu[aá]l\p{L}*|cómo|(?<=(?:^|[.?¿])\s*)como|perd[oó]n|digo|era|eran|(?<!tod[ao]s\s|cajas\s|personalizadas\s|regalo\s)igual\p{L}*|hay(?!\s+que)|tienen|tienes|cotiz\p{L}*|misma\s+caja|sola\s+caja|cuesta\p{L}*|vale[ns]?|precios?|(?<!me\s)puede\p{L}*|entre|o|compró|compr[eé]|ped[ií]|llevé|llevó|encargu?[eé]|encargó|compraron|(?<!de\s)pasad[ao]|si\s+(?:compro|llevo|pido)|recib[ií]|regaló|me\s+regalo|regalaron|vac[ií]as?|prob[eé]|vi(?!\s+su)|vende[ns]?|venden|gratis|descuento\p{L}*|iva|factura\p{L}*|cambio|en\s+total\s+son|repart(?!idor)\p{L}*)(?!\p{L})/iu;
 /* otras maneras de pedir, además de las de PIDE */
 const M_LO_PIDE =
   /(?<!\p{L})(?:queremos|darl[ea]s?|regalarl[ea]s?|van?|queda\s+as[ií]|solicit\p{L}*|me\s+arriesgo|me\s+animo|hazme|h[aá]ganme|toca|sacar|an[oó]ta\p{L}*|ap[uú]nta\p{L}*|ser[ií]an?|son)(?!\p{L})/iu;
@@ -392,6 +403,13 @@ const M_SUMA =
   /^\s*(?:(?:ok|va|sale|oye|porfa|ah|bueno|perfecto|s[ií]|gracias)\s*[,.]?\s*)*(?:y\s|tambi[eé]n|tmb|adem[aá]s|aparte|agr[eé]ga|a[ñn][aá]de|s[uú]ma|ponme|p[oó]nganme|[eé]cha(?:me|le)|aum[eé]nta|(?:quiero|dame|deme|mándame|me\s+das)\s+(?:tambi[eé]n|otr[ao]|agregar|(?:una?|dos|tres|cuatro|cinco|seis|\d+)\s+cajas?|cajas\s)|otr[ao]\s+(?:caja|botella)|una?\s+(?:caja|botella)\s)/iu;
 /* explicaciones que no son del pedido */
 const M_DE_PASO = [
+  /,?\s*y\s+si\s+[^,.;]*?(?:te|les?)\s+(?:pido|vuelvo|encargo|compro)[^,.;]*/giu,
+  /,\s*que\s+es\s+(?:la|el)\s+que\s+(?:m[aá]s\s+)?(?:le|les|me|nos)\s+(?:gusta|encanta|late)[^,.;:]*/giu,
+  /* «como cortesía para dos huéspedes,», «como el límite es de dos mil pesos,» */
+  /,\s*como\s+(?:cortes[ií]a|regalo|detalle|agradecimiento|premio|obsequio)\s+(?:para|de|a)\s+[^,.;]*(?=,)/giu,
+  /,\s*como\s+[^,.;]*?(?<!\p{L})(?:es|son|est[aá]n?|somos|hay|tengo)\s[^,.;]*(?=,)/giu,
+  /(?<!\p{L})de\s+\d{1,2}(?::\d\d)?\s+a\s+\d{1,2}(?::\d\d)?(?:\s*(?:am|pm|hrs?|horas))?(?!\d)/giu,
+  /,?\s+que\s+son\s+(?:l[ao]s|mis|sus)\s+(?!caj|botell)[^,.;]*$/giu,
   /(?<!\p{L}),?\s*(?<!\p{L})(?:porque|pq|ya\s+que|es\s+que)\s[^,.;]*?(?=\s*(?:[,.;]|$)|\s+y\s+(?:para|una?|otra|dos|la|que|pues)\s|\s+(?:pues\s+)?quiero\s)/giu,
   /,?\s*(?:pero\s+)?(?:todav[ií]a\s+|a[uú]n\s+)?no\s+s[eé]\s+(?:bien\s+)?(?:con\s+)?(?:qu[eé]|cu[aá]l|el\s+nombre|a[uú]n)[^,.;]*?(?=\s*(?:[,.;]|$))/giu,
   /,?\s*(?:luego|despu[eé]s|al\s+rato|ahorita)\s+(?:te|les?)\s+(?:digo|paso|mando|confirmo)[^,.;]*?(?=\s*(?:[,.;]|$))/giu,
@@ -432,6 +450,30 @@ const M_QUIEN_COMPRA = new RegExp(
   'gu',
 );
 
+/* «sinco votellas», «entonses mandeme una», «ase falta»: escrito como suena. Solo para las palabras de un pedido */
+const COMO_SUENA = (w) =>
+  pliega(w)
+    .replace(/h/g, '')
+    .replace(/v/g, 'b')
+    .replace(/z|c(?=[ei])/g, 's')
+    .replace(/qu(?=[ei])|c/g, 'k')
+    .replace(/ll/g, 'y')
+    .replace(/(.)\1/g, '$1');
+const DE_PEDIDO = new Map(
+  `cinco seis siete ocho nueve diez once doce quince veinte botella botellas botellita botellitas caja cajas cajita cajitas
+   regalo personalizada personalizadas nombre nombres quiero quiere mándame mándeme mándenme dame ponme necesito entonces
+   hace haz hazme hijo hija novio novia boda bodas vale cuánto cuesta envío envíos hola buenas noches vez hacer hacerme
+   llevo llama lleva llevan favor hermano hermana abuelo abuela cumpleaños`
+    .split(/\s+/)
+    .map((w) => [COMO_SUENA(w), w]),
+);
+const CASI_BOTELLA = /^[bv]o[t]+e[lyi]+t?(?:i?t?a|it?a)(s?)$/i;
+const comoSuena = (w) => {
+  const k = DE_PEDIDO.get(COMO_SUENA(w));
+  if (k && pliega(k) != pliega(w) && w.length > 2) return k;
+  const b = CASI_BOTELLA.exec(w);
+  return b && !/^bota|^vota|^voto/.test(w) ? `botella${b[1]}` : w;
+};
 /* «kiero 2 cjas cn oro», «QUIERO UNA CAJA»: escrito como se pueda */
 const escritura = (orig) =>
   (/\p{Ll}/u.test(orig) ? orig : orig.toLowerCase())
@@ -447,7 +489,9 @@ const escritura = (orig) =>
       (_, q) => ({ r: 'regalo', p: 'personalizada', b: 'botella' })[q[0].toLowerCase()],
     )
     .replace(/(?<!\p{L})x\s+(?=fa|favor|ahora)/giu, 'por ')
-    .replace(/(?<![\p{L}\d])\p{Ll}+(?!\p{L})/gu, (w) => (Object.hasOwn(DEDAZOS, pliega(w)) ? DEDAZOS[pliega(w)] : w));
+    .replace(/(?<![\p{L}\d])\p{Ll}+(?!\p{L})/gu, (w) =>
+      Object.hasOwn(DEDAZOS, pliega(w)) ? DEDAZOS[pliega(w)] : comoSuena(w),
+    );
 
 /* de qué caja se hablaba: «¿cuánto cuesta la caja de regalo?» → «me llevo dos» */
 const viendoCaja = () => {

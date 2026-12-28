@@ -7,6 +7,8 @@ let hilo = {};
 let ultimoTema = ''; // lo último que preguntó: «¿la personalizada tarda más?» → «¿cuánto más?»
 let cuantosSon = 0; // «somos como 20»: por si después pregunta cuántas botellas necesita
 let dosDudas = null; // «quiero la Rosa, pero mi novio dice que Plata»: las dos que está pensando
+let dosVistas = null; // «¿qué diferencia hay entre la Oro y la Rosa?»: por si dice «una de cada una de esas dos»
+let nombroAntes = []; // ediciones de la frase anterior: «no sé si cambiar la Plata» → «sí, cámbiala por otra Oro»
 let paraQuien = ''; // «para mi compadre Chuy»: por si después dice «la caja con su nombre»
 let anterior = null; // el pedido antes del último cambio, para «Deshacer»
 let recienCambio = false; // si el turno anterior cambió el pedido
@@ -18,9 +20,12 @@ const olvida = () => {
   hilo = {};
   cuantosSon = 0;
   dosDudas = null;
+  dosVistas = null;
   paraQuien = '';
   anterior = null;
   cajaTocada = null;
+  deQuien = {};
+  cajasIdas = [];
 };
 const uno = (id, n = 1) => ({ id, n, claro: true, botellas: [], textos: [] });
 

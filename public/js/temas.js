@@ -70,7 +70,7 @@ const TEMAS = [
   ],
   [
     'paramenor',
-    /\b(herman|hij|sobrin|amig|novi|prim|niet|nin)[ao]s?\b.*\b(tiene|de|cumple) (1[0-7]|[5-9])( anos)?\b|\bvend\w* (?:alcohol )?a (?:los )?menores|para (un |una )?(menor|nin[ao]|adolescente)\b/,
+    /\b(herman|hij|sobrin|amig|novi|prim|niet|nin)[ao]s?\b.*\b(tiene|de|cumple) (1[0-7]|[5-9])( anos)?\b(?! (?:meses|dias|semanas|horas|personas|invitad|botell|cajas|de|a\b))|\bvend\w* (?:alcohol )?a (?:los )?menores|para (un |una )?(menor|nin[ao]|adolescente)\b/,
   ],
   ['manejar', /\bmanej(o|ar|ando)\b|conduci/],
   ['cuanto_tomar', /cuant[oa]s? (puedo|debo|se puede) (tomar|beber)|lo recomendado|cuanto se recomienda|emborrach/],

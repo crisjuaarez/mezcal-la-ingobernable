@@ -8,9 +8,32 @@ const literal = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const frases = (...l) => new RegExp(`\\b(${l.join('|')})\\b`);
 /* faltas de ortografía que se ven seguido en un chat */
 const DEDAZOS = {
+  cajs: 'cajas',
+  cjs: 'cajas',
+  btlls: 'botellas',
+  btlla: 'botella',
+  btla: 'botella',
+  btlas: 'botellas',
+  bns: 'buenas',
+  ncs: 'noches',
+  tds: 'tardes',
+  sn: 'sin',
+  igualta: 'igualita',
+  cagas: 'cajas',
+  necsito: 'necesito',
+  nesecito: 'necesito',
+  reg: 'regalo',
+  aslas: 'hazlas',
+  hazlaz: 'hazlas',
+  kn: 'con',
+  anque: 'aunque',
+  platiada: 'plateada',
+  platiadas: 'plateadas',
   btellas: 'botellas',
   votela: 'botella',
   nobre: 'nombre',
+  nonbre: 'nombre',
+  nonbres: 'nombres',
   nobres: 'nombres',
   alreves: 'al revés',
   qita: 'quita',
@@ -91,7 +114,6 @@ const DEDAZOS = {
   cn: 'con',
   kisiera: 'quisiera',
   quisera: 'quisiera',
-  nesecito: 'necesito',
   nececito: 'necesito',
   necesto: 'necesito',
   tmb: 'tambien',
@@ -101,11 +123,9 @@ const DEDAZOS = {
   kjas: 'cajas',
   cjas: 'cajas',
   caha: 'caja',
-  nonbre: 'nombre',
   nomvre: 'nombre',
   nonvre: 'nombre',
   nombr: 'nombre',
-  nonbres: 'nombres',
   plta: 'plata',
   platta: 'plata',
   roza: 'rosa',
@@ -136,7 +156,6 @@ const DEDAZOS = {
   mandme: 'mandame',
   votellas: 'botellas',
   btllas: 'botellas',
-  btlla: 'botella',
   botlla: 'botella',
   kro: 'quiero',
   qe: 'que',
@@ -152,8 +171,6 @@ const DEDAZOS = {
   ase: 'hace',
   aser: 'hacer',
   fabor: 'favor',
-  platiada: 'plateada',
-  platiadas: 'plateadas',
   yebar: 'llevar',
   yevar: 'llevar',
   yamo: 'llamo',
@@ -444,9 +461,16 @@ function tapaCalles(d, alInicio) {
 function domicilio(orig) {
   const dicho = DICE_DOMICILIO.exec(orig),
     calle = EMPIEZA_DOMICILIO.exec(orig);
+  /* «uy, cancelaron 2 invitadas, que sean 5» no es un domicilio: hace falta una ciudad, tres datos o nombres propios */
+  const pareceCalle =
+    (orig.match(/,/g) || []).length > 1 ||
+    /(?<!\p{L})(?:col(?:onia)?|centro|fracc\p{L}*|c\.?p\.?|depto|barrio|manzana|lote)(?!\p{L})/iu.test(orig) ||
+    /^\s*(?:(?:es|a|en)\s+)?\p{Lu}[\p{L}.'’ ]*\s+#?\d{1,5}[^,]*,\s*\p{Lu}/u.test(orig) ||
+    !!lugares(orig).ciudad;
   const pelon =
     !dicho &&
     !calle &&
+    pareceCalle &&
     !/(?<!\p{L})(oro|plata|rosa|cajas?|botellas?|quiero|quisiera|m[aá]nda\p{L}*|m[aá]nde\p{L}*|env[ií][ae]\p{L}*|dame|deme|necesito|ocupo|ponme|agr[eé]ga\p{L}*|ap[aá]rta\p{L}*|llevo|ser[ií]an?|cu[aá]nto)(?!\p{L})/iu.test(
       orig,
     ) &&
@@ -457,7 +481,7 @@ function domicilio(orig) {
     !calle &&
     !pelon &&
     /^[^?¿]*,[^?¿]*(?<!\d)\d{5}(?!\d)[^?¿\d]*$/.test(orig) &&
-    !/(?<!\p{L})(?:quiero|quisiera|dame|deme|agr[eé]ga\p{L}*|necesito|ocupo|ponme|cu[aá]nto|pesos|doradas?|plateadas?|rosadas?)(?!\p{L})|(?:\d+|(?<!\p{L})(?:una?|dos|tres|cuatro|cinco|seis))\s+(?:de\s+)?(?:oro|plata|rosa|cajas?|botellas?)(?!\p{L})/iu.test(
+    !/(?<!\p{L})(?:quiero|kiero|qiero|quisiera|dame|deme|agr[eé]ga\p{L}*|necesito|ocupo|ponme|cu[aá]nto|pesos|doradas?|plateadas?|rosadas?)(?!\p{L})|(?:\d+|(?<!\p{L})(?:una?|dos|tres|cuatro|cinco|seis))\s+(?:de\s+)?(?:oro|plata|rosa|cajas?|botellas?)(?!\p{L})/iu.test(
       orig,
     );
   /* «Orizaba 45 depto 3» */

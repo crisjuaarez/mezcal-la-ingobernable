@@ -168,7 +168,7 @@ function limpiaGrabado(x) {
     antes;
   do {
     antes = texto;
-    texto = texto.replace(RE_REMATE, '');
+    if (!/^(?:mil|muchas|infinitas)\s+gracias$/iu.test(texto)) texto = texto.replace(RE_REMATE, '');
     const m = RE_INDICA.exec(texto);
     if (m && m.index) {
       const que = m[0].toLowerCase();

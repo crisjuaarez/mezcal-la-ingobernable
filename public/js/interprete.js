@@ -319,13 +319,27 @@ function interpreta(frase, piezas = 0) {
   };
   /* primero, el pedido completo de una vez; si algo no cuadra, palabra por palabra */
   const bien = escritura(casa.resto);
-  const marco =
+  let marco =
     (!Pedido.piezas() || M_SUMA.test(orig) || M_SUMA_DENTRO.test(orig)) &&
     leeMarco(
       bien,
       viendoCaja() || (Pedido.cajas.length ? (cajaTocada || Pedido.cajas[Pedido.cajas.length - 1]).tipo : undefined),
       lugares(bien.replace(RE_FECHA, (q) => ' '.repeat(q.length))).resto,
     );
+  /* «caja de regalo» y un nombre suelto por ahí, «la parroquia de San Isidro»: ese nombre no se graba */
+  const noSeGraba =
+    marco &&
+    marco.piezas.some((q) => q.dice) &&
+    /cajas?\s+de\s+regalo/iu.test(orig) &&
+    (SIN_GRABAR.test(s) ||
+      !/personali|nombre|grab|diga|dice|digan|letras|texto|leyenda|inscrip|["“«:]/iu.test(
+        orig.replace(/mi\s+nombre\s+es/iu, ' '),
+      )) &&
+    !/para\s+\p{Lu}/u.test(orig);
+  if (noSeGraba && !Pedido.piezas()) marco = null;
+  /* mensaje con varias cosas: solo la oración que pide */
+  if (!Pedido.piezas() && !(marco && marco.cabeza && !marco.preguntando && marco.renglones.every((r) => r.claro)))
+    marco = marcoDeParte(casa.resto) || marco;
   /* a su caja le falta botella y dice «con Rosa»: es para esa caja */
   const leFalta =
     marco &&

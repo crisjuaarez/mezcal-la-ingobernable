@@ -1,7 +1,8 @@
 /* Pláticas de compra completas, escritas por alguien que nunca vio el código: cada turno dice qué debe quedar en el pedido.
-   Son cuatro bancos; el tercero es difícil a propósito y el cuarto se parece a lo que llega por WhatsApp. La primera vez que se
-   corrió cada uno, sin haber visto sus frases, salieron exactas 55, 58, 42 y 71 de cada 100: esa cifra, y no la de hoy, dice qué
-   tan bien se leen frases nuevas. Para volver a medirla hace falta un banco nuevo. Lo que se cuida son dos cosas distintas:
+   Son siete bancos: el tercero, el quinto y el sexto son difíciles a propósito; el cuarto y el séptimo se parecen a lo que llega
+   por WhatsApp. La primera vez que se corrió cada uno, sin haber visto sus frases, salieron exactas 55, 58, 42, 71, 54, 60 y 67 de
+   cada 100, y en el último 7 de cada 100 anotaban otra cosa sin preguntar: esas cifras, y no las de hoy, dicen qué tan bien se
+   leen frases nuevas. Para volver a medirlas hace falta un banco nuevo. Lo que se cuida son dos cosas distintas:
    · cuántas pláticas salen exactas de principio a fin, y
    · cuántas cambian mal el pedido sin avisar. Preguntar o no entender se arregla con otro mensaje; anotar otra cosa, no.
    Los mínimos solo suben. */
@@ -15,8 +16,11 @@ const COMPRAS = JSON.parse(readFileSync(new URL('compras.json', import.meta.url)
 const MINIMO = {
   1: { exactas: 0.99, malas: 0.005 },
   2: { exactas: 0.99, malas: 0.005 },
-  3: { exactas: 0.77, malas: 0.03 },
-  4: { exactas: 0.96, malas: 0.01 },
+  3: { exactas: 0.93, malas: 0.005 },
+  4: { exactas: 0.98, malas: 0.005 },
+  5: { exactas: 0.98, malas: 0.005 },
+  6: { exactas: 0.93, malas: 0.03 },
+  7: { exactas: 0.82, malas: 0.005 },
 };
 const guion = new vm.Script(`${codigo};HOY=()=>new Date(2026,11,27,12);globalThis.A={responder,Pedido}`);
 

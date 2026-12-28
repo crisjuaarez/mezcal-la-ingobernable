@@ -77,11 +77,12 @@ function cajasDeMas(foto, p) {
 
 /* 3. «José Ángel.. Es», «Lupita, ambas», «Diego. Soy» */
 const FRASE_QUE_SIGUE =
-  /(?:\s*[.…]+\s*|\s*,\s*|\s+(?=y\s+si\s))(?:y\s+si\s+(?=\p{Ll})[^.]*|(?:es|son|soy|somos|vivo|todas?|todos|ambas?|ambos|las\s+dos|los\s+dos|van?|para\s+(?:env|llevar|mi\s)|con\s+(?:oro|plata|rosa|la|env)|env[ií]\p{L}*|m[aá]nd\p{L}*|quiero|gracias|por\s+favor)(?!\p{L})[^.]*)?$/iu;
+  /(?:\s*[.…]+\s*|\s*,\s*|\s+(?=y\s+si\s))(?:y\s+si\s+(?=\p{Ll})[^.]*|(?:es|son|soy|somos|vivo|todas?|todos|ambas?|ambos|las\s+dos|los\s+dos|van?|para\s+(?:env|llevar|mi\s)|con\s+(?:oro|plata|rosa|la|env)|env[ií]\p{L}*|m[aá]nd\p{L}*|quiero|gracias(?!\s+(?:siempre|por))|por\s+favor)(?!\p{L})[^.]*)?$/iu;
 const textoSano = (x) => {
   let t = x;
   for (let antes = ''; antes != t;) {
     antes = t;
+    if (/^(?:mil|muchas|infinitas)\s+gracias$/iu.test(t)) break;
     if (!/^(?:\p{Lu}\.\s?)+$/u.test(t) && !/(?<!\p{L})(?:jr|sr|s\.?\s?a|c\.?\s?v)\.$/iu.test(t))
       t = t.replace(FRASE_QUE_SIGUE, '');
   }
@@ -116,6 +117,7 @@ function nombresSueltos(orig) {
     .filter(
       (x) =>
         x.k == 'nombre' &&
+        !/^(?:Av|Col|Calle|Cd|Depto|Edif|Mza|Lote|CP)\b/.test(x.v) &&
         !limpia(x.v)
           .split(' ')
           .some((w) => w.length > 2 && ` ${van} `.includes(` ${w} `)),
@@ -129,13 +131,25 @@ function citaSinCaja(orig, nuevas) {
   Object.assign(nuevas[0], { tipo: 'pers', texto: cita.trim() });
   return true;
 }
-function acomoda(foto, orig, s, p) {
+/* dos con botella y sin nombre, y dos con nombre y sin botella: son las mismas dos */
+function sonLasMismas(foto) {
+  const nuevas = Pedido.cajas.slice(foto.cajas.length),
+    conEd = nuevas.filter((c) => c.botella && !c.texto),
+    conTexto = nuevas.filter((c) => !c.botella && c.texto);
+  if (!conEd.length || conEd.length != conTexto.length || conEd.length * 2 != nuevas.length) return false;
+  conTexto.forEach((c, i) => (c.botella = conEd[i].botella));
+  conEd.forEach((c) => Pedido.quitaCaja(c));
+  return true;
+}
+function acomoda(foto, orig, s, p, ya) {
   s = s.replace(/\ba nombre de\b/g, ' ');
   const nuevas = Pedido.cajas.slice(foto.cajas.length),
     vacias = nuevas.filter((c) => !c.botella),
     masSueltas = METAL.filter((k) => Pedido.cuenta(k) > (foto.botellas[k] || 0));
   let cambio = false;
   const dudas = [];
+  if (sonLasMismas(foto)) return acomoda(foto, orig, s, p, true);
+  if (ya) cambio = true;
   if (citaSinCaja(orig, nuevas)) cambio = true;
   if (/\bno se si\b|\blo mismo\b/.test(s)) dudas.push('no sabe');
   if (vacias.length && masSueltas.length && !VA_SUELTA.test(s) && !/\bde cada\b/.test(s)) {
@@ -161,7 +175,11 @@ function acomoda(foto, orig, s, p) {
     if (sinTexto.length == nombres.length) {
       sinTexto.forEach((c, i) => Object.assign(c, { tipo: 'pers', texto: nombres[i] }));
       cambio = true;
-    } else if (sinTexto.length) dudas.push('nombre');
+    } else if (sinTexto.length) {
+      dudas.push('nombre');
+      if (nombres.length > nuevas.length && nuevas.length > 1 && new Set(nuevas.map((c) => c.botella)).size == 1)
+        return { cambio, dudas, nombres, con: nuevas[0].botella, dijo: nuevas.length };
+    }
   } else if (nuevas.length && HABLA_DE_GRABAR.test(s) && !SIN_GRABAR.test(s) && nuevas.every((c) => c.tipo == 'caja'))
     dudas.push('nombre');
   return { cambio, dudas };
@@ -212,6 +230,82 @@ function cuadra(foto, orig, p) {
     !(nuevas.some((c) => !c.botella) && eds.size)
   );
 }
+/* 5. ¿cuadra lo que se sumó con lo que se dijo? Se revisa aparte de quien leyó la frase */
+const PALABRA_DE_SUMAR =
+  /\b(?:agreg\w*|anad\w*|sum\w*|tambien|tmb|ademas|aparte|otr[ao]s?|mas|falt\w*|incluy\w*|olvid\w*|encarg\w*|pidi\w*|pide\w*)\b/;
+const PALABRA_DE_CORREGIR =
+  /\b(?:perdon|error|equivo\w*|arrepent\w*|en realidad|mas bien|me confundi|corrijo|correccion|siempre no|puse mal|escribi mal|no era|no eran)\b/;
+/* un número junto a lo que se vende que no aparece en lo anotado: «botellas Oro Rosa, tres» y se anotó una */
+function numeroPerdido(foto, p) {
+  const nuevas = Pedido.cajas.slice(foto.cajas.length),
+    mas = Object.fromEntries(METAL.map((k) => [k, Pedido.cuenta(k) - (foto.botellas[k] || 0)]));
+  const cuentas = new Set([
+    Pedido.piezas() - foto.piezas,
+    Pedido.piezas(),
+    nuevas.length,
+    METAL.reduce((a, k) => a + mas[k], 0),
+    ...METAL.flatMap((k) => [mas[k], Pedido.cuenta(k), nuevas.filter((c) => c.botella == k).length]),
+    ...['caja', 'pers'].map((t) => nuevas.filter((c) => c.tipo == t).length),
+  ]);
+  const x = p.x.replace(/texto §\d+|§\d+/g, ' ');
+  const dichos = [
+      ...[...x.matchAll(/\b(\d{1,3}) (?:botellas? )?(?:de )?@(plata|oro|rosa|caja|pers)\b/g)].map((m) => [+m[1], m[2]]),
+      ...[...x.matchAll(/@(plata|oro|rosa|caja|pers) ?, ?(\d{1,3})(?= ?(?:[,.;]|$))/g)].map((m) => [+m[2], m[1]]),
+    ],
+    suma = (que) => dichos.filter(([, q]) => que(q)).reduce((a, [n]) => a + n, 0);
+  return dichos.some(
+    ([n, k]) =>
+      n > 1 &&
+      !cuentas.has(n) &&
+      !cuentas.has(suma((q) => q == k)) &&
+      !cuentas.has(suma((q) => esCaja(q) == esCaja(k))),
+  );
+}
+/* «plata nada», «sin la Plata»: se nombró para dejarla fuera, y se sumó */
+const seNego = (foto, p) =>
+  METAL.some(
+    (k) =>
+      Pedido.cuenta(k) > (foto.botellas[k] || 0) &&
+      p.x.split(`@${k}`).length == 2 &&
+      new RegExp(
+        `\\b(?:sin|menos|nada de|ni|excepto) (?:la |las |de )?@${k}\\b|@${k} (?:nada(?! mas)|ninguna|no)\\b`,
+      ).test(p.x),
+  );
+/* llevaba puras cajas y «que cuatro sean con Oro» sumó botellas sueltas */
+const sueltasRaras = (foto, p) =>
+  foto.cajas.length > 0 &&
+  METAL.every((k) => !foto.botellas[k]) &&
+  Pedido.cajas.length == foto.cajas.length &&
+  METAL.some((k) => Pedido.cuenta(k)) &&
+  /\b(?:sean?|vayan?|llev\w+|tengan?|cambi\w*|esas?|ellas)\b/.test(p.s) &&
+  !/\bbotellas?\b|\bsuelt\w*\b/.test(p.s) &&
+  !PALABRA_DE_SUMAR.test(p.s);
+/* se grabó de más: «Staff y diez botellas Plata», «Carito, así le digo yo» */
+const textoRaro = (foto) =>
+  Pedido.cajas.some(
+    (c) =>
+      c.texto &&
+      !foto.cajas.some((x) => x.texto == c.texto) &&
+      (/(?<!\p{L})(?:botellas?|cajas?|env[ií]o)(?!\p{L})|\s(?:con|de)\s+(?:oro|plata|rosa)(?!\p{L})/u.test(c.texto) ||
+        /,\s+(?:as[ií]|que|porque|ya|pero|es|como|le|les|me|y|pues)\s+\p{L}+/u.test(c.texto)),
+  );
+/* corrige y solo se sumó: «me arrepentí, quiero la Oro Rosa» */
+function corrigioOSumo(foto, p) {
+  if (!foto.piezas || !PALABRA_DE_CORREGIR.test(p.s) || PALABRA_DE_SUMAR.test(p.s)) return null;
+  if (Pedido.piezas() <= foto.piezas || METAL.some((k) => Pedido.cuenta(k) < (foto.botellas[k] || 0))) return null;
+  const queda = Pedido.foto(),
+    mas = METAL.filter((k) => Pedido.cuenta(k) > (foto.botellas[k] || 0));
+  /* «ah no, perdón, mejor 3 de Plata»: ya llevaba y ahora son 3 */
+  if (mas.some((k) => foto.botellas[k] && new RegExp(`\\b${Pedido.cuenta(k)} (?:de )?@${k}\\b`).test(p.x))) return null;
+  if (mas.length != 1 || queda.cajas.length != foto.cajas.length) return pideUnSi(foto);
+  const que = `${Pedido.cuenta(mas[0]) - (foto.botellas[mas[0]] || 0)} ${producto(mas[0]).n}`;
+  Pedido.restaura(foto);
+  return {
+    t: [`¿Sumo ${que} a lo que llevas, o va en lugar de ${enPalabras(foto).replace(/, ([^,]*)$/, ' y $1')}?`],
+    q: [`Agrega ${que}`, `Solo quiero ${que}`],
+  };
+}
+
 /* no se anota hasta que diga que sí */
 function pideUnSi(foto) {
   const queda = Pedido.foto(),
@@ -234,6 +328,165 @@ function pideUnSi(foto) {
   };
 }
 
+/* 6. segunda lectura: lo que se nombró en la frase contra lo que cambió en el pedido.
+   No sabe cómo se leyó; solo busca nombres, ediciones y textos que se hayan quedado sin lugar. Devuelve qué no cuadra. */
+const NIEGA_A = /\b(?:ya no|no (?:viene|va|quiso|quiere)|siempre no|quit\w*|sac\w*|borr\w*|cancel\w*|elimin\w*)\b/;
+const DEJA_A = /\b(?:solo|solamente|unicamente|pur[ao]s?|nada mas|nomas|dej\w*|queda\w*)\b/;
+function noCuadra(foto, orig) {
+  const ya = Pedido.foto(),
+    hueco = (q) => ' '.repeat(q.length),
+    /* las preguntas, el domicilio y de quién es el pedido no cuentan */
+    base = domicilio(orig)
+      .resto.replace(/¿[^?]*\?+/g, hueco)
+      .replace(/(?<=^|[.!?]\s)[^.!?¿]*\?+/g, hueco)
+      .replace(
+        /(?<!\p{L})[Nn]ombre\s*:\s*[^.,:]{3,40}(?=[.,]\s*(?:[Cc]iudad|[Dd]irecci|[Tt]el|[Dd]omicilio))/gu,
+        hueco,
+      ),
+    t = M_DE_PASO.reduce((q, re) => q.replace(re, hueco), escritura(base))
+      .replace(new RegExp(M_QUIEN_COMPRA.source, 'gu'), hueco)
+      .replace(/(?<!\p{L})bodas\s+de\s+(?:oro|plata)/giu, hueco)
+      .replace(
+        new RegExp(`^.*(?:oro|plata|rosa).*?(?:,|\\.+|\\so|\\sno)\\s*(?=mejor\\s.*(?:oro|plata|rosa))`, 'iu'),
+        hueco,
+      ), // «una Oro… no, mejor una Plata»
+    sinLugar = lugares(t.replace(RE_FECHA, hueco)).resto,
+    l = fichas(t, sinLugar.length == t.length ? sinLugar : t),
+    s = limpia(t);
+  const dicen = limpia([...ya.cajas.map((c) => `${c.texto || ''} ${c.para || ''}`), datos.nombre || ''].join(' | ')),
+    decian = foto.cajas.map((c) => c.texto).filter(Boolean),
+    nombrada = (x) => ` ${s} `.includes(` ${limpia(x)} `);
+  /* un texto para grabar que no quedó en ninguna caja */
+  const graba = l.filter(
+    (x) =>
+      /^(?:dice|cita)$/.test(x.k) &&
+      (x.k == 'cita' || /\p{Lu}/u.test(x.v || '')) &&
+      !P_COSA.test(x.v || '') &&
+      !/(?:qu[ií]t|borr|sac|elimin)\p{L}*\s*$/iu.test(t.slice(0, x.i)),
+  );
+  const faltaAlgo = (x) => {
+    const w = limpiaGrabado(x.v).texto.split(/[^\p{L}\d]+/u);
+    return (x.k == 'cita' ? w : w.filter((q) => /^\p{Lu}/u.test(q))).some(
+      (q) => limpia(q) && !dicen.includes(limpia(q)),
+    );
+  };
+  if (graba.some((x) => faltaAlgo(x) && !decian.some((d) => limpia(d) == limpia(x.v)))) return 'texto';
+  /* una edición que se nombró y no se movió */
+  const cuantasDe = (f, k) => `${f.botellas[k] || 0}/${f.cajas.filter((c) => c.botella == k).length}`;
+  const eds = new Set(
+    l
+      .filter(
+        (x) =>
+          x.k == 'edicion' &&
+          !(x.t == 'Rosa' && new RegExp(`(?<!\\p{L})${DE_CASA}\\s+$`, 'iu').test(t.slice(0, x.i))) &&
+          !/(?:(?:gusta|gustan|gusto|encanta|combina)(?:\s+m[aá]s)?|menos|(?<!\p{L})no(?:\s+quiero)?)\s+(?:(?:la|el|de)\s+)*$/iu.test(
+            t.slice(0, x.i),
+          ),
+      )
+      .map((x) => x.v),
+  );
+  /* «quita la de Plata» y no llevaba */
+  for (const k of [...eds])
+    if (
+      !foto.botellas[k] &&
+      !foto.cajas.some((c) => c.botella == k) &&
+      new RegExp(
+        `\\b(?:quit\\w*|sac\\w*|borr\\w*|sin) (?:(?:la|las|el|de) )*(?:${{ plata: 'plata', oro: 'oro', rosa: '(?:oro )?rosa' }[k]})\\b`,
+      ).test(s)
+    )
+      eds.delete(k);
+  const cambioDe = (k) =>
+    foto.cajas.length == ya.cajas.length &&
+    foto.cajas.some((c, i) => c.botella != ya.cajas[i].botella && [c.botella, ya.cajas[i].botella].includes(k));
+  const quietas = [...eds].filter((k) => cuantasDe(foto, k) == cuantasDe(ya, k) && !cambioDe(k));
+  const seMovieronTextos =
+    foto.cajas.length == ya.cajas.length &&
+    foto.cajas.some((c, i) => c.texto != ya.cajas[i].texto || c.tipo != ya.cajas[i].tipo);
+  if (
+    quietas.length &&
+    !(foto.piezas && DEJA_A.test(s)) &&
+    !(foto.piezas && (seMovieronTextos || eds.size > 1 || nombraLasSuyas(foto, l)))
+  )
+    return 'edición';
+  /* «la de Lalo ya no, solo la de Beto» y se fue Beto */
+  const quedan = ya.cajas.map((c) => limpia(c.texto || ''));
+  for (const parte of s.split(/ ?[,.;] ?| y (?=a |la )/)) {
+    for (const d of new Set(decian.map(limpia))) {
+      if (!` ${parte} `.includes(` ${d} `)) continue;
+      if (NIEGA_A.test(parte) && !/\b(?:nombre|texto|don|dona)\b/.test(parte) && quedan.includes(d)) return 'nombre';
+      if (
+        DEJA_A.test(parte) &&
+        !NIEGA_A.test(parte) &&
+        !quedan.includes(d) &&
+        !/\b(?:pon\w*|diga|cambi\w*)\b/.test(parte)
+      )
+        return 'nombre';
+    }
+  }
+  /* varias cajas decían cosas distintas y ahora dicen lo mismo; o dijo «la del maestro» y cambiaron todas */
+  const perdidos = new Set(
+    decian.map(limpia).filter((d) => !quedan.includes(d) && !nombrada(d) && !quedan.some((q) => q && d.includes(q))),
+  );
+  if (foto.cajas.length == ya.cajas.length && perdidos.size > 1) return 'textos';
+  const cambiadas =
+    foto.cajas.length == ya.cajas.length ? ya.cajas.filter((c, i) => c.texto && c.texto != foto.cajas[i].texto) : [];
+  if (
+    cambiadas.length > 1 &&
+    new Set(cambiadas.map((c) => c.texto)).size == 1 &&
+    new Set(foto.cajas.map((c) => c.texto)).size == 1 &&
+    /\b(?:la de|la del|una|a la|esa|las otras|la otra)\b/.test(s) &&
+    !/\b(?:todas|las dos|ambas|cada|iguales|digan|las \d)\b/.test(s)
+  )
+    return 'cuál';
+  /* «mi hermana quiere una igual y mi prima otra con Plata» y se sumó una */
+  const pide = (s.match(/\b(?:una|otra) (?:igual\w*|mas|pero|con)\b/g) || []).length;
+  if (foto.piezas && pide > 1 && ya.piezas - foto.piezas < pide && ya.piezas > foto.piezas) return 'faltan';
+  /* «agrega a Tadeo, con Plata» y se sumó una botella suelta */
+  if (
+    ya.cajas.length == foto.cajas.length &&
+    foto.cajas.some((c) => c.texto) &&
+    METAL.some((k) => (ya.botellas[k] || 0) > (foto.botellas[k] || 0)) &&
+    !/\bbotellas?\b|\bsuelt\w*\b/.test(s) &&
+    nombresSueltos(orig).length
+  )
+    return 'nombre suelto';
+  return '';
+}
+/* «quita la Plata» cuando no lleva: nombró lo suyo */
+const nombraLasSuyas = (foto, l) =>
+  l.some((x) => x.k == 'nombre' && foto.cajas.some((c) => limpia(c.texto || '').includes(limpia(x.v)))) &&
+  !l.some((x) => x.k == 'edicion');
+/* el pedido como quedaría, para que diga si es así */
+function quedariaAsi(foto) {
+  if (!foto.piezas) return pideUnSi(foto);
+  const queda = Pedido.foto();
+  if (!queda.piezas) return null;
+  const van = describe(cosasDe(queda)),
+    total = Pedido.total();
+  Pedido.restaura(foto);
+  hilo = {
+    accion: () => {
+      Pedido.restaura(queda);
+      return 'Listo, así queda.';
+    },
+  };
+  return {
+    t: [
+      `Para no equivocarme: ¿tu pedido queda así? <b>${esc(van)}</b>. ${datos.exterior ? 'Sin contar el envío' : 'Con envío'} serían ${$(datos.exterior ? total - N.envio : total)}.`,
+    ],
+    q: ['Sí, así es', 'No, te lo digo de otra forma'],
+  };
+}
+const QUISO_CAMBIAR =
+  /\b(?:agreg\w*|anad\w*|sum\w*|pon\w*|quit\w*|cambi\w*|cancel\w*|borr\w*|ya no|siempre|mejor|solo|nomas|otr[ao]s?|una mas|mas|menos|en vez|en lugar|la de|las de|los de|dej\w*|perdon|equivo\w*|que sean?)\b/;
+/* de lo que ya lleva: quitar una o sumar otra igual */
+const opcionesDeCambio = () =>
+  [
+    ...METAL.filter((k) => Pedido.cuenta(k)).flatMap((k) => [`Quita 1 ${producto(k).n}`, `Agrega 1 ${producto(k).n}`]),
+    ...(Pedido.cajas.length ? ['Agrega otra caja igual'] : []),
+  ].slice(0, 4);
+const SE_FUE_POR_OTRO_LADO =
+  /^(?:Buen regalo|Depende de para quién|Sí, en la caja personalizada|Aquí sigo|A ti\.|¿\d+ de cuál|Sin nombre es la caja|No supe qué cambiar)/;
 const NO_ENTENDIO =
   /^(?:No te (?:quiero cambiar|entend)|Por si solo|Eso no lo sé|El nombre va en la caja|<b>(?:Plata|Oro 24K|Oro Rosa|Caja [^<]+)<\/b>:|A ti\. Tu pedido)/;
 /* revisa el turno completo; si algo no cuadra, cambia la respuesta */
@@ -248,6 +501,49 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
     const hizo = ajustaCajas(p, orig);
     if (hizo) return tarjetaPedido(hizo, p);
   }
+  /* ninguna regla entendió el cambio: se enseña cómo quedaría y se pide un sí */
+  if (
+    p &&
+    foto.piezas &&
+    !antes.accion &&
+    JSON.stringify(foto) == JSON.stringify(Pedido.foto()) &&
+    (NO_ENTENDIO.test(r.t[0] || '') || SE_FUE_POR_OTRO_LADO.test(r.t[0] || '')) &&
+    !/¿Cambio la tuya/.test(r.t.join(' '))
+  ) {
+    const queda = adivina(foto, orig, p);
+    if (queda) {
+      Pedido.restaura({ ...queda, piezas: undefined });
+      const vacio = !Pedido.piezas(),
+        propuesta = vacio ? null : quedariaAsi(foto);
+      if (propuesta) return propuesta;
+      Pedido.restaura(foto);
+      if (vacio) {
+        hilo = {
+          accion: () => {
+            Pedido.vacia();
+            return 'Listo, tu pedido quedó vacío.';
+          },
+        };
+        return { t: ['¿Cancelo todo tu pedido?'], q: ['Sí, cancélalo', 'No, déjalo como está'] };
+      }
+    }
+  }
+  /* ya lleva pedido, algo quiso cambiar y no se supo qué: nada de volver a venderle */
+  if (
+    p &&
+    foto.piezas &&
+    !p.pregunta &&
+    JSON.stringify(foto) == JSON.stringify(Pedido.foto()) &&
+    /^(?:Buen regalo|No te entend)/.test(r.t[0] || '') &&
+    QUISO_CAMBIAR.test(s)
+  )
+    return {
+      t: [
+        'No supe qué cambiar, así que tu pedido sigue igual. Toca una opción, usa + y −, o dímelo con la edición: «quita 1 Oro».',
+      ],
+      c: ['pedido'],
+      q: opcionesDeCambio(),
+    };
   /* escribió todo en mayúsculas: lo grabado queda como lo escribió; un nombre solo, con su inicial */
   if (TODO_EN_ALTAS.test(comoLoDijo))
     Pedido.cajas.forEach((c) => {
@@ -293,6 +589,15 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
   }
   if (p && !p.marco && Pedido.piezas() > foto.piezas && !antes.accion && !antes.orden && numeroLejos(foto, p))
     return pideUnSi(foto);
+  if (p && Pedido.piezas() >= foto.piezas && !antes.accion && !antes.orden && !antes.propone && !citado) {
+    const duda = corrigioOSumo(foto, p);
+    if (duda) return duda;
+    if (
+      Pedido.piezas() > foto.piezas &&
+      (numeroPerdido(foto, p) || seNego(foto, p) || sueltasRaras(foto, p) || textoRaro(foto))
+    )
+      return pideUnSi(foto);
+  }
   /* se agregó algo leyendo por partes, sin que el pedido completo cuadrara */
   if (
     p &&
@@ -302,9 +607,20 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
     !antes.accion &&
     !antes.orden &&
     !antes.propone &&
-    !acepta(p)
+    !(acepta(p) && (antes.renglones || []).length)
   ) {
-    const { cambio, dudas } = acomoda(foto, orig, s, p);
+    const { cambio, dudas, nombres, con, dijo } = acomoda(foto, orig, s, p);
+    /* «2 personalizadas para Ana, Luis y Tere» */
+    if (nombres) {
+      Pedido.restaura(foto);
+      const n = nombres.length;
+      return {
+        t: [
+          `Dijiste ${dijo} cajas y son ${n} nombres: ${esc(juntaY(nombres))}. ¿Hago ${n}, o quién se queda sin la suya?`,
+        ],
+        q: [`${n} cajas personalizadas${con ? ` con ${producto(con).n}` : ''}: ${juntaY(nombres)}`],
+      };
+    }
     const larga = s.split(' ').length > 14 && !cuadra(foto, orig, p);
     if (dudas.length || larga) return pideUnSi(foto);
     if (cambio)
@@ -337,6 +653,24 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
       return tarjetaPedido([`Listo: ${describe(cosasDe(Pedido.foto()).filter((x) => x.tipo != 'suelta'))}.`], p);
     }
   }
+  /* «agrega una segunda con la misma botella, pero esa con nombre: Chelo» */
+  if (
+    p &&
+    Pedido.cajas.length > foto.cajas.length &&
+    foto.cajas.length &&
+    /\b(?:mism[ao]|igual(?:it[ao])?|identic[ao])\b/.test(s)
+  ) {
+    const modelo = foto.cajas[foto.cajas.length - 1].botella,
+      faltan = Pedido.cajas.slice(foto.cajas.length).filter((c) => !c.botella);
+    if (modelo && faltan.length) {
+      faltan.forEach((c) => (c.botella = modelo));
+      const nuevas = Pedido.cajas.slice(foto.cajas.length);
+      return tarjetaPedido(
+        [`Agregué ${describe(cosasDe({ botellas: { plata: 0, oro: 0, rosa: 0 }, cajas: nuevas }))}.`],
+        p,
+      );
+    }
+  }
   /* pidió «cajas», en plural, sin decir cuántas */
   if (
     p &&
@@ -366,12 +700,25 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
   /* el pedido completo cuadró, pero dejó un nombre fuera o una edición que podía ir en la caja */
   if (p && p.marco && !p.pregunta && Pedido.piezas() > foto.piezas) {
     const nuevas = Pedido.cajas.slice(foto.cajas.length),
-      graba = HABLA_DE_GRABAR.test(s.replace(/\ba nombre de\b/g, ' ')) && !SIN_GRABAR.test(s),
-      sinTexto = nuevas.filter((c) => !c.texto && (c.tipo == 'pers' || (graba && !c.para))),
+      graba =
+        !p.marco.parte &&
+        HABLA_DE_GRABAR.test(s.replace(/\ba nombre de\b|\bmi nombre es\b/g, ' ')) &&
+        !SIN_GRABAR.test(s),
+      sinTexto = nuevas.filter(
+        (c) =>
+          !c.texto &&
+          (c.tipo == 'pers' ||
+            (graba && !c.para && !/\bde regalo\b|\bsin (?:nombre|personaliz\w*|grab\w*|nada)\b/.test(s))),
+      ),
       nombres = sinTexto.length ? nombresSueltos(orig) : [];
-    const conCita = citaSinCaja(orig, nuevas);
-    if (conCita || (nombres.length && nombres.length == sinTexto.length)) {
-      if (!conCita) sinTexto.forEach((c, i) => Object.assign(c, { tipo: 'pers', texto: nombres[i] }));
+    /* «caja Natalia Rosa, caja Reynaldo Oro, con su nombre cada una» */
+    if (/\bcon (?:su|el|sus) nombres?\b/.test(s) && !SIN_GRABAR.test(s))
+      nuevas.filter((c) => !c.texto && c.para).forEach((c) => Object.assign(c, { tipo: 'pers', texto: c.para }));
+    const conCita = citaSinCaja(orig, nuevas),
+      juntas = sonLasMismas(foto);
+    if (juntas) nuevas.splice(0, nuevas.length, ...Pedido.cajas.slice(foto.cajas.length));
+    if (juntas || conCita || (nombres.length && nombres.length == sinTexto.length)) {
+      if (!conCita && !juntas) sinTexto.forEach((c, i) => Object.assign(c, { tipo: 'pers', texto: nombres[i] }));
       return tarjetaPedido(
         [
           `Agregué ${describe(cosasDe({ ...Pedido.foto(), cajas: nuevas, botellas: Object.fromEntries(METAL.map((k) => [k, Pedido.cuenta(k) - (foto.botellas[k] || 0)])) }))}.`,
@@ -383,5 +730,17 @@ function revisaTurno(r, { foto, orig, s, p, antes }) {
     }
     if (nombres.length || p.marco.dudoso || /\blo mismo\b(?!\s*:)/i.test(orig)) return pideUnSi(foto);
   }
-  return devuelveLoDemas(foto, s, antes, p) || r;
+  const devuelto = devuelveLoDemas(foto, s, antes, p);
+  if (devuelto) return devuelto;
+  if (
+    p &&
+    Pedido.piezas() &&
+    JSON.stringify(foto) != JSON.stringify(Pedido.foto()) &&
+    !antes.accion &&
+    !antes.orden &&
+    !antes.propone &&
+    noCuadra(foto, orig)
+  )
+    return quedariaAsi(foto) || r;
+  return r;
 }

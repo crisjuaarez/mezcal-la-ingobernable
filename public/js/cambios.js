@@ -429,6 +429,12 @@ function cambia(p, frase) {
     }
     if (!cuenta(id)) return (m[1] && pedidoNuevo()) || duda;
     const otras = lleva.filter((k) => k != id);
+    /* lleva 10 Plata y 10 Oro → «solo 5 de Oro»: baja las de Oro; lo demás no lo nombró */
+    if (m[1] && otras.length && +m[1] < cuenta(id) && !/todo menos/.test(y)) {
+      const antes = cuenta(id);
+      Pedido.pon(id, +m[1]);
+      return [`Listo, ${dice(+m[1], id)}, ya no ${antes}. Lo demás sigue igual.`];
+    }
     if (!otras.length && !m[1]) return [`Ya llevas solo ${dice(cuenta(id), id)}.`];
     otras.forEach((k) => Pedido.pon(k, 0));
     if (m[1]) Pedido.pon(id, +m[1]);

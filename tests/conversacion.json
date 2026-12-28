@@ -907,7 +907,14 @@
     [["2 oro 1 caja con plata", "la caja personalizada mejor"], "2 oro pers:plata:"],
     [["quiero 2 cajas personalizadas con oro, Ana y Luis"], "pers:oro:Ana pers:oro:Luis"],
     [["2 cajas con nombre: Ana, Luis"], "pers:-:Ana pers:-:Luis"],
-    [["quiero 2 personalizadas con plata, para Ana, Luis y Tere"], "pers:plata: pers:plata:"],
+    [["quiero 2 personalizadas con plata, para Ana, Luis y Tere"], ""],
+    [
+      [
+        "quiero 2 personalizadas con plata, para Ana, Luis y Tere",
+        "3 cajas personalizadas con Plata: Ana, Luis y Tere"
+      ],
+      "pers:plata:Ana pers:plata:Luis pers:plata:Tere"
+    ],
     [["3 personalizadas con rosa. Los nombres son Ana, Luis y Tere"], "pers:rosa:Ana pers:rosa:Luis pers:rosa:Tere"]
   ]
 }

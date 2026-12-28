@@ -75,6 +75,9 @@ const confirmaPieza = (renglones) => {
   const que = comoOrden(renglones);
   return { t: [`¿Agrego ${esc(que)} a tu pedido?`], q: [`Sí, agrega ${que}`, 'No, solo preguntaba'] };
 };
+/* con estas palabras cuenta algo, compara o lo está pensando: se pregunta antes de anotar */
+const LO_CUENTA =
+  /\b(?:no|nunca|tampoco|ni|si|sin|cuant[oa]s?|cual\w*|como|compro|compraron|compre|compramos|pidio|pidieron|pedi|encargo|encargaron|regalo(?! (?:con|de|y|para))|regalaron|trajo|trajeron|traje|dio|dieron|prob\w*|tom[eoa]\w*|vi|vimos|vio|tienen?|tengo|tenia|habia|era|eran|fue|iban?|gust\w*|parec\w*|creo|quiza\w*|tal vez|a lo mejor|luego|despues|manana|otro dia|pens\w*|piens\w*|dud\w*|fotos?|ver|ensen\w*|muestr\w*|mejor|entre|o|cambi\w*|quit\w*|cancel\w*|menos|igual\w*|recib\w*|lleg\w*|cobr\w*|deb\w*|pagu?\w*|deposit\w*|vend\w*)\b/;
 /* menciona un producto, pero no lo pide: «mi vecino compró 2 de oro», «una foto de la caja» */
 function platicaDeProducto(p, tm, antes) {
   const vistos = p.renglones.filter((r, i, l) => !r.quita && l.findIndex((q) => q.id == r.id) == i);
@@ -82,7 +85,12 @@ function platicaDeProducto(p, tm, antes) {
   if (temas.length) return porTema(temas, p);
   if (!vistos.length) return R.nada(p.st, p);
   hilo = { renglones: vistos.map((r) => ({ ...r, claro: true })) };
-  if (vistos.some((r) => r.claro) && PIDE.test(p.s)) return confirmaPieza(vistos);
+  if (vistos.some((r) => r.claro) && PIDE.test(p.s)) {
+    /* lo pide con todas sus letras y nada lo contradice: se anota, y se puede deshacer */
+    if (!p.pregunta && !p.sueltas && p.renglones.every((r) => r.claro && !r.quita) && !LO_CUENTA.test(p.s))
+      return tarjetaPedido(Pedido.aplica({ ...p, renglones: p.renglones }), p, tm, !Pedido.piezas());
+    return confirmaPieza(vistos);
+  }
   if (vistos.some((r) => r.claro))
     return {
       t: [

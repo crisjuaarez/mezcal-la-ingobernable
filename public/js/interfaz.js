@@ -614,7 +614,7 @@ if (typeof Juego == 'undefined')
     };
     const pon = () => {
       if (turno != ocupado || !m.isConnected) return;
-      const r = guardado || responder(texto);
+      const r = guardado || contestaSinCaer(texto);
       dichos.push({ yo: texto, r });
       c.innerHTML = '';
       [r.t || []].flat().filter(Boolean).forEach(parrafo);

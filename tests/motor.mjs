@@ -10,6 +10,7 @@ const SIN_PANTALLA = [
   'pedido',
   'interprete',
   'marco',
+  'partes',
   'cambios',
   'cajas',
   'directos',
@@ -19,7 +20,9 @@ const SIN_PANTALLA = [
   'reparto',
   'hilo',
   'llano',
+  'corrige',
   'cuidado',
+  'adivina',
   'brava',
   'mensaje',
 ];

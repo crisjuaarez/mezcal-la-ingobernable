@@ -337,6 +337,7 @@ function ajustaCajas(p, frase, seguro) {
         /^[,.y]$/.test(k) &&
         !/^(?:edicion|con|dice|cita|llama)$/.test(sigue.k) &&
         pone.length &&
+        !(sigue.k == 'nombre' && previa.k == 'nombre') &&
         !(sigue.k == 'nombre' && pone[pone.length - 1][1] == 'tipo')
       )
         ref = null;
@@ -350,8 +351,11 @@ function ajustaCajas(p, frase, seguro) {
       const suya = cs.filter(
         (c) => (c.texto && limpia(c.texto) == limpia(v)) || (c.para && limpia(c.para) == limpia(v)),
       );
-      if (suya.length) senala(suya);
-      else if (/^(?:para|num|otra|pers|orden|dice|,|)$/.test(previa.k) || M_GENTE.test(previa.v)) {
+      if (suya.length) {
+        const van =
+          /^[,y]$/.test(previa.k) && (l[i - 2] || {}).k == 'nombre' && ref && ref.every((c) => c.texto) ? ref : [];
+        senala([...van, ...suya]);
+      } else if (/^(?:para|num|otra|pers|orden|dice|,|)$/.test(previa.k) || M_GENTE.test(previa.v)) {
         /* «Lola» a secas no cambia un nombre que ya se había dado */
         if ((ref || cs).every((c) => c.texto) && previa.k != 'dice') falla = true;
         else asigna('texto', v);
@@ -596,15 +600,96 @@ function mejorLaMitad(p) {
 
 /* lleva 4 Oro → «y de Plata ponme la mitad de eso» */
 function unaDeEllas(p) {
-  /* «una de ellas con Plata» */
+  /* «una de ellas con Plata», «que cuatro sean con Oro», «que dos de esas ocho sean Oro Rosa» */
   const m =
-    /^(?:(?:y|ok|que|mejor|pero|,) )*(\d+) de (?:ellas|esas|las cajas|las \d+) (?:que )?(?:sea |sean |vaya |va |lleve |mejor )?(?:con |de |en )?(?:la )?@(plata|oro|rosa)(?: ,?(?: porfa| por favor| mejor))*$/.exec(
-      p.x,
+    /^(?:(?:y|ok|que|mejor|pero|entonces|,) )*(\d+) (?:de (?:ellas|esas|las cajas|las botellas|(?:las|esas) (\d+)) ?)?(?:que )?(cajas |botellas )?(sean? |vayan? |va |van |llev\w+ |tengan? |mejor )?(?:con |de |en )?(?:la )?@(plata|oro|rosa)(?: ?,? ?(?:porfa|por favor|mejor))*$/.exec(
+      p.x.replace(/\s+/g, ' '),
     );
-  const libres = m ? Pedido.cajas.filter((c) => c.botella != m[2]) : [];
-  if (!m || p.pregunta || Pedido.cajas.length < 2 || +m[1] >= Pedido.cajas.length || libres.length < +m[1]) return null;
-  libres.slice(-m[1]).forEach((c) => (c.botella = m[2]));
-  return [`Listo, ${m[1] == 1 ? 'una de tus cajas va' : `${m[1]} de tus cajas van`} con ${producto(m[2]).n}.`];
+  if (
+    !m ||
+    p.pregunta ||
+    (!/ de (?:ellas|esas|las) /.test(p.x) && !(m[4] && /^(?:(?:y|ok|mejor|pero|entonces|,) )*que /.test(p.x)))
+  )
+    return null;
+  const n = +m[1],
+    ed = m[5],
+    cs = Pedido.cajas,
+    sueltas = METAL.filter((k) => k != ed && Pedido.cuenta(k)),
+    todas = METAL.reduce((a, k) => a + Pedido.cuenta(k), 0);
+  const libres = cs.filter((c) => c.botella != ed),
+    iguales = new Set(cs.map((c) => c.texto)).size == 1 || !cs.some((c) => c.texto);
+  const deCajas = cs.length > n && libres.length >= n && !/botella/.test(m[3] || '') && (!m[2] || +m[2] == cs.length),
+    deSueltas =
+      sueltas.length == 1 &&
+      Pedido.cuenta(sueltas[0]) >= n &&
+      !/caja/.test(m[3] || '') &&
+      (!m[2] || +m[2] == todas || +m[2] == Pedido.cuenta(sueltas[0]));
+  if (deCajas == deSueltas) return null;
+  if (deSueltas) {
+    Pedido.pon(sueltas[0], Pedido.cuenta(sueltas[0]) - n);
+    Pedido.pon(ed, Pedido.cuenta(ed) + n);
+    return [`Cambié ${n} × ${producto(sueltas[0]).n} por ${n} × ${producto(ed).n}.`];
+  }
+  if (!iguales) return null; // cada una dice algo distinto: falta saber cuál
+  libres.slice(-n).forEach((c) => (c.botella = ed));
+  return [`Listo, ${n == 1 ? 'una de tus cajas va' : `${n} de tus cajas van`} con ${producto(ed).n}.`];
+}
+/* «intercambia las botellas», «al revés las botellas»: dos cajas, y cada una se lleva la de la otra */
+function cruzaBotellas(p) {
+  const cs = Pedido.cajas;
+  if (
+    p.pregunta ||
+    cs.length != 2 ||
+    !cs.every((c) => c.botella) ||
+    cs[0].botella == cs[1].botella ||
+    !/^(?:(?:no|mejor|perdon|es|ay|van|y|,) ?)*(?:(?:inter)?cambi\w*|cruz\w*|volte\w*|invier\w*|al reves)(?: (?:entre ellas|al reves|las botellas|de caja|las|mejor|una por otra))*$/.test(
+      p.s,
+    ) ||
+    !/inter|cruz|volte|invier|reves|una por otra/.test(p.s)
+  )
+    return null;
+  [cs[0].botella, cs[1].botella] = [cs[1].botella, cs[0].botella];
+  return [
+    `Listo, al revés: ${juntaY(cs.map((c, i) => `${c.texto || c.para ? `«${esc(c.texto || c.para)}»` : i ? 'la otra' : 'una'} con ${producto(c.botella).n}`))}.`,
+  ];
+}
+/* «quítales el Don y el Doña», «bórrale lo de compadre, nomás Efrén»: solo una palabra de lo grabado */
+function quitaDelTexto(p, frase) {
+  const m =
+    /^\s*(?:(?:no|mejor|y|ay|porfa|perd[oó]n|oye|bueno)\s*,?\s+)*(?:(?:qu[ií]ta|b[oó]rra|elim[ií]na|s[aá]ca)(?:les?|me)|sin)\s+(?:(?:lo\s+de|el|la|al?)\s+)?["“«]?(\p{L}+)["”»]?(?:\s+(?:y|e)\s+(?:(?:lo\s+de|el|la|al?)\s+)?["“«]?(\p{L}+)["”»]?)?\s*(?:,.*)?[.!]*$/iu.exec(
+      frase,
+    );
+  if (!m || p.pregunta) return null;
+  const fuera = [m[1], m[2]].filter(Boolean).map(limpia);
+  const suyas = Pedido.cajas.filter((c) => {
+    const w = limpia(c.texto || '').split(' ');
+    return w.length > 1 && w.some((q) => fuera.includes(q)) && !w.every((q) => fuera.includes(q));
+  });
+  if (!suyas.length || fuera.some((q) => !suyas.some((c) => limpia(c.texto).split(' ').includes(q)))) return null;
+  suyas.forEach(
+    (c) =>
+      (c.texto = c.texto
+        .split(/\s+/)
+        .filter((q) => !fuera.includes(limpia(q)))
+        .join(' ')),
+  );
+  return [`Listo, ahora ${suyas.length > 1 ? 'dicen' : 'dice'} ${juntaY(suyas.map((c) => `«${esc(c.texto)}»`))}.`];
+}
+/* todas dicen lo mismo y lo corrige: cambia en todas */
+function textoDeTodas(p, frase) {
+  const cs = Pedido.cajas.filter((c) => c.texto),
+    m = /^\s*(?:mejor\s+)?(?:que\s+digan?)\s+["“«]?([^"”»]{2,40}?)["”»]?\s*[.!]*$/iu.exec(frase);
+  if (
+    !m ||
+    p.pregunta ||
+    cs.length < 2 ||
+    new Set(cs.map((c) => limpia(c.texto))).size > 1 ||
+    !casiIgual(cs[0].texto, m[1])
+  )
+    return null;
+  const antes = cs[0].texto;
+  cs.forEach((c) => (c.texto = m[1].trim()));
+  return [`Listo, las ${cs.length} cajas dicen «${esc(cs[0].texto)}», ya no «${esc(antes)}».`];
 }
 /* «suba las cajas a 3»: iguales a las que lleva */
 function tantasCajas(p) {
@@ -739,13 +824,65 @@ function aCualCaja(c) {
   };
 }
 
+/* dos cajas con nombre y sin botella: «una con Oro». ¿Cuál? */
+function cualDeLasDos({ p }) {
+  const m = /^(?:(?:y|ok|va|,) )*(?:1|una) (?:con |de |en )(?:la )?@(plata|oro|rosa)$/.exec(p.x),
+    cs = Pedido.sinBotella();
+  if (
+    !m ||
+    p.pregunta ||
+    cs.length < 2 ||
+    cs.length > 4 ||
+    cs.some((c) => !c.texto) ||
+    new Set(cs.map((c) => c.texto)).size < cs.length
+  )
+    return null;
+  const con = producto(m[1]).n;
+  return { t: [`¿Cuál lleva la ${con}?`], q: cs.map((c) => `La de ${c.texto} con ${con}`) };
+}
+
+/* «y de las dos de Oro, cambia una a Oro Rosa» */
+function unaDeEsasA(p) {
+  const m =
+    /^(?:(?:y|ok|mejor|,) )*(?:de |a )(?:las |mis )?(?:\d+ )?(?:cajas |botellas )?(?:de |con )?@(plata|oro|rosa) ?,? (?:cambia\w*|pasa\w*|pon\w*|haz\w*) (\d+) (?:a|por|con|de|en) (?:la )?@(plata|oro|rosa)$/.exec(
+      p.x.replace(/\s+/g, ' '),
+    );
+  if (!m || p.pregunta || m[1] == m[3]) return null;
+  const n = +m[2],
+    cs = Pedido.cajas.filter((c) => c.botella == m[1]);
+  if (Pedido.cuenta(m[1]) >= n && !cs.length) {
+    Pedido.pon(m[1], Pedido.cuenta(m[1]) - n);
+    Pedido.pon(m[3], Pedido.cuenta(m[3]) + n);
+  } else if (!Pedido.cuenta(m[1]) && cs.length >= n) cs.slice(-n).forEach((c) => (c.botella = m[3]));
+  else return null;
+  return [`Listo, ${n > 1 ? `${n} pasaron` : 'una pasó'} de ${producto(m[1]).n} a ${producto(m[3]).n}.`];
+}
+/* «mejor todo en Oro, la caja y las sueltas» */
+function todoEn(p) {
+  const m = /^(?:(?:no|mejor|ok|y|que|sea|,) )*tod[oa]s? (?:en|con|de) (?:la )?@(plata|oro|rosa)(?: ?,.*)?$/.exec(p.x);
+  if (
+    !m ||
+    p.pregunta ||
+    !Pedido.piezas() ||
+    /@/.test(p.x.slice(p.x.indexOf(`@${m[1]}`) + 1).replace(/@(?:caja|pers)/g, ''))
+  )
+    return null;
+  const n = METAL.reduce((a, k) => a + Pedido.cuenta(k), 0);
+  METAL.forEach((k) => Pedido.pon(k, k == m[1] ? n : 0));
+  Pedido.cajas.forEach((c) => (c.botella = m[1]));
+  return [`Listo, todo con ${producto(m[1]).n}.`];
+}
 const CAMBIOS_DE_CAJA = [
+  todoEn,
+  unaDeEsasA,
   (p, frase) => ajustaCajas(p, frase, true),
   soloTantas,
   quitaBotellas,
   unaMenosDeCada,
   completaLaDocena,
-  unaDeEllas,
+  cruzaBotellas,
+  quitaDelTexto,
+  textoDeTodas,
   tantasCajas,
   soloLasBotellas,
   laOtraTambien,
