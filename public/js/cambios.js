@@ -17,7 +17,7 @@ const hueleACambio = (s) => HUELE_A_CAMBIO.test(s) || HUELE_ADEMAS.test(s);
 const HABLA_DE_UNA =
   /\bse escribe\b|\b(primera|segunda|tercera|cuarta|ultima)\b|\b(la|el|a|que) (de|diga|lleve)\b|\bdiga\b|\b(la fecha|el ano)\b/;
 const RELLENO =
-  /\b(porfa(vor)?|por favor|gracias|oye|ah|ay|la vdd|la verdad|perdon|disculpa|espera\w*|era|eran|digo|es|esta|aparte|bueno|pues|ok|entonces|mi|pedido|quiero|quisiera|prefiero|mas bien|creo que|creo|me|nos|botellas?|piezas?|mezcal(es)?|edicion|de|del|la|el|las|los|que|dame|deme|una? (?=menos))\b|,/g;
+  /^(?:(?:va|ok|si|,) )+|\b(porfa(vor)?|por favor|gracias|oye|ah|ay|la vdd|la verdad|perdon|disculpa|espera\w*|era|eran|digo|es|esta|aparte|bueno|pues|ok|entonces|mi|pedido|quiero|quisiera|prefiero|mas bien|creo que|creo|me|nos|botellas?|piezas?|mezcal(es)?|edicion|de|del|la|el|las|los|que|dame|deme|una? (?=menos))\b|,/g;
 
 /* la frase de cambio con pocas palabras: quita · cambia · mejor · solo · menos · eso */
 const enCorto = (x) =>

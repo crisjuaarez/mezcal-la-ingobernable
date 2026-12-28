@@ -1,9 +1,9 @@
 /* Generado por blender/empaca.py: miniaturas borrosas (LQ) y anclas 3D proyectadas a cada toma (ANC). */
 const LQ = {
     'e1-v':
-      'UklGRmAAAABXRUJQVlA4IFQAAACQAwCdASoPABoALrV2u12jqampiYC0SyAE6XgAFwCF0kj7kRAAAMqBlh4aDwKNLp1Q/l3tVUReydwn4XXNyU4YmkQgpGwUBFeip88bCOqiX9AgAAA=',
+      'UklGRloAAABXRUJQVlA4IE4AAABwAwCdASoPABoALrV2u12jqampiYC0SyAFh2GAs2cwhDQo1AAA/cvDsGBlxI4HD9yG5TvLIxmzOfAkqQPXyu+6Xzi7dvr9W12CWimioAA=',
     'e1-h':
-      'UklGRnQAAABXRUJQVlA4IGgAAACQBACdASocABIAPu1grFAppKQisBgIATAdiWMArDNVwRdHde01KUC/q/C/zAAA/lLWSh8QgoOfnd2b3RV7lCxQObvJuoBLEpVtOcoEWY4+NC7unuaWPV8Z2FxCbDpUBH1Mri/xZ2nAAA==',
+      'UklGRnIAAABXRUJQVlA4IGYAAACQBACdASocABIAPu1grFAppKQisBgIATAdiWMArDNVwRdHde01LRqBVnv/EEAA/lLWSh8QgoOfnd2b3E8/trx/DEQGma5EgOwBtpxKDX+Pw6AjIsKN5YjILZ+Sxau8ue1zbgrM/AA=',
     'e2-v':
       'UklGRlwAAABXRUJQVlA4IFAAAACQAwCdASoPABoAPu1kqU2ppaOiMAgBMB2JYgCdL1yBnwrvByjgAP4WUwtQl561+Rnk8DcSMhqgNAaqKxHXxAujATXhjchaffRsSdrT2pGAAA==',
     'e2-h':
@@ -813,7 +813,7 @@ const LQ = {
         [0.6404, 0.4974],
       ],
       t_rosa: [0.6938, 0.3838],
-      zona: [0.3444, 0.0, 0.3097, 0.8194],
+      zona: [0.3447, 0.0012, 0.3093, 0.8185],
       entran: [0.5366, 0.7297],
     },
     bot: {

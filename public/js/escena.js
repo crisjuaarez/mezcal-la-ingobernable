@@ -730,9 +730,14 @@ const crearEscena = (() => {
           h = e.s.offsetHeight,
           cx_ = lim(x + dx * k, x0 + w / 2, x1 - w / 2);
         let cy_ = lim(y + dy * k, y0 + h / 2, y1 - h / 2);
-        for (const o of puestas)
-          if (!e.ha && !o.ha && Math.abs(cx_ - o.x) < (w + o.w) / 2 + 8 && Math.abs(cy_ - o.y) < h + 5)
-            cy_ = lim(o.y + (cy_ < o.y ? -1 : 1) * (h + 6), y0 + h / 2, y1 - h / 2);
+        const choca = (o) => !e.ha && !o.ha && Math.abs(cx_ - o.x) < (w + o.w) / 2 + 8 && Math.abs(cy_ - o.y) < h + 5;
+        /* en una franja muy baja, el nombre de la botella taparía su propia etiqueta, que ya lo dice */
+        if (alto < 200 && e.k.startsWith('t_') && puestas.some(choca)) {
+          e.s.hidden = true;
+          e.l.style.display = 'none';
+          continue;
+        }
+        for (const o of puestas) if (choca(o)) cy_ = lim(o.y + (cy_ < o.y ? -1 : 1) * (h + 6), y0 + h / 2, y1 - h / 2);
         puestas.push({ x: cx_, y: cy_, w, ha: e.ha });
         e.s.style.transform = `translate(${cx_ - w / 2}px,${cy_ - h / 2}px)`;
         /* línea del borde más cercano de la etiqueta al ancla */

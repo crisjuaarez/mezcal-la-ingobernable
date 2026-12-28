@@ -191,7 +191,7 @@ const TEMAS = [
   ],
   [
     'letras',
-    /\b(?:renglon\w*|lineas?)\b|\bcabe\b.*\b(caja|placa)\b|\b(caja|placa)\b.*\bcabe\b|cuant[oa]s (letras|palabras|caracteres|nombres)|(letras|nombre|texto|mensaje|frase).*(caben|cabe|maximo|larg|limite)|\bcaben?\b.*(letras|nombre|texto|mensaje|frase)/,
+    /\bcaben?\b.*\b(?:numeros?|fechas?|emojis?|simbolos?|signos?)|\b(?:renglon\w*|lineas?)\b|\bcabe\b.*\b(caja|placa)\b|\b(caja|placa)\b.*\bcabe\b|cuant[oa]s (letras|palabras|caracteres|nombres)|(letras|nombre|texto|mensaje|frase).*(caben|cabe|maximo|larg|limite)|\bcaben?\b.*(letras|nombre|texto|mensaje|frase)/,
   ],
   [
     'cambiar_despues',
@@ -228,7 +228,7 @@ const TEMAS = [
   ['caja_o_botella', /(caja|botella).* o (la |el |una? )?(botella|caja)|conviene.*(caja|botella)/],
   [
     'cajas_dif',
-    /cajas? (de regalo )?sin nombre|(diferencia|distingue|cambia|que tiene).*(caja|personalizada)|caja.*(diferencia)/,
+    /\bsolo (?:cambia|es|lleva) (?:de mas )?(?:el |con )?nombre|unica diferencia|cajas? (de regalo )?sin nombre|(diferencia|distingue|cambia|que tiene).*(caja|personalizada)|caja.*(diferencia)/,
   ],
   [
     'medida',
@@ -244,7 +244,7 @@ const TEMAS = [
   ],
   [
     'caro',
-    /\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|\b(?:vi|he visto|venden|encontre|hay) (?:un[ao]s|otr[ao]s)\b.*mas barat|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|\bes (muy )?(buen|bueno|rico) ?(mezcal|de verdad)?$|(?<!me |ya me )\bconvenc\w*|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
+    /\ben \w.*\b(?:cuestan?|valen?|venden|sale)\b.*\b(?:menos|mas barat)|\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|\b(?:vi|he visto|venden|encontre|hay) (?:un[ao]s|otr[ao]s)\b.*mas barat|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|\bes (muy )?(buen|bueno|rico) ?(mezcal|de verdad)?$|(?<!me |ya me )\bconvenc\w*|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
   ],
   [
     'mayoreo',
@@ -273,7 +273,7 @@ const TEMAS = [
   ],
   [
     'cual',
-    /\bno (?:toma|tomo|toman|tomamos|bebe|beben) (?:mucho|casi|tanto)|recomiend|recomendacion|\balgo (?:que (?:se vea|sea|este|luzca) )?(?:muy |mas )?(especial|bonito|diferente|original|elegante|bueno|chido|rico|padre|fino|lujos[ao]|presentable|formal)\b|cual (?:(?:le|les|me|nos) )?(?:puede|podria|va a|crees que (?:le|les) )? ?(?:conviene|elijo|compro|escojo|llevo|gust\w*|das|darias|pongo|queda mejor)|cual es (la |el )?(mejor|mas)|se vende mas|(?:compra|piden|pide|se lleva)n? mas\b|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
+    /\bno (?:toma|tomo|toman|tomamos|bebe|beben) (?:mucho|casi|tanto)|\bayud\w* a (?:elegir|escoger|decidir)|recomiend|recomendacion|\balgo (?:que (?:se vea|sea|este|luzca) )?(?:muy |mas )?(especial|bonito|diferente|original|elegante|bueno|chido|rico|padre|fino|lujos[ao]|presentable|formal)\b|cual (?:(?:le|les|me|nos) )?(?:puede|podria|va a|crees que (?:le|les) )? ?(?:conviene|elijo|compro|escojo|llevo|gust\w*|das|darias|pongo|queda mejor)|cual es (la |el )?(mejor|mas)|se vende mas|(?:compra|piden|pide|se lleva)n? mas\b|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
   ],
   [
     'regalo',
@@ -296,7 +296,10 @@ const TEMAS = [
     /(?<!si )no me (gusta|gusto|convence|sirve)|eres (muy |bien )?(lent|tont|mal)|no (me )?(entiendes|ayudas)|no sirves|pesimo/,
   ],
   ['fiestas', /^(feliz|felices)\b/],
-  ['informes', /\b(info|informes?|informacion|catalogo)\b|me interesa(n)?$|^me interesa/],
+  [
+    'informes',
+    /\b(?:saber|conocer|platica\w*|cuentame|dime) (?:mas )?(?:de|sobre|acerca de) (?:su|sus|el|los|tu|tus) (?:mezcal|mezcales|producto|productos|marca)\b|\b(info|informes?|informacion|catalogo)\b|me interesa(n)?$|^me interesa/,
+  ],
   [
     'lo_pienso',
     /(dej\w*|voy a|tengo que) ?(me|lo)? ?(pensar|pienso|consult|chec|ver)|pensarlo|lo pienso|al rato|luego te (digo|escribo|confirmo)|esper\w*(me)?( un)? (tantito|momento|poco|rato)|^esperame/,

@@ -411,7 +411,7 @@ const DESPUES = [
   [/^(?:(?:bueno|va|ok|pues|dale|sale|,) ?){2,}$/, () => (Pedido.piezas() ? R.pedido() : null)],
   /* «se trabó tu página» */
   [
-    /\b(?:se )?(?:trab(?:o|a|ad[ao]|ando)|congel(?:o|ad[ao])|cicl\w*)\b|no (?:carga|abre|funciona|jala|hace nada|(?:me |se |le )*(?:aparece|sale|deja|responde))|\bboton\b|(?:pagina|sitio)\b.*\b(?:lent[ao]|falla|error)/,
+    /\b(?:se )?(?:trab(?:o|a|ad[ao]|ando)|congel(?:o|ad[ao])|cicl\w*)\b|no (?:carga|abre|funciona|jala|hace nada|(?:me |se |le )*(?:aparece|sale|deja\b|responde))|\bboton\b|(?:pagina|sitio)\b.*\b(?:lent[ao]|falla|error)/,
     () => ({
       t: [
         'Perdón por eso. Vuelve a cargar la página: tu pedido se queda guardado. Si sigue igual, escribe por WhatsApp.',

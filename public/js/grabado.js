@@ -278,6 +278,7 @@ const PERSONA = new RegExp(
 );
 const esPregunta = (s) =>
   /[¿?]/.test(s) ||
+  /^\s*y\s+si\s+(?:mejor|en\s+vez|en\s+lugar|fueran?|son|llevo|compro|quito|cambio|agrego)(?!\p{L})/iu.test(s) ||
   /(?<!\p{L})(?:quisiera|me\s+gustar[ií]a|quiero|necesito)\s+saber(?!\p{L})/iu.test(s) ||
   /^\W*(?:y\s+)?(?:cu[aá]nt|qué\s|que\s+(?:es|son|trae|incluye|lleva|precio|diferencia|mezcal|tan|tal|pasa|hora|botella|caja|tiene|significa|presentaci|envi|m[eé]todo|formas?|hay|cuesta|vale|costo|grados)|c[oó]mo|d[oó]nde|cu[aá]l|se\s+puede|puedo|hay\s|tienen|quisiera\s+saber|quiero\s+saber)/iu.test(
     s,

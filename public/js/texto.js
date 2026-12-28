@@ -27,6 +27,8 @@ const DEDAZOS = {
   porfavor: 'por favor',
   presio: 'precio',
   presios: 'precios',
+  ps: 'pues',
+  pz: 'pues',
   prexios: 'precios',
   prexio: 'precio',
   precioz: 'precios',
