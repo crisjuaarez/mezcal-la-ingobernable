@@ -16,7 +16,17 @@ const lista = (...l) =>
     .join('')}</ul>`;
 
 /* datos de quien compra; se quedan en el navegador hasta que manda el WhatsApp */
-let datos = { nombre: '', ciudad: '', direccion: '', fecha: '', mayor: false };
+let datos = {
+  nombre: '',
+  ciudad: '',
+  direccion: '',
+  fecha: '',
+  grabado: '',
+  indica: '',
+  exterior: '',
+  revisado: '',
+  mayor: false,
+};
 let bloqueo = false; // dijo ser menor de edad
 
 /* varias formas de decir «no lo sé», para que no suene a disco rayado */
@@ -34,7 +44,7 @@ const pregunta = (...claves) => (claves.every((k) => N[k]) ? [] : ['pregunta']);
 /* ── edad: solo cuenta si habla de sí mismo ── */
 const esMenor = (s) =>
   /\bsoy (un |una )?menor( de edad| de 18)?( |$)(?!que|a )/.test(s + ' ') ||
-  /^(solo )?tengo 1[0-7]$/.test(s) ||
+  /^(solo )?tengo 1[0-7]$|\btengo 1[3-7] (?:y|pero|,) /.test(s) ||
   /\btengo (1[0-7]|[6-9]) anos?\b(?! (de |con |casad|trabaj|viviendo|tom))/.test(s) ||
   /\b(todavia )?no (tengo|cumplo) (los )?18\b/.test(s);
 const esMayor = (s) =>
@@ -47,28 +57,31 @@ const TEMAS = [
   ['juego', /\bjueg[oa]s?\b(?! de )|\bjugar\b|\bjugamos\b|minijuego|aburrid/],
   [
     'salud',
-    /embaraz|lactan|medicament|pastilla|antibiot|diabet|hipertens|presion alta|\bcruda\b|\bresaca\b|cura (la|el)|para la salud|alcoholi[cs]|adicci/,
+    /embaraz|lactan|dolor de cabeza|(doctor|medico) (me )?(dice|dijo|prohib)|medicament|pastilla|antibiot|diabet|hipertens|presion alta|\bcruda\b|\bresaca\b|cura (la|el)|para la salud|alcoholi[cs]|adicci/,
   ],
   [
     'comestible',
-    /(comestible|se comen?\b|tragar|hacen? dano|hacerme dano|toxic|venen|grado alimen|metal pesado|peligros|es segur|son segur).*(oro|plata|hojuela|metal)|(oro|plata|hojuela|metal).*(comestible|se comen?\b|tragar|hacen? dano|hacerme dano|toxic|venen|grado alimen|se pueden? (comer|tomar|beber)|peligros|es segur|son segur)|\b(puedo|puede|pueden|podemos) (comer|tomar|beber|ingerir|tragar)(me)? (el |la |las |los )?(oro|plata|hojuelas?|metal)/,
+    /(comestible|se comen?\b|tragar|hacen? dano|hacerme dano|toxic|venen|grado alimen|metal pesado|peligros|es segur|son segur).*(oro|plata|hoj|lamin|metal)|(oro|plata|hoj(?:a|it|uel)|lamin|metal|brill|\beso\b).*(comestible|se (?:puede |pueden )?comen?r?\b|se traga|tragar|hacen? dano|hacerme dano|toxic|venen|grado alimen|se pueden? (comer|tomar|beber)|peligros|es segur|son segur)|\btrag(o|ar|arl[ao]s?|arme)\b|\bgarganta\b|atragant|\b(?:com|tom|trag|beb)(?:iendo|ando|erme|arme)\b.*(oro|plata|metal)|^(?:y |pero |o )*(?:no )?(?:me |te |nos |le )?(?:hacen?|hara|haria) dano|\b(puedo|puede|pueden|podemos) (comer|tomar|beber|ingerir|tragar)(me)? (el |la |las |los )?(oro|plata|hojuelas?|metal)/,
   ],
   ['ingles', /\b(hello|how much|how many|do you|ship to|shipping|i want|price\?*|the)\b/],
   [
     'posventa',
-    /\bya (pague|transferi|deposite|hice|compre|pedi|salio|enviaron|mandaron)|no me (contestan|responden|han)|me cobraron|\bmi (guia|rastreo|envio)\b|seguimiento|(donde|como) (va|esta|viene|anda) mi (pedido|paquete|compra|orden)/,
+    /(?<!si )\b(mi (pedido|paquete|compra|botella|caja) (no|nunca|todavia|aun|sigue)\b|(no|nunca|todavia no|aun no) (me |nos )?(ha |han )?(llego|llegado)|me (mandaron|llego|llegaron|enviaron|dieron|toco) .*(equivocad|otr[ao]|rot|quebrad|abiert|mal\b|incomplet|vaci)|(llego|llegaron|vino|venia) .*(rot|quebrad|abiert|mal\b|incomplet|vaci|derramad)|me (mandaron|llego|enviaron) .*\b(y|pero) (yo )?(pedi|habia pedido|queria|era)|me falt(o|aron|aba)\b|pedi \d.*lleg|problema con (mi|el|un) (pedido|compra|envio|paquete)|(poner|tengo) una queja|quej(a|arme)\b|reclam|cobraron (doble|de mas|\d)|no es lo que pedi|regres\w* (mi|el) (dinero|pago)|(mi|el) dinero de (regreso|vuelta)|devolver (una|la|mi)|todavia no (me )?llega)|(?<!si )\b(quiero|exijo|necesito|pido|solicito) (que )?(me |mi |un |una )?(devuelv\w*|regres\w*|reembols\w*|devolucion|dinero de)|\b(te |les )?mand[eo] el comprobante|\bya (te |les )?(deposite|pague)\b|\bhice (una |la |el )?(transferencia|deposito|pago)\b|\bya (pague|transferi|deposite|hice|compre|pedi|salio|enviaron|mandaron)|no me (contestan|responden|han)|me cobraron|\bmi (guia|rastreo|envio)\b|seguimiento|(donde|como) (va|esta|viene|anda) mi (pedido|paquete|compra|orden)/,
   ],
   [
     'paramenor',
-    /\b(herman|hij|sobrin|amig|novi|prim|niet|nin)[ao]s?\b.*\b(tiene|de|cumple) (1[0-7]|[5-9])( anos)?\b|para (un |una )?(menor|nin[ao]|adolescente)\b/,
+    /\b(herman|hij|sobrin|amig|novi|prim|niet|nin)[ao]s?\b.*\b(tiene|de|cumple) (1[0-7]|[5-9])( anos)?\b|\bvend\w* (?:alcohol )?a (?:los )?menores|para (un |una )?(menor|nin[ao]|adolescente)\b/,
   ],
   ['manejar', /\bmanej(o|ar|ando)\b|conduci/],
-  ['cuanto_tomar', /cuant[oa]s? (puedo|debo|se puede) (tomar|beber)|emborrach/],
-  ['privacidad', /mis datos|privacidad|que hacen con mi/],
-  ['nollega', /no (me )?llega|nunca llega|se pierde|extravi|si transfiero y|no (me )?lo mandan|no aparece/],
+  ['cuanto_tomar', /cuant[oa]s? (puedo|debo|se puede) (tomar|beber)|lo recomendado|cuanto se recomienda|emborrach/],
+  ['privacidad', /por que (?:me )?(?:pides|piden|quieres|necesitas) mi|mis datos|privacidad|que hacen con mi/],
+  [
+    'nollega',
+    /\basegurad[ao]\b|seguro (?:de|del) envio|no (me )?llega|nunca llega|se pierde|extravi|si transfiero y|no (me )?lo mandan|no aparece/,
+  ],
   [
     'confianza',
-    /estafa|fraude|confia|confio|segur[oa] (comprar|pagar)|es real\b|son reales|existen de verdad|engan|me da miedo|opinion(es)?|resen|testimoni|quien me asegura|referencias/,
+    /estafa|fraude|\bson (?:muy )?seri[oa]s\b|desconfi|confia|confio|segur[oa] (comprar|pagar)|es real\b|son reales|existen de verdad|engan|me da miedo|opinion(es)?|\bresen|testimoni|quien me asegura|referencias/,
   ],
   ['redes', /instagram|\big\b|facebook|tiktok|redes sociales|pagina oficial|sitio web/],
   [
@@ -77,19 +90,22 @@ const TEMAS = [
   ],
   [
     'ubicacion',
-    /donde (estan|se ubican|quedan|los encuentro)|ubicad|pas\w* (por (el|ella|ellos|mi pedido)|a recog\w*)|recog(er|erlo|erla|o)\b|ubicacion|direccion|domicilio fiscal|tienda fisica|punto de venta|recoger|pasar por|visitar|sucursal/,
+    /donde (estan|se ubican|quedan|los encuentro)|ubicad|pas\w* (por (el|ella|ellos|mi pedido)|a recog\w*)|\brecog(er|erl[ao]s?|o|en|emos)\b|\brecoj\w*|\bpas[oe] por\b|\bvoy (yo )?por (el|ella|ellas|ellos|mi|la|las|los)\b|(?<!de )\bdonde (es|queda)\b|ubicacion|direccion|domicilio fiscal|tienda fisica|\b(tienen|hay|alguna|otra|cual|sus?) (una )?tiendas?\b|donde (la|lo|las|los) (consigo|compro|venden|encuentro)|mercado ?libre|\bamazon\b|liverpool|europea|\brappi\b|\buber\b|\bdidi\b|punto de venta|recoger|pasar por|visitar|sucursal/,
   ],
-  ['sin_envio', /sin (el |contar (el )?)?envio|\b(total|precio|eso|ya) (ya )?(incluy|llev|tra)\w* (el )?envio/],
+  [
+    'sin_envio',
+    /^(y |eso |el total |esta |ya )*(con|incluye|trae|lleva) (el )?envio$|sin (el |contar (el )?)?envio|\b(total|precio|eso|ya) (ya )?(incluy|llev|tra)\w* (el )?envio|\benvio (ya )?(va |esta |viene |es )?(inclu|aparte)/,
+  ],
   ['anticipo', /anticipo|\bmitad\b.*(ahora|despues|ahorita|antes)|abonos?\b|en partes|a plazos/],
   ['horario', /horario|a que hora|abren|cierran|atienden|contestan/],
   [
     'contenido',
-    /llavero|caballito|vasit|tequilerit|botana|que botella|(elegir|escoger|elijo|escojo).*botella|botella.*(elegir|escoger|elijo|escojo)|cacahuate|alerg|que (mas )?(trae|traen|incluye|lleva|viene|contiene)|contenido/,
+    /llavero|caballito|(?<!en que )(?<!que )\bvas(it)?os?\b|caja abierta|tequilerit|botana|que botella|(elegir|escoger|elijo|escojo).*botella|botella.*(elegir|escoger|elijo|escojo)|cacahuate|alerg|que (mas )?(trae|traen|incluye|lleva|viene|contiene)|contenido/,
   ],
   ['hojuelas', /hojuela|laminilla|chispa|\bbrill/],
   [
     'documentos',
-    /\bartesanal\b|factur|document|certific|\brfc\b|denominacion|\bnom\b|\bnorma\b|\blote\b|permiso|legal|original|autentic|cofepris|registro|adulter|pirata|\bfals[oa]/,
+    /\bartesanal\b|factur|\bcfdi\b|hologram|\b(?:es|son) mezcal\b(?! (?:joven|reposad|anej|blanco))|mezcal de verdad|document|certific|\brfc\b|denominacion|\bnom\b|\bnorma\b|\blote\b|permiso|legal|original|autentic|cofepris|registro|adulter|pirata|\bfals[oa]/,
   ],
   [
     'renders',
@@ -101,28 +117,54 @@ const TEMAS = [
   ],
   [
     'regateo',
-    /dej\w*l[oa]s? (en|a|mas)|me l[oa]s? dejas?|lo menos( que)?|ultimo precio|(baj|rebaj)\w*l[eo]|\brebaja|haz\w* (un |buen )?(precio|descuento|paro|rebaja)|dej\w* (la |el |las |los )?(\w+ )?(en|a) \$? ?\d{2,4}\b|menos (de precio|lana)|mejor precio|me haces? (un )?(buen )?(descuento|precio)/,
+    /\bte (doy|ofrezco|pago) \$? ?\d|descuentit|precio (especial|de amigo|de cuates)|mano con el precio|baj\w* (el|los) precio|no me alcanza(?!.*\d)|dej\w*l[oa]s? (en|a|mas)|me l[oa]s? dejas?|lo menos( que)?|ultimo precio|(baj|rebaj)\w*l[eo]|\brebaja|haz\w* (un |buen |algun )?(precio|descuento|paro|rebaja)|hac\w* (un |buen |algun )?precio|dej\w* (la |el |las |los )?(\w+ )?(en|a) \$? ?\d{2,4}\b|menos (de precio|lana)|mejor precio|\b(me|nos) haces? (un )?(buen )?(descuento|precio)/,
+  ],
+  [
+    'otro_precio',
+    /\b(vi|decia|dice|estaba|estaban|anunci\w*|public\w*|aparec\w*)\b.*\b(a|en|de|por) \$? ?\d{3,4}\b(?! ?(ml|pesos? de))|\bpor que (aqui|ahora|ya) .*\d{3,4}/,
+  ],
+  [
+    'rastreo',
+    /\bavisan\b|\bcomo (se|sabre|puedo saber|me entero)( de)?( que| si| cuando)? .*(pedido|paquete|lleg|sali|envi)|numero de guia|\brastrear?\b|\brastreo\b/,
+  ],
+  [
+    'cotizacion',
+    /cotizacion\w* (formal|por escrito|en pdf|membretad)|\b(mand|envi|pas|hac)\w* (me )?(la |una )?cotizacion/,
   ],
   ['cancelar', /cancel|arrepient/],
-  ['conservar', /caduc|se echa a perder|(cuanto|como).*(dura|conserv|guard)|una vez abierta/],
-  ['existencia', /\bstock\b|disponib|existencia|agotad/],
+  [
+    'minimo',
+    /\bminim[oa]\b|\bcomprar (solo |nada mas |nomas )?(una|1)( sola)?( botella)?$|venden por (pieza|botella)|\bdesde cuantas\b|\buna sola\b/,
+  ],
+  [
+    'conservar',
+    /\brefri\b|\bse guarda\b|\bcongelar\b|caduc|se echa a perder|(cuanto|como).*(dura|conserv|guard)|una vez abierta/,
+  ],
+  ['composicion', /aditiv|organic|quimic|conservador(es)?\b|\bvegan|azucar anadid|100 ?% natural|\bes natural\b/],
+  [
+    'existencia',
+    /\bstock\b|disponib|existencia|agotad|\b(todavia|aun) (hay|tienen|quedan?|les quedan?)\b|\bquedan? (algun|botell|de la|mas)/,
+  ],
   [
     'garantia',
-    /garanti|\brot[ao]s?\b|quebr|devol|devuel|reembols|regres\w* (mi|el) (dinero|pago|lana)|llega mal|se rompe|danad|abierta|reclam/,
+    /garanti|quiebr|\bquien (paga|responde|cubre|se hace cargo)|\bsi no me gusta|\brot[ao]s?\b|quebr|devol|devuel|reembols|regres\w* (mi|el) (dinero|pago|lana)|llega mal|se rompe|danad|(?<!caja )(?<!cajas )abierta/,
   ],
   [
     'pago',
-    /\bpag[oau]|pagar|transfer|transfier|tarjeta|efectivo|oxxo|paypal|mercado ?pago|meses sin|a meses|\bmsi\b|deposit|clabe|contra ?entrega|al recibir|\bcuenta\b/,
+    /\bpag[oau]|pagar|transfer|transfier|tarjeta|efectivo|oxxo|paypal|mercado ?pago|meses sin|a meses|\bmsi\b|deposit|clabe|contra ?entrega|al recibir|\bcuenta\b|\b(pas\w*|mand\w*|dame) (me )?los datos\b/,
   ],
   [
     'entrega',
-    /\benvi[oa]|\benvian|entreg|\b(para|lo necesito|lo quiero|lo ocupo) (para )?(hoy|manana)\b|me urge|\burgente|alcanza a llegar|\bllega|paqueter|tarda|cuantos dias|mandan|a domicilio|cobertura|rastre|\bguia\b|mi ciudad/,
+    /\benvi[oa]|\benvian|entreg|\b(para|lo necesito|lo quiero|lo ocupo) (para )?(hoy|manana)\b|me urge|\burgente|\bprisa\b|alcanza a llegar|\bdemora|\bpara cuando\b|ultimo dia (?:para|de)|hasta cuando (?:puedo|se puede)|anticipacion|en cuanto tiempo|\ben cuantos dias|cuando (?:me |la |lo |las |los )?(?:tengo|tendria|recib)|\bllega|paqueter|tarda|cuantos dias|mandan|a domicilio|\btra(?:en|e|igan)\b.*\bcasa\b|cobertura|rastre|\bguia\b|mi ciudad/,
   ],
   [
     'proceso',
     /proceso|como (lo |se |los )?(hacen|hace|elabora|produce)|elabora|destil|ferment|\bhorno|molienda|\btina\b|alambique|paso a paso/,
   ],
-  ['extremo', /\bmas (barat|economic|car[ao]|fin[ao])(?!\w* que)/],
+  [
+    'extremo',
+    /\bmas (barat|economic|car[ao]|fin[ao])(?!\w* que)|\b(no|menos) (tan |muy )?car[ao]s?\b|\balgo (barat|economic|accesible)/,
+  ],
   ['tequila', /tequila|raicilla|sotol|bacanora/],
   [
     'porque_oro',
@@ -145,18 +187,22 @@ const TEMAS = [
   ['acompana', /acompan|marid|con que (se )?(toma|come|va|combina|sirve)|botanear|que (botana|comida) (va|queda)/],
   [
     'incluye_botella',
-    /caja.*(incluy\w*|incluid\w*|trae|viene con|lleva|sin|cuantas).*botella|(solo|solamente|nada mas) la caja|caja (sola|vacia)|botella.*(incluid\w*|aparte|viene en).*caja|cuantas botellas.*caja/,
+    /^sin (?:la )?botellas?$|caja.*(incluy\w*|incluid\w*|trae|viene con|lleva|sin|cuantas).*botella|(solo|solamente|nada mas) la caja|caja (sola|vacia)|botella.*(incluid\w*|aparte|viene en).*caja|cuantas botellas.*caja/,
   ],
   [
     'letras',
-    /\bcabe\b.*\b(caja|placa)\b|\b(caja|placa)\b.*\bcabe\b|cuant[oa]s (letras|palabras|caracteres|nombres)|(letras|nombre|texto).*(caben|cabe|maximo|largo|limite)/,
+    /\b(?:renglon\w*|lineas?)\b|\bcabe\b.*\b(caja|placa)\b|\b(caja|placa)\b.*\bcabe\b|cuant[oa]s (letras|palabras|caracteres|nombres)|(letras|nombre|texto|mensaje|frase).*(caben|cabe|maximo|larg|limite)|\bcaben?\b.*(letras|nombre|texto|mensaje|frase)/,
+  ],
+  [
+    'cambiar_despues',
+    /(cambi|agreg|modific|quit|sum)\w*.*\bdespues\b|\bdespues\b.*(cambi|agreg|modific|quit|sum)|cambi\w* (de |la |mi )*(direccion|domicilio)\b/,
   ],
   ['cambiar_nombre', /(cambi\w*|correg\w*|modific\w*|edit\w*).*(nombre|letras|texto)/],
   [
     'rinde',
-    /\brinde|(\d+|cuantas|cuantos) (personas|invitados)|cuantas (botellas )?(necesito|ocupo|compro)|cuantos (caballitos|tragos|shots) (salen|rinde)|para una (fiesta|reunion|posada|cena)/,
+    /\brinde|(\d+|cuantas|cuantos) (personas|invitados)|cuantas (botellas )?(necesito|necesitamos|ocupo|compro|serian|son|harian falta)|cuantos (caballitos|tragos|shots) (salen|rinde)|para una (fiesta|reunion|posada|cena)/,
   ],
-  ['mi_telefono', /mi (numero|telefono|cel\w*|whats\w*) es/],
+  ['mi_telefono', /mi (numero|tel\w*|cel\w*|whats\w*)( es|:)? ?\d|mi (numero|tel\w*|cel\w*|whats\w*) es|^\d{10}$/],
   ['material', /(caja|cajas).*(madera|material|carton|hech[ao]s?)|de que (es|son) (la|las) cajas?|que madera/],
   [
     'viene_en_caja',
@@ -167,14 +213,17 @@ const TEMAS = [
     /por que (se llama|ingobernable|le (pusieron|dicen))|(de donde|que) (sale|viene|significa) (el nombre|ingobernable|la ingobernable)|significado del nombre/,
   ],
   ['moneda', /dolar|\busd\b|en (pesos|euros)|tipo de cambio/],
-  ['logo', /\blogo\w*\b.*(empresa|caja|botella|marca|negocio)|(empresa|negocio).*\blogo/],
+  [
+    'logo',
+    /\b(?:con|mi|nuestro|su|poner(?:le)?|un|grab\w*|llev\w*|empresa|caja|negocio)\b.*\blogo(?:s|tipos?)?\b|\blogo\w*\b.*(?:empresa|caja|negocio)/,
+  ],
   [
     'grabar_botella',
     /(nombre|grab\w*|letras|dedicatoria).*(en |a )?(la |una )?botella|botella.*(mi |su |con )(nombre|letras)|botella.*(grab\w*|personali\w*)/,
   ],
   [
     'dos_en_caja',
-    /(misma|una sola|cada) caja.*\b(2|dos|tres|varias)\b|\b(2|dos|tres|varias) botellas.*(misma|una( sola)?) caja|caja.*(con|de|para|trae|traer) (2|dos|tres|varias) botellas|(oro|plata|rosa) y (una |la )?(oro|plata|rosa).*(misma|una sola) caja/,
+    /(misma|una sola|cada) caja.*\b(2|dos|tres|varias)\b|\b(2|dos|tres|varias) botellas.*(misma|una( sola)?) caja|caja.*(con|de|para|trae|traer) (2|dos|tres|varias) botellas|(oro|plata|rosa) y (una |la |\d+ (de )?)?(oro|plata|rosa).*(misma|una sola) caja|\bcaben?\b.*\b(2|dos|tres|varias)\b(?! (?:renglon|linea|palabra|nombre|frase|letra|inicial))/,
   ],
   ['caja_o_botella', /(caja|botella).* o (la |el |una? )?(botella|caja)|conviene.*(caja|botella)/],
   [
@@ -183,28 +232,31 @@ const TEMAS = [
   ],
   [
     'medida',
-    /\bml\b|mililitro|\blitros?\b|cuanto (pesa|mide)|\bmide|\bpesa\b|tamano|medidas|\bde (375|500|1000)\b(?! pesos)/,
+    /\bde cuanto (?:es|son|viene|vienen) (?:la|las|cada|el)\b|^presentacion(?:es)?$|botell\w* (mas )?(chic|grand|pequen)|\b(la|una|otra) mas (grande|chica)\b|(otra|mas) presentacion|\bml\b|mililitro|\blitros?\b|cuanto (pesa|mide)|\bmide|\bpesa\b|tamano|\bque tan (?:grande|alta|alto|pesad[ao])|medidas|\bde (375|500|1000)\b(?! pesos)|\benvase|\bcorcho|\btapa\b|\btapon|\bvidrio\b/,
   ],
   [
     'pureza',
     /(neta|a poco|en serio|de veras|apoco).*(oro|plata)|(oro|plata|hojuela).*(de verdad|pur[oa]|real(es)?\b)|(de verdad|pur[oa]|real(es)?) (oro|plata)|es (oro|plata) (de )?/,
   ],
-  ['diferencia', /diferencia|en que (cambia|se distingue)|que cambia entre/],
+  [
+    'diferencia',
+    /diferencia|en que (cambia|se distingue)|que cambia entre|\bpor que (?:una|unas|la|las|el) .*\b(?:cuesta|vale|es|son)n? mas\b|\bson (?:el|lo) mismo|mismo mezcal/,
+  ],
   [
     'caro',
-    /\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
+    /\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|\b(?:vi|he visto|venden|encontre|hay) (?:un[ao]s|otr[ao]s)\b.*mas barat|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|\bes (muy )?(buen|bueno|rico) ?(mezcal|de verdad)?$|(?<!me |ya me )\bconvenc\w*|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
   ],
   [
     'mayoreo',
-    /mayoreo|mayorista|distribu|revend|vender (su|tu|el|este) mezcal|(en|para) mi (tienda|negocio|bar|restaurante?|hotel)|evento|(?<!regalo de )\bboda|restaurant|\bbar\b|descuento|promo|volumen/,
+    /mayoreo|mayorista|\b\d+ (?:botellas |cajas |piezas )?(?:al|por|cada) (?:mes|semana)\b|para empresas\b|corporativ|distribu|revend|vender (su|tu|el|este) mezcal|(en|para) mi (tienda|negocio|bar|restaurante?|hotel)|\bcajas? (?:de|con) (?:6|10|12|18|20|24|doce|seis|veinticuatro)\b|evento|(?<!regalo de )\bboda|restaurant|\bbar\b|descuento|promo|volumen/,
   ],
   [
     'ia',
-    /eres (un |una )?(bot|robot|persona|ia|humano|humana|maquina|inteligencia|programa|real)|hablo con (un|una)|quien eres|como te llamas|(que|quien) es brava/,
+    /eres (un |una )?(bot|robot|persona|ia|humano|humana|maquina|inteligencia|programa|real)|hablo con (un|una)|con quien hablo|quien eres|como te llamas|(que|quien) es brava/,
   ],
   [
     'quienes',
-    /quien(es)? (son|los|(lo |la |las )?hacen?|esta|es (el |la )?(duen|fundador|propietari))|duen[oa]s?\b|historia|de donde (son|es|viene)|origen|la marca|maestro|mezcalero|zihuaquio|ambiente|sustentab|sobre ustedes|(cuanto tiempo|cuantos anos|desde cuando) (llevan|tienen|venden|existen)|llevan (cuanto|mucho|muchos)|son nuevos/,
+    /\bson (de|del) (guerrero|zihuaquio|mexico|aqui)|quien(es)? (son|los|(lo |la |las )?hacen?|esta|es (el |la )?(duen|fundador|propietari))|(?<!soy |soy el |soy la )\bduen[oa]s?\b|historia|de donde (son|es|viene)|origen|la marca|maestro|mezcalero|\bdonde (?:lo |la |las |los |se )?(?:hacen|hace|producen|produce|elaboran|fabrican)\b|\bson mexican[oa]s\b|cuentame (?:de|sobre) (?:ustedes|la marca)|que (?:es|son) la ingobernable|parte de guerrero|^(?:y )?(?:es|son|viene|vienen) de$|zihuaquio|ambiente|sustentab|sobre ustedes|(cuanto tiempo|cuantos anos|desde cuando) (llevan|tienen|venden|existen)|llevan (cuanto|mucho|muchos)|son nuevos/,
   ],
   [
     'humano',
@@ -213,16 +265,19 @@ const TEMAS = [
   ['grados', /\bgrados?\b(?! alimen)|cuanto alcohol|graduacion|porcentaje|que tan fuerte/],
   [
     'sabor',
-    /\bsabe\b|sabor|notas|ahumad|como (se )?(toma|sirve|tomo|tomarlo)|tomarlo|coctel|marid|naranja|suave|fuerte/,
+    /(?<!(nunca|no|se|quien) )\bsaben?\b(?! (de|si|como|que|donde|cuando)\b)|\bsaben? (?:mucho |algo )?(?:a|muy|bien|mal|rico|feo|fuerte)\b|sabor|notas|ahumad|en que (?:vaso|copa)|como (se )?(toma|sirve|tomo|tomarlo)|tomarlo|coctel|marid|naranja|suave|fuerte|\bse toma (fri|con|sol|derech|al)|\bfri[oa]\b|temperatura|\bhielos?\b|refriger|congelador|\braspa\b|\bpica\b|\bquema\b/,
   ],
-  ['maguey', /cupreata|papalote|maguey|agave/],
+  [
+    'maguey',
+    /cupreata|papalote|maguey|agave|\b(?:es|son|usan|llevan?|de) (?:puro |de )?(?:espadin|tobala|cuishe|madrecuixe|karwinskii)\b/,
+  ],
   [
     'cual',
-    /recomiend|recomendacion|cual (me conviene|elijo|compro|escojo|llevo)|cual es (la |el )?(mejor|mas)|se vende mas|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
+    /recomiend|recomendacion|\balgo (?:que (?:se vea|sea|este|luzca) )?(?:muy |mas )?(especial|bonito|diferente|original|elegante|bueno|chido|rico|padre|fino|lujos[ao]|presentable|formal)\b|cual (?:(?:le|les|me|nos) )?(?:puede|podria|va a|crees que (?:le|les) )? ?(?:conviene|elijo|compro|escojo|llevo|gust\w*|das|darias|pongo|queda mejor)|cual es (la |el )?(mejor|mas)|se vende mas|(?:compra|piden|pide|se lleva)n? mas\b|no se cual|que me sugieres|\b(mas|mero) (chid[oa]|buen[oa]|ric[oa]|padre|perron\w*|chingon\w*|bonit[oa]|vendid[oa]|popular)|el mejor\b/,
   ],
   [
     'regalo',
-    /regal|\b(paquete|combo|kit)\b|(con|que lleve|que tenga) su nombre|navidad|\breyes\b|cumple|aniversario|mi (papa|mama|novi[ao]|jef[ea]|espos[ao]|herman[ao]|amig[ao]|suegr[ao])\b|para un detalle/,
+    /regal(?!as\b|ame|eme|enme|a\b (un|una|info))|\b(paquete|combo|kit)\b|(con|que lleve|que tenga) su nombre|navidad|\breyes\b|\bgradu(a|o|acion)\b|cumple|aniversario|\bmis? (papas?|mamas?|novi[ao]|jef[ea]s?|espos[ao]|herman[ao]s?|amig[ao]s?|suegr[ao]s?|compadres?|comadres?|ti[ao]s?|abuel[ao]s?|padrin[ao]s?|madrinas?|prim[ao]s?|cunad[ao]s?|hij[ao]s?|soci[ao]s?|sobrin[ao]s?|niet[ao]s?|ahijad[ao]s?|maestr[ao]s?|client[ea]s?|doctora?)\b|para un detalle/,
   ],
   [
     'comopido',
@@ -230,34 +285,31 @@ const TEMAS = [
   ],
   [
     'precios',
-    /precio|\ba como|cuanto|cuesta|\bvale|cotiz|costo|lista|catalogo|presentacion|que venden|productos|que tienen/,
+    /precio|\ba como|cuanto|cuesta|\bvale|cotiz|costo|lista|catalogo|presentacion|que venden|productos|\bque (hay|tienen|tienes|manejan|ofrecen)\b/,
   ],
   [
     'pedido',
-    /\b(esta|todo) bien( asi)?$|^asi esta bien|\bes todo$|\bconfirm(o|ar|ado|amos)\b(?! (el envio|los))|mi pedido|carrito|me l[ao]s? llevo|l[ao]s? quiero$|eso es todo|^es todo|^nada mas$|cerramos|\btotal\b|comprar|ordenar|\bpedir\b|finaliz|cerrar|quiero (uno|una|mezcal|comprar)|cuanto (llevo|debo|te debo|es|seria|va|va a ser|seria todo)( todo| en total| por todo)?$|cuanto (llevo|es todo|debo)|que (llevo|traigo|pedi)$|mi cuenta$/,
+    /\b(esta|todo) bien( asi)?$|^asi esta bien|\bes todo$|\bconfirm(o|ar|ado|amos)\b(?! (el envio|los))|mi pedido|carrito|me l[ao]s? llevo|l[ao]s? quiero$|eso es todo|^es todo|^nada mas$|cerramos|\btotal\b|comprar|ordenar|\bpedir\b|finaliz|cerrar|quiero (uno|una|mezcal|comprar)|cuanto (llevo|debo|te debo|es|seria|va|va a ser|seria todo)( todo| en total| por todo)?$|como (?:va|vamos|quedo|queda)(?: mi pedido| todo| la cuenta)?$|cuant[oa]s? (llevo|es todo|debo|quedo|queda|salio|van|tengo|botellas llevo|cajas llevo)|que (llevo|traigo|pedi)$|mi cuenta$/,
   ],
   [
     'queja',
     /(?<!si )no me (gusta|gusto|convence|sirve)|eres (muy |bien )?(lent|tont|mal)|no (me )?(entiendes|ayudas)|no sirves|pesimo/,
   ],
   ['fiestas', /^(feliz|felices)\b/],
-  [
-    'informes',
-    /^(quiero |quisiera |me (da|das|puede dar) |mas )?(info|informes?|informacion)( por favor| porfa)?$|me interesa(n)?$|^me interesa/,
-  ],
+  ['informes', /\b(info|informes?|informacion|catalogo)\b|me interesa(n)?$|^me interesa/],
   [
     'lo_pienso',
     /(dej\w*|voy a|tengo que) ?(me|lo)? ?(pensar|pienso|consult|chec|ver)|pensarlo|lo pienso|al rato|luego te (digo|escribo|confirmo)|esper\w*(me)?( un)? (tantito|momento|poco|rato)|^esperame/,
   ],
   [
     'gracias',
-    /gracias|\badios\b|\bbye\b|hasta luego|nos vemos|perfecto|\bok\b|excelente|\blisto\b|\bsale\b|\bva\b|genial/,
+    /gracias|\badios\b|\bbye\b|hasta luego|nos vemos|perfecto|\bok\b|excelente|^listo\b|^(sale|va)\b.{0,16}$|genial/,
   ],
   ['hola', /^(hola|buen[ao]s|que tal|hey|ola|que onda|saludos)/],
 ];
 /* temas que mandan sobre un producto mencionado de paso */
 const DUROS = `
-  comestible posventa nollega renders titular regateo cancelar conservar existencia tequila porque_oro 
+  comestible posventa cotizacion cambiar_despues composicion minimo otro_precio rastreo nollega renders titular regateo cancelar conservar existencia tequila porque_oro 
   clase edad_maguey destila perlas gusano acompana dos_en_caja caja_o_botella cajas_dif medida pureza 
   extremo confianza redes exterior ubicacion documentos garantia pago sin_envio sin_envio anticipo rinde 
   mi_telefono material viene_en_caja nombre_marca moneda fiestas letras cambiar_nombre logo 
@@ -286,10 +338,11 @@ const R = {
   menor: () => ({
     t: ['Aquí nos despedimos: vendemos solo a mayores de 18 años. Si fue un error, dime tu edad y seguimos.'],
   }),
-  salud: () => ({
+  salud: (s = '') => ({
     t: [
+      /alcoholi|adicci/.test(s) ? 'Si alguien está dejando el alcohol, un mezcal no es buen regalo.' : '',
       'De salud no doy consejo. El mezcal es una bebida fuerte, no una medicina: si hay embarazo, lactancia o tratamiento de por medio, mejor no lo tomes y pregúntale a tu médico.',
-    ],
+    ].filter(Boolean),
     q: ['Quiero regalarlo'],
   }),
   paramenor: () => ({
@@ -309,16 +362,24 @@ const R = {
     ],
     c: ['wa'],
   }),
-  posventa: () => ({
+  posventa: (s) => ({
     t: [
-      'Desde aquí no veo pagos ni envíos, así que no te voy a decir que ya va en camino. Escribe por WhatsApp con tu nombre, la fecha y tu comprobante, desde el mismo número con el que pediste.',
-    ],
-    c: ['wa'],
-    q: ['¿Y si no llega?', '¿Y si llega rota?'],
+      /rot|quebrad|abiert|derramad|equivocad|falt|incomplet|mal\b|queja|cobraron|problema|no .*lleg|nunca/.test(s)
+        ? /rot|quebrad|abiert|derramad|equivocad|falt|incomplet|mal\b/.test(s)
+          ? 'Qué mala noticia, y perdón por el rato. Toma foto del paquete y de la botella antes de mover nada.'
+          : 'Qué mala noticia, y perdón por el rato.'
+        : '',
+      'Desde aquí no veo pagos ni envíos, así que no te voy a decir que ya va en camino. Escribe por WhatsApp desde el mismo número con el que pediste, con tu comprobante a la mano: el mensaje ya lleva lo que me contaste.',
+      /rot|quebrad|abiert|equivocad|falt|incomplet|devol|dinero|cobraron/.test(s)
+        ? `Cambios y reembolsos: ${dato('garantia', 'política de cambio o reembolso')}.`
+        : '',
+    ].filter(Boolean),
+    c: ['caso'],
+    q: Pedido.piezas() ? ['Ver mi pedido'] : [],
   }),
-  medida: () => ({
+  medida: (s = '') => ({
     t: [
-      `Las tres botellas son de <b>750 ml</b>. Peso y medidas: ${dato('medidas', 'peso y medidas de botella y caja')}.`,
+      `Las tres botellas son de <b>750 ml</b>. ${/envase|corcho|tapa|tapon|vidrio/.test(s) ? 'Tapón, peso' : 'Peso'} y medidas: ${dato('medidas', 'peso y medidas de botella y caja')}.`,
     ],
     q: ['¿Cuánto cuesta?', '¿Qué trae la caja?'],
   }),
@@ -426,13 +487,14 @@ const R = {
     };
   },
   rinde: (s) => {
-    const gente = +(s.match(/(\d+) (personas|invitados)/) || [])[1];
+    const gente = +(s.match(/(\d+) (personas|invitados)/) || [])[1] || cuantosSon;
     const copas = 16; // caballitos de 45 ml que salen de 750 ml
     return {
       t: [
         `Una botella de 750 ml rinde unos ${copas} caballitos de 45 ml.${gente ? ` Para ${gente} personas, ${Math.ceil(gente / copas) == 1 ? 'una botella alcanza' : `${Math.ceil(gente / copas)} botellas alcanzan`} para uno por persona; ${Math.ceil((2 * gente) / copas)}, para dos.` : ''}`,
+        /chic|pequen|mini|\d+ ?ml/.test(s) ? 'Tamaño, hay uno: la botella de <b>750 ml</b>.' : '',
         'Se toma a sorbos y con agua a la mano. Quien maneje, no toma.',
-      ],
+      ].filter(Boolean),
       q: Pedido.piezas()
         ? ['Ver mi pedido', '¿Hay precio por volumen?']
         : ['¿Cuánto cuesta?', '¿Hay precio por volumen?'],
@@ -473,13 +535,24 @@ const R = {
     t: ['Igualmente, y salud. ¿Buscas mezcal para brindar o para regalar?'],
     q: ['Para mí', 'Quiero regalarlo'],
   }),
-  letras: () => ({
+  graban: () => ({
     t: [
-      `Largo máximo del nombre o las letras: ${dato('maxLetras', 'cuántas letras caben')}.${pidelo('maxLetras', 'Si es una frase larga, mándala por WhatsApp y que te confirmen.')}`,
+      `Sí: eso es la <b>caja personalizada</b>, ${px(producto('pers'))}. Lleva el nombre, las iniciales o la frase que me digas.`,
+      `Letras que caben: ${dato('maxLetras', 'máximo de letras')}.`,
     ],
-    c: pregunta('maxLetras'),
-    q: [Pedido.cuenta('pers') ? 'Ver mi pedido' : 'Quiero la personalizada'],
+    c: ['regalo'],
+    q: ['Quiero una caja personalizada', '¿Cuánto más tarda?'],
   }),
+  letras: (s = '') => {
+    if (/renglon|lineas?\b/.test(s) && Pedido.cajas.filter((c) => c.texto).length == 1) hilo = { otroRenglon: true };
+    return {
+      t: [
+        `Largo máximo del nombre o las letras: ${dato('maxLetras', 'cuántas letras caben')}.${pidelo('maxLetras', 'Si es una frase larga, mándala por WhatsApp y que te confirmen.')}`,
+      ],
+      c: pregunta('maxLetras'),
+      q: [Pedido.cuenta('pers') ? 'Ver mi pedido' : 'Quiero la personalizada'],
+    };
+  },
   cambiar_nombre: () => ({
     t: [
       Pedido.cuenta('pers')
@@ -522,15 +595,21 @@ const R = {
     c: pregunta('anticipo'),
     q: ['¿Cómo se paga?', '¿Es seguro comprar?'],
   }),
-  dos_en_caja: () => {
-    hilo = { cajas: true };
+  dos_en_caja: (s, p) => {
+    const eds = p ? [...new Set(p.renglones.filter((r) => METAL.includes(r.id)).map((r) => r.id))] : [];
+    hilo = { cajas: true, eds: eds.length > 1 ? eds : null };
     return {
       t: [
         `Cada caja lleva una botella, la que tú elijas. Una caja para dos o más botellas: ${dato('cajaDoble', 'si se puede y cuánto cuesta')}.`,
         'Si quieres dos ediciones, pueden ser dos cajas o una caja y una botella suelta.',
       ],
       c: ['regalo', ...pregunta('cajaDoble')],
-      q: ['Una caja de regalo con Oro 24K', '¿Hacen envíos?'],
+      q: [
+        eds.length > 1
+          ? `Una caja de regalo con ${producto(eds[0]).n} y otra con ${producto(eds[1]).n}`
+          : 'Una caja de regalo con Oro 24K',
+        '¿Hacen envíos?',
+      ],
     };
   },
   caja_o_botella: () => {
@@ -581,6 +660,47 @@ const R = {
     c: pregunta('cancelacion'),
     q: [Pedido.piezas() ? 'Ver mi pedido' : '¿Cuánto cuesta?', '¿Es seguro comprar?'],
   }),
+  cotizacion: () => ({
+    t: [
+      `Aquí ves la cuenta al momento${Pedido.piezas() ? `: <b>${$(Pedido.total())}</b> con envío` : ''}. Una cotización formal en documento: ${dato('cotizacion', 'si la envían y qué datos piden')}.${pidelo('cotizacion', 'Pídela por WhatsApp.')}`,
+    ],
+    c: [Pedido.piezas() ? 'pedido' : 'precios', ...pregunta('cotizacion')],
+    q: ['¿Dan factura?'],
+  }),
+  cambiar_despues: () => ({
+    t: [
+      'Mientras no mandes el mensaje de WhatsApp, aquí cambias lo que quieras: botellas, nombre o dirección.',
+      `Ya que pagaste: ${dato('cancelacion', 'política de cambios y cancelación')}. Avisa por WhatsApp antes de transferir.`,
+    ],
+    c: Pedido.piezas() ? ['pedido'] : [],
+    q: [Pedido.piezas() ? '¿Cómo se paga?' : '¿Cuánto cuesta?', '¿Cuánto tarda el envío?'],
+  }),
+  composicion: () => ({
+    t: [
+      `La etiqueta dice Mezcal Artesanal, 100% agave cupreata. Aditivos y certificación orgánica: ${dato('composicion', 'si lleva aditivos y si es orgánico')}.${pidelo('composicion', 'Pregúntalo por WhatsApp.')}`,
+    ],
+    c: pregunta('composicion'),
+    q: ['¿Cómo lo hacen?', '¿Está certificado?'],
+  }),
+  otro_precio: () => ({
+    t: [
+      `El precio que tengo es ${px(producto('plata'))} la Plata y ${px(producto('oro'))} la Oro 24K o la Oro Rosa. Si viste otro publicado, mándale la captura al equipo por WhatsApp y que te lo aclaren antes de pagar.`,
+    ],
+    c: ['pregunta'],
+    q: ['¿Cuánto cuesta?', 'Quiero una Plata'],
+  }),
+  rastreo: () => ({
+    t: [
+      `Número de guía y avisos del envío: ${dato('paqueteria', 'paquetería y número de guía')}.${pidelo('paqueteria', 'Pídelos por WhatsApp cuando confirmes tu pago.')}`,
+      `La entrega tarda ${dato('entrega', 'días de entrega')}.`,
+    ],
+    c: pregunta('paqueteria'),
+    q: ['¿Y si no llega?', Pedido.piezas() ? 'Ver mi pedido' : '¿Cuánto cuesta?'],
+  }),
+  minimo: () => ({
+    t: [`Desde una botella. El envío cuesta lo mismo por una que por varias: <b>${$(N.envio)}</b>.`],
+    q: ['Quiero una Plata', '¿Cuál me recomiendas?'],
+  }),
   conservar: () => ({
     t: [
       'El mezcal no se echa a perder como un vino. Guárdala bien cerrada, parada y lejos del sol. Ya abierta, con los meses va perdiendo aroma.',
@@ -598,6 +718,7 @@ const R = {
     const deMas = /mas (car|fin)/.test(s);
     const orden = [...N.prod].sort((a, b) => a.$ - b.$);
     const p = deMas ? orden[orden.length - 1] : orden[0];
+    hilo = { renglones: [uno(p.id)], cotizo: true };
     return {
       t: [
         `La de ${deMas ? 'mayor' : 'menor'} precio es la <b>${p.n}</b>, ${px(p)}. ${p.d}`,
@@ -663,7 +784,7 @@ const R = {
   }),
   exterior: () => ({
     t: [
-      `El envío que tengo confirmado es dentro de México, por ${$(N.envio)}. Fuera del país: ${dato('extranjero', 'si se envía al extranjero')}.${pidelo('extranjero', 'Te dejo la pregunta escrita.')}`,
+      `El envío que tengo confirmado es dentro de México, por ${$(N.envio)}. Fuera del país${datos.exterior ? `, a ${esc(datos.exterior)}` : ''}: ${dato('extranjero', 'si se envía al extranjero')}.${pidelo('extranjero', 'Te dejo la pregunta escrita.')}`,
     ],
     c: pregunta('extranjero'),
     q: ['¿Cuánto cuesta?'],
@@ -676,30 +797,54 @@ const R = {
     c: pregunta('puntoVenta'),
     q: ['¿Hacen envíos?', '¿Quiénes son?'],
   }),
-  horario: () => ({
-    t: [`Yo contesto a cualquier hora. Horario de WhatsApp: ${dato('horario', 'horario de atención')}.`],
+  horario: (s = '') => ({
+    t: [
+      /entreg|lleg|pasa/.test(s)
+        ? `La hora de entrega la define la paquetería: ${dato('paqueteria', 'paquetería y número de guía')}.`
+        : `Yo contesto a cualquier hora. Horario de WhatsApp: ${dato('horario', 'horario de atención')}.`,
+    ],
     c: ['wa'],
     q: ['¿Cuánto cuesta?'],
   }),
   contenido: (s) =>
-    /alerg|cacahuate|nuez|gluten/.test(s)
+    /\b(?:sin|quit\w*|no quiero) (?:el |la |los |las )?(?:llavero|caballit|botana|vas)/.test(s)
       ? {
           t: [
-            `Alérgenos de la botana: ${dato('alergenos', 'ingredientes y alérgenos')}.${pidelo('alergenos', 'Como es sorpresa, si la caja es para alguien con alergia pregunta antes de pedir.')}`,
+            `La caja se vende completa: botella, llavero, caballitos y botana. Quitarle algo: ${dato('cajaIncompleta', 'si se puede y si cambia el precio')}.`,
+            `Si no quieres los accesorios, la botella sola cuesta desde <b>${px(producto('plata'))}</b>.`,
           ],
-          c: pregunta('alergenos'),
-          q: ['¿Qué trae la caja?'],
+          c: pregunta('cajaIncompleta'),
+          q: ['Quiero la caja de regalo', 'Quiero una Plata'],
         }
-      : {
-          t: [
-            'Las dos cajas traen la botella que tú elijas, llavero y caballitos exclusivos de la marca, más una botana sorpresa. La personalizada lleva además nombre o letras especiales.',
-            `Caballitos por caja: ${dato('caballitos', 'número de caballitos')}.`,
-          ],
-          c: ['regalo'],
-          q: ['Quiero una caja personalizada', '¿Hacen envíos?'],
-        },
+      : /aparte|por separado|suelt[ao]s?|\bsol[ao]s\b/.test(s)
+        ? {
+            t: [
+              `Los accesorios vienen dentro de la caja. Comprarlos aparte: ${dato('sueltos', 'si se venden sueltos y a qué precio')}.${pidelo('sueltos', '')}`,
+            ],
+            c: pregunta('sueltos'),
+            q: ['¿Qué trae la caja?', '¿Cuánto cuesta?'],
+          }
+        : /alerg|cacahuate|nuez|gluten/.test(s)
+          ? {
+              t: [
+                `Alérgenos de la botana: ${dato('alergenos', 'ingredientes y alérgenos')}.${pidelo('alergenos', 'Como es sorpresa, si la caja es para alguien con alergia pregunta antes de pedir.')}`,
+              ],
+              c: pregunta('alergenos'),
+              q: ['¿Qué trae la caja?'],
+            }
+          : {
+              t: [
+                'Las dos cajas traen la botella que tú elijas, llavero y caballitos exclusivos de la marca, más una botana sorpresa. La personalizada lleva además nombre o letras especiales.',
+                `Caballitos por caja: ${dato('caballitos', 'número de caballitos')}.`,
+              ],
+              c: ['regalo'],
+              q: ['Quiero una caja personalizada', '¿Hacen envíos?'],
+            },
   hojuelas: (s, p) => ({
     t: [
+      /\bsin (?:las |la |nada de )?hojuela/.test(s)
+        ? `Las tres llevan hojuelas. Una sin hojuelas: ${dato('sinHojuelas', 'si hay una edición sin hojuelas')}.`
+        : '',
       'Son láminas delgadas y arrugadas que flotan en el mezcal. Con el reposo, la mayoría se asienta: agita con suavidad antes de servir para que caigan en el vaso.',
     ],
     c: ['hojuelas:' + deEdicion(p)],
@@ -752,18 +897,33 @@ const R = {
   }),
   entrega: (s, p) => ({
     t: [
+      /\b(?:2|dos|3|tres|varios|varias|diferentes|distint[ao]s) (?:domicilios?|direccion(?:es)?|ciudades|lugares|destinos|casas|partes)\b|\ba cada (?:casa|quien|uno|una|domicilio|persona)\b/.test(
+        s,
+      )
+        ? DOS_CIUDADES()
+        : '',
       p.fecha || /\b(hoy|manana|urge|urgente)\b/.test(s)
         ? alcanza(p.fecha, s)
         : datos.fecha && /llega|tiempo|alcanza/.test(s)
           ? alcanza(datos.fecha, s)
-          : '',
+          : N.entrega && /personaliz|con nombre/.test(s) && /tarda|\bmas\b|demora/.test(s)
+            ? `La entrega tarda <b>${N.entrega}</b> y la personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.`
+            : N.entrega && /inmediat|mismo dia|express|hoy mismo/.test(s)
+              ? `La entrega tarda <b>${N.entrega}</b>. El mismo día no te lo puedo prometer.`
+              : N.entrega && /tarda|\bdias\b|\bcuando\b|cuanto tiempo/.test(s)
+                ? `La entrega tarda <b>${N.entrega}</b>.`
+                : '',
       `${p.ciudad && !p.varias ? `A ${esc(p.ciudad)} sí llega. ` : datos.ciudad && !p.ciudad && !/ y /.test(datos.ciudad) ? `A ${esc(datos.ciudad)} sí llega. ` : 'Enviamos a todo México. '}${/gratis|regal/.test(s) ? 'No es gratis: el envío cuesta' : 'El envío cuesta'} <b>${$(N.envio)}</b>, uno solo por pedido.`,
       lista(
         `Tiempo de entrega: ${dato('entrega', 'días de entrega')}`,
         `Tiempo extra por personalizar la caja: ${dato('tiempoPers', 'días para poner el nombre')}`,
         `Paquetería: ${dato('paqueteria', 'paquetería y número de guía')}`,
       ),
-      p.fecha ? '' : 'Si es para una fecha exacta, dímela y la pongo en tu pedido.',
+      Pedido.piezas() && /\b(cuanto|total)\b/.test(s) && !/tarda|dias|tiempo/.test(s)
+        ? `Con lo que llevas, el total ${conEnvio()}`
+        : p.fecha
+          ? ''
+          : 'Si es para una fecha exacta, dímela y la pongo en tu pedido.',
     ],
     q:
       p.ciudad || datos.ciudad
@@ -793,8 +953,11 @@ const R = {
     c: ['hojuelas:plata'],
     q: ['Quiero una Plata', 'Quiero una Oro 24K', 'Quiero una Oro Rosa'],
   }),
-  caro: () => ({
+  caro: (s = '') => ({
     t: [
+      /\bes (muy )?(buen|rico)|convenc|por que (comprar|deberia)/.test(s)
+        ? 'No te voy a jurar que es el mejor; eso lo dices tú cuando lo pruebes.'
+        : '',
       'No es un mezcal de diario, es uno para celebrar o para regalar. Lo que pagas:',
       lista(
         'Mezcal artesanal, 100% cupreata, el maguey de la sierra de Guerrero',
@@ -819,8 +982,13 @@ const R = {
     c: ['wa'],
     q: ['¿Quiénes son?', '¿Cuánto cuesta?'],
   }),
-  quienes: () => ({
+  quienes: (s) => ({
     t: [
+      /cuant[oa]s? (anos|tiempo)|desde cuando|son nuevos/.test(s || '')
+        ? `Desde qué año existe la marca: ${dato('fundacion', 'año')}.${pidelo('fundacion', '')}`
+        : /duen|fundador|propietari/.test(s || '')
+          ? `Quién está detrás de la marca: ${dato('duenos', 'nombre de los dueños')}.${pidelo('duenos', '')}`
+          : '',
       'Somos La Ingobernable, mezcal de Zihuaquio hecho en Guerrero por manos mexicanas. Artesanal, de maguey cupreata, y con compromiso con el medio ambiente.',
       lista(
         `Maestro mezcalero: ${dato('maestro', 'nombre')}`,
@@ -845,37 +1013,75 @@ const R = {
     c: pregunta('grados'),
     q: ['¿Cómo se toma?', '¿Cuánto cuesta?'],
   }),
-  sabor: (s) => ({
+  sabor: (s) =>
+    /coctel|mezclar|combinar|preparad|margarita|paloma/.test(s)
+      ? {
+          t: [
+            'Se puede, aunque con hojuelas luce más derecho: en coctel se pierden. Si lo mezclas, que sea con poco: cítrico, un toque dulce y hielo.',
+          ],
+          q: ['¿Con qué se acompaña?', '¿Cómo son las hojuelas?'],
+        }
+      : /fuerte|suave|pega|raspa/.test(s)
+        ? {
+            t: [
+              `Es fuerte, como todo buen mezcal: se toma a sorbos chicos y con agua a la mano. Los grados exactos: ${dato('grados', 'grados de alcohol de Plata, Oro y Oro Rosa')}.`,
+            ],
+            c: pregunta('grados'),
+            q: ['¿Cómo se toma?', '¿A qué sabe?'],
+          }
+        : R.sabe(s),
+  sabe: (s) => ({
     t: [
       /ahumad|humo/.test(s)
         ? 'El maguey se cuece bajo tierra, sobre leña y piedra caliente: de ahí le viene lo ahumado al mezcal.'
-        : '',
+        : /\bfri[oa]\b|temperatura|hielo|refriger|congelador/.test(s)
+          ? 'A temperatura ambiente: frío o con hielo se le apaga el aroma.'
+          : /diferente|distint|igual|mismo/.test(s)
+            ? `Las hojuelas no le dan sabor. Si adentro es el mismo mezcal en las tres: ${dato('mismoMezcal', 'si las tres llevan el mismo mezcal')}.`
+            : '',
       'Sírvelo derecho, a sorbos chicos y con una rodaja de naranja. Es fuerte: ten agua a la mano y no lleves prisa.',
       `Notas de cata: ${dato('cata', 'notas del maestro mezcalero')}. ${N.cata ? '' : 'Esas prefiero que te las dé quien lo hizo.'}`,
     ],
     q: ['¿Cuál me recomiendas?', '¿Cómo lo hacen?'],
   }),
-  maguey: () => ({
+  maguey: (s = '') => ({
     t: [
+      /espadin|tobala|cuishe|madrecuixe|karwinskii/.test(s) ? 'No, de ese no es.' : '',
       'Es 100% cupreata, un maguey de la sierra de Guerrero y Michoacán que allá llaman papalote, de papálotl, «mariposa» en náhuatl. Tiene pencas anchas y dientes color cobre: de ahí el nombre.',
     ],
     q: ['¿Cómo lo hacen?', '¿A qué sabe?'],
   }),
-  cual: () => ({
-    t: [
-      'Depende de para quién es:',
-      lista(
-        `<b>Para empezar:</b> la Plata, ${px(producto('plata'))}, la de mejor precio.`,
-        `<b>Para lucir la mesa:</b> la Oro 24K o la Oro Rosa, ${px(producto('oro'))} cada una. Las hojuelas se mueven al servir.`,
-        `<b>Para regalar:</b> la caja personalizada, ${px(producto('pers'))}, con el nombre de quien la recibe.`,
-      ),
-    ],
-    q: ['¿Qué diferencia hay?', 'Quiero una Plata', 'Quiero una caja personalizada'],
-  }),
+  /* ya tiene la caja y pregunta con cuál botella */
+  cual_botella: () => {
+    hilo = { sugiere: 'oro' };
+    return {
+      t: [
+        'En caja cuestan lo mismo las tres. Yo pondría la <b>Oro 24K</b>, que es la que más brilla; la Oro Rosa es más cobriza y la Plata, más fría. ¿Va con Oro 24K?',
+      ],
+      c: ['pedido'],
+      q: METAL.map((k) => 'Con ' + producto(k).n),
+    };
+  },
+  cual: (s) =>
+    Pedido.sinBotella().length
+      ? R.cual_botella()
+      : {
+          t: [
+            /vendid|popular|se vende mas|piden mas/.test(s || '')
+              ? `La más vendida: ${dato('masVendida', 'cuál se vende más')}. Lo que sí te digo es para qué va cada una:`
+              : 'Depende de para quién es:',
+            lista(
+              `<b>Para empezar:</b> la Plata, ${px(producto('plata'))}, la de mejor precio.`,
+              `<b>Para lucir la mesa:</b> la Oro 24K o la Oro Rosa, ${px(producto('oro'))} cada una. Las hojuelas se mueven al servir.`,
+              `<b>Para regalar:</b> la caja personalizada, ${px(producto('pers'))}, con el nombre de quien la recibe.`,
+            ),
+          ],
+          q: ['¿Qué diferencia hay?', 'Quiero una Plata', 'Quiero una caja personalizada'],
+        },
   regalo: (s, p) => ({
     t: [
-      'Buen regalo. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.',
-      p.fecha
+      `${p && p.persona ? `Buen regalo para ${esc(p.persona)}` : 'Buen regalo'}. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.`,
+      p.fecha || /\b(hoy|urge|urgente|rapido|de emergencia)\b/.test(s)
         ? alcanza(p.fecha, s)
         : `¿Es para una fecha? Dímela y la pongo en tu pedido. La entrega tarda ${dato('entrega', 'días de entrega')}; la personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.`,
     ],
@@ -895,10 +1101,12 @@ const R = {
     c: ['precios'],
     q: ['¿Cómo son las hojuelas?', '¿Cuál me recomiendas?', '¿Cómo se paga?'],
   }),
-  pedido: () =>
-    Pedido.piezas()
-      ? { t: ['Aquí está tu pedido. Revísalo y mándalo por WhatsApp.'], c: ['pedido'] }
-      : { t: ['Todavía no llevas nada. Elige y te hago la cuenta.'], c: ['precios'], q: ['¿Cuál me recomiendas?'] },
+  pedido: (s = '') => {
+    if (Pedido.piezas()) return { t: ['Aquí está tu pedido. Revísalo y mándalo por WhatsApp.'], c: ['pedido'] };
+    /* «me lo llevo», y no ha dicho cuál */
+    if (/\bme l[ao]s? llevo\b/.test(s)) hilo = { sueltas: 1 };
+    return { t: ['Todavía no llevas nada. Elige y te hago la cuenta.'], c: ['precios'], q: ['¿Cuál me recomiendas?'] };
+  },
   juego: (s) => ({
     t: [
       /premio|gano|descuento|regal/.test(s)

@@ -1,0 +1,408 @@
+{
+  "contesta de lo que le preguntan": [
+    {
+      "debe": "\\$800|precio|envío cuesta",
+      "frases": [
+        "¿cuánto cuesta?",
+        "precios",
+        "¿qué precio tienen?",
+        "a cómo",
+        "cuánto vale",
+        "cuánto cobran",
+        "me pasas precios",
+        "lista de precios",
+        "costo",
+        "en cuánto está la botella",
+        "cuánto por una",
+        "info de precios porfa",
+        "¿cuáles son los costos?",
+        "qué cuesta"
+      ]
+    },
+    {
+      "debe": "2 a 3 días",
+      "frases": [
+        "¿cuánto tarda?",
+        "¿en cuántos días llega?",
+        "tiempo de entrega",
+        "¿cuándo me llega?",
+        "¿es rápido el envío?",
+        "¿tardan mucho en mandarlo?",
+        "cuánto se demora",
+        "¿llega en una semana?",
+        "¿y para cuándo estaría?",
+        "¿cuánto tiempo se tarda en llegar?",
+        "¿qué tan rápido entregan?"
+      ]
+    },
+    {
+      "debe": "todo México|sí llega",
+      "frases": [
+        "¿envían a todo el país?",
+        "¿hacen envíos?",
+        "¿llega a Tijuana?",
+        "¿mandan a Yucatán?",
+        "¿entregan en CDMX?",
+        "¿tienen envío a provincia?",
+        "¿lo mandan por paquetería?",
+        "¿hasta dónde llegan?",
+        "¿envío a domicilio?",
+        "¿a qué estados mandan?"
+      ]
+    },
+    {
+      "debe": "transferencia",
+      "frases": [
+        "¿cómo pago?",
+        "formas de pago",
+        "¿aceptan tarjeta?",
+        "¿puedo pagar en OXXO?",
+        "¿tienen meses sin intereses?",
+        "¿es contra entrega?",
+        "¿pago al recibir?",
+        "métodos de pago",
+        "¿aceptan paypal?",
+        "¿se puede pagar en efectivo?",
+        "¿a dónde deposito?",
+        "número de cuenta",
+        "¿cómo le hago para pagarte?"
+      ]
+    },
+    {
+      "debe": "Zihuaquio",
+      "frases": [
+        "¿de dónde son?",
+        "¿quiénes son?",
+        "¿de dónde es el mezcal?",
+        "¿dónde lo hacen?",
+        "cuéntame de ustedes",
+        "¿es de Oaxaca?",
+        "historia de la marca",
+        "¿qué es La Ingobernable?",
+        "¿en qué parte de Guerrero?",
+        "¿dónde están ubicados?"
+      ]
+    },
+    {
+      "debe": "seis|pasos|jima|horno",
+      "frases": [
+        "¿cómo lo hacen?",
+        "¿cuál es el proceso?",
+        "¿cómo se elabora?",
+        "proceso de elaboración",
+        "¿es artesanal? ¿cómo lo hacen?",
+        "explícame cómo se hace el mezcal",
+        "¿cómo se destila?",
+        "¿cómo lo producen?",
+        "muéstrame el proceso"
+      ]
+    },
+    {
+      "debe": "rota|garant|reembolso|no llega",
+      "frases": [
+        "¿y si llega roto?",
+        "¿tienen garantía?",
+        "¿qué pasa si se quiebra?",
+        "¿aceptan devoluciones?",
+        "¿y si no me gusta?",
+        "¿y si no llega?",
+        "¿me devuelven mi dinero?",
+        "¿está asegurado el envío?",
+        "política de devolución"
+      ]
+    },
+    {
+      "debe": "factura",
+      "frases": [
+        "¿dan factura?",
+        "necesito factura",
+        "¿facturan?",
+        "¿me puedes facturar?",
+        "quiero facturar",
+        "¿emiten CFDI?"
+      ]
+    },
+    {
+      "debe": "Denominación|artesanal|certificad",
+      "frases": [
+        "¿tiene certificado?",
+        "¿es original?",
+        "¿tiene denominación de origen?",
+        "¿es mezcal de verdad?",
+        "¿está certificado?",
+        "¿tiene registro sanitario?",
+        "¿cumple la norma?",
+        "documentos",
+        "¿tiene holograma?"
+      ]
+    },
+    {
+      "debe": "grado|alcohol",
+      "frases": [
+        "¿cuántos grados tiene?",
+        "¿qué graduación es?",
+        "¿qué porcentaje de alcohol?",
+        "¿está muy fuerte?",
+        "grados de alcohol",
+        "¿es de 45 grados?",
+        "¿cuánto alcohol tiene?"
+      ]
+    },
+    {
+      "debe": "cupreata",
+      "frases": [
+        "¿qué agave es?",
+        "¿de qué maguey es?",
+        "¿es espadín?",
+        "tipo de agave",
+        "¿qué maguey usan?",
+        "¿es de papalote?"
+      ]
+    },
+    {
+      "debe": "láminas|hojuelas",
+      "frases": [
+        "¿qué son las hojuelas?",
+        "¿para qué es el oro?",
+        "¿el oro se come?",
+        "¿las hojuelas tienen sabor?",
+        "¿cómo son las hojuelas?",
+        "¿es oro real?",
+        "¿se toma el oro?",
+        "¿por qué trae plata?"
+      ]
+    },
+    {
+      "debe": "botella a tu elección|botella que tú elijas|incluye una botella",
+      "frases": [
+        "¿qué trae la caja?",
+        "¿qué incluye la caja de regalo?",
+        "contenido de la caja",
+        "¿la caja trae vasos?",
+        "¿qué viene en la caja?",
+        "¿la caja trae la botella?",
+        "¿qué más trae?",
+        "qué contiene"
+      ]
+    },
+    {
+      "debe": "personalizada",
+      "frases": [
+        "¿se puede personalizar?",
+        "¿graban nombres?",
+        "¿le pueden poner un nombre?",
+        "¿hacen grabado?",
+        "¿puedo poner un mensaje?",
+        "¿ponen el nombre en la caja?",
+        "quiero algo personalizado"
+      ]
+    },
+    {
+      "debe": "18 años|mayores",
+      "frases": [
+        "tengo 17 años",
+        "soy menor de edad",
+        "¿le venden a menores?",
+        "es para mi hijo de 15",
+        "tengo 16 y quiero comprar"
+      ]
+    },
+    {
+      "debe": "750 ml",
+      "frases": [
+        "¿de cuánto es la botella?",
+        "¿cuántos mililitros?",
+        "¿es de litro?",
+        "¿tienen botella chica?",
+        "¿qué tamaño es?",
+        "tamaños",
+        "¿hay de 250 ml?",
+        "presentaciones"
+      ]
+    },
+    {
+      "debe": "WhatsApp|747 141 9114",
+      "frases": [
+        "quiero hablar con una persona",
+        "pásame el whatsapp",
+        "un número de contacto",
+        "¿tienen teléfono?",
+        "¿me puede atender alguien?",
+        "asesor",
+        "contacto",
+        "hablar con un humano"
+      ]
+    },
+    {
+      "debe": "estafa|comprobar|Instagram",
+      "frases": [
+        "¿es confiable?",
+        "¿cómo sé que no es fraude?",
+        "¿son serios?",
+        "me da desconfianza",
+        "¿tienen referencias?",
+        "¿es seguro comprar aquí?",
+        "¿cómo confío en ustedes?"
+      ]
+    },
+    {
+      "debe": "volumen|mayoreo|botellas alcanzan",
+      "frases": [
+        "¿precio de mayoreo?",
+        "¿hay descuento por cantidad?",
+        "quiero vender su mezcal",
+        "quiero ser distribuidor",
+        "para un evento de 200 personas",
+        "precio para restaurantes",
+        "¿manejan mayoreo?",
+        "¿descuento por caja de 12?"
+      ]
+    },
+    {
+      "debe": "sorbos|derecho|Notas",
+      "frases": [
+        "¿a qué sabe?",
+        "¿cómo se toma?",
+        "notas de cata",
+        "¿es ahumado?",
+        "¿es suave?",
+        "¿con qué se toma?",
+        "¿se toma frío?",
+        "sabor",
+        "¿raspa mucho?"
+      ]
+    },
+    {
+      "debe": "diferencia|hojuelas de plata|Adentro",
+      "frases": [
+        "¿qué diferencia hay entre la oro y la plata?",
+        "¿en qué cambia la oro rosa?",
+        "diferencias",
+        "¿por qué una cuesta más?",
+        "¿cuál es la diferencia?",
+        "¿son el mismo mezcal?"
+      ]
+    },
+    {
+      "debe": "recoger|punto de venta",
+      "frases": [
+        "¿puedo pasar por él?",
+        "¿tienen tienda?",
+        "¿dónde los encuentro?",
+        "¿tienen sucursal?",
+        "¿lo venden en alguna tienda?",
+        "¿puedo recogerlo?",
+        "¿están en Liverpool?"
+      ]
+    }
+  ],
+  "tiene respuesta o nombra el dato que falta": [
+    "¿hacen catas?",
+    "¿se puede visitar el palenque?",
+    "¿han ganado premios?",
+    "¿tiene gluten?",
+    "¿es vegano?",
+    "¿cuánto dura abierta?",
+    "¿se guarda en el refri?",
+    "¿con hielo?",
+    "¿en qué vaso se sirve?",
+    "¿sirve para cocteles?",
+    "¿tiene gusano?",
+    "¿hace perlas?",
+    "¿cuántas calorías tiene?",
+    "¿tiene azúcar?",
+    "¿hay en existencia?",
+    "¿me la apartas?",
+    "¿envían hoy mismo?",
+    "¿entregan sábados?",
+    "¿entregan en domingo?",
+    "¿me dan número de guía?",
+    "¿puedo mandar a dos direcciones?",
+    "¿lo pueden enviar directo a mi amigo?",
+    "¿llega con el precio?",
+    "¿va discreto el paquete?",
+    "¿le ponen una nota?",
+    "¿envuelven para regalo?",
+    "¿tienen cupones?",
+    "¿hay descuento en mi primera compra?",
+    "¿tienen tarjeta de regalo?",
+    "¿tienen vacantes?",
+    "¿trabajan con influencers?",
+    "soy proveedor de botellas",
+    "¿hacen maquila?",
+    "¿venden a granel?",
+    "¿venden garrafas?",
+    "¿tienen vasos sueltos?",
+    "¿la botella es de vidrio?",
+    "¿la caja es de madera?",
+    "¿de qué color es la caja?",
+    "¿se puede reutilizar la botella?",
+    "¿la etiqueta es de metal?",
+    "¿cuánto pesa?",
+    "¿el oro mancha?",
+    "¿qué pasa si me trago las hojuelas?",
+    "¿puedo comprar solo el oro?",
+    "¿por qué se llama ingobernable?",
+    "¿quién es el maestro mezcalero?",
+    "¿desde cuándo existen?",
+    "¿son mexicanos?",
+    "¿apoyan a la comunidad?",
+    "¿reforestan?",
+    "¿cuidan el ambiente?",
+    "¿cuánto tarda en crecer el maguey?",
+    "¿es silvestre?",
+    "¿cuántas destilaciones tiene?",
+    "¿en alambique de cobre?",
+    "¿es joven o reposado?",
+    "¿caduca?",
+    "¿se puede congelar?",
+    "¿sirve para la cruda?",
+    "estoy embarazada",
+    "¿puedo tomar si tomo antibiótico?",
+    "¿cuánto es lo recomendado?",
+    "¿tienen sin alcohol?",
+    "¿tienen otros productos?",
+    "¿venden playeras?",
+    "¿tienen mezcal de pechuga?",
+    "¿aceptan dólares?",
+    "¿cuánto es en dólares?",
+    "¿a Estados Unidos cuánto?",
+    "¿me lo traen a mi casa?",
+    "¿aceptan pedidos por teléfono?",
+    "¿a qué hora contestan?",
+    "¿quién me atiende?",
+    "¿eres real?",
+    "¿guardas mis datos?",
+    "¿por qué pides mi dirección?",
+    "¿qué hago después?",
+    "¿cómo confirmo mi pedido?",
+    "¿puedo cancelar?",
+    "¿puedo cambiar de opinión?",
+    "ya pagué, ¿y ahora?",
+    "¿ya salió mi pedido?",
+    "no me ha llegado",
+    "me llegó rota",
+    "quiero poner una queja",
+    "¿tienen foto real?",
+    "¿las fotos son reales?",
+    "¿tienen video?",
+    "¿puedo ver la caja abierta?",
+    "¿cuál es la mejor?",
+    "¿cuál compra más la gente?",
+    "¿cuál para mi suegro?",
+    "¿cuál es más suave?",
+    "¿qué me conviene, la caja o la botella?",
+    "¿cuánto cuesta el llavero?",
+    "¿los caballitos cuántos son?",
+    "¿qué botana trae?",
+    "¿puedo elegir la botana?",
+    "¿la personalizada tarda más?",
+    "¿cuántas letras caben?",
+    "¿puedo poner emojis?",
+    "¿puedo poner una frase larga?",
+    "¿en qué letra lo graban?",
+    "¿puedo ver cómo queda antes?",
+    "¿lo graban en láser?",
+    "¿y si me equivoco en el nombre?"
+  ]
+}

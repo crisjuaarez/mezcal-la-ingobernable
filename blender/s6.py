@@ -8,7 +8,7 @@ fi=.62 if q<.6 else 1.
 from mathutils import Matrix
 D=[('oro',0,0,0),('plata',-1.13 if V else -1.75,1.75 if V else .95,.20),('rosa',1.13 if V else 1.75,1.75 if V else .95,-.20)]
 for ed,x,y,a in D:
-    b=botella(ed,fino=fi,hojas=2600 if ed=='oro' else 1900,semilla=3+len(ed));b.location=(x,y,0);b.rotation_euler=(0,0,a)
+    b=botella(ed,fino=fi,hojas=4200 if ed=='oro' else 3600,semilla=3+len(ed));b.location=(x,y,0);b.rotation_euler=(0,0,a)
 # tablones
 for i in range(13):
     y=-7.72+i*1.03;mt=mat_madera('#3a2113','#6e4526',eje='X',rug=.9,foto_='wood_table_worn',tam=13,d=.05,cuanto=.6);o=caja(26,1.005,.35,(r.normal()*.8,y,-.177),mt,.022,3,'tablon')

@@ -109,12 +109,16 @@ const Juego = (() => {
     o.inf = hoja(Math.max(30, b));
     return o;
   };
+  let van = 0; // pencas que ya salieron en esta partida
   function columna(x) {
-    const h = Math.max(quieto.matches ? 172 : 154, 214 - pts * 2.2),
+    /* las primeras pencas dejan más espacio y suben y bajan menos: sirven para agarrarle el modo */
+    const facil = Math.max(0, 1 - van++ / 7),
+      h = Math.max(quieto.matches ? 172 : 154, 214 - pts * 2.2) + 58 * facil,
+      sube = 330 * (1 - 0.55 * facil),
       pr = cols.length ? cols[cols.length - 1].g : H * 0.45,
       lo = h / 2 + 54,
       hi = SUELO - h / 2 - 54;
-    const g = lim(pr + (Math.random() - 0.5) * 330, Math.max(lo, pr - 165), Math.min(hi, pr + 165));
+    const g = lim(pr + (Math.random() - 0.5) * sube, Math.max(lo, pr - 165), Math.min(hi, pr + 165));
     return arma({
       x,
       g: lim(g, lo, hi),
@@ -222,6 +226,7 @@ const Juego = (() => {
     aviso = 0;
     chis = [];
     cols = [];
+    van = 0;
     m = { y: H * 0.45, vy: 0, a: 0, al: 0 };
     caja.classList.remove('noche');
     id('jPts').textContent = '0';

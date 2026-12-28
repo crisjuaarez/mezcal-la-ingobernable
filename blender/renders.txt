@@ -1,13 +1,12 @@
 s1.py v 1.33 32 out/F1_v.png
 Z=out/Z1_v.png s1.py v 1 1 x
-s1jima.py v 1.33 28 placa
-Z=out/Z1p_v.png s1jima.py v 1 1 placa
-s1jima.py v .8 9
+s1jima.py placa v 1.33 28
+Z=out/Z1p_v.png s1jima.py placa v 1 1
+s1jima.py .9 8
 s1.py h 1.33 32 out/F1_h.png
 Z=out/Z1_h.png s1.py h 1 1 x
-s1jima.py h 1.33 28 placa
-Z=out/Z1p_h.png s1jima.py h 1 1 placa
-s1jima.py h .8 9
+s1jima.py placa h 1.33 28
+Z=out/Z1p_h.png s1jima.py placa h 1 1
 s2.py v 1.33 32 out/F2_v.png
 Z=out/Z2_v.png s2.py v .4 1 x
 s2.py h 1.33 32 out/F2_h.png
@@ -16,20 +15,21 @@ s3.py v 1.33 32 out/F3_v.png
 Z=out/Z3_v.png s3.py v .4 1 x
 s3.py h 1.33 32 out/F3_h.png
 Z=out/Z3_h.png s3.py h .4 1 x
-s4.py v 1.33 32 out/F4_v.png
+s4.py v 1.33 28 out/F4_v.png
 Z=out/Z4_v.png s4.py v .4 1 x
-s4.py h 1.33 32 out/F4_h.png
+s4.py h 1.33 28 out/F4_h.png
 Z=out/Z4_h.png s4.py h .4 1 x
+s4.py video .9 8
 s5.py v 1.33 24 out/F5_v.png
 Z=out/Z5_v.png s5.py v .4 1 x
 s5.py h 1.33 24 out/F5_h.png
 Z=out/Z5_h.png s5.py h .4 1 x
 s6.py v 1.33 32 out/F6_v.png
 Z=out/Z6_v.png s6.py v .4 1 x
-s6llena.py v .8 11
+s6llena.py v .8 14
 s6.py h 1.33 32 out/F6_h.png
 Z=out/Z6_h.png s6.py h .4 1 x
-s6llena.py h .8 11
+s6llena.py h .8 14
 s2.py v .5 18 out/G2_v.png .35
 s5.py v .5 18 out/G5_v.png .35
 MASC=out/M_v.png s6.py v .4 1 x

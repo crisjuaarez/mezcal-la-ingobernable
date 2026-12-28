@@ -21,5 +21,6 @@ web(np.hstack(fr),'j-fra.webp')
 for f in range(3):web(lee('pen',f),f'j-pen-{f}.webp')
 for f,ed in enumerate(('plata','oro','rosa')):i=lee('hoj',f);web(cv2.resize(i,(480,120),interpolation=cv2.INTER_AREA),f'hoj-{ed}.webp',88)
 s=cv2.imread('out/J_sue.png' if os.path.exists('out/J_sue.png') else 'out/j_sue.png')[...,:3];web(costura(s,260),'j-suelo.webp',78)
-p='out/F1_h.png' if os.path.exists('out/F1_h.png') else 'out/s1_h.png';i=cv2.resize(cv2.imread(p),(1728,1080),interpolation=cv2.INTER_CUBIC);i=i[40:820];i=cv2.GaussianBlur(cv2.resize(i,(1772,800),interpolation=cv2.INTER_AREA),(0,0),1.6);web(costura(i,420),'j-fondo.webp',72)
+# la toma sin la coa clavada: en el juego parecía un poste
+p='out/F1p_h.png';i=cv2.resize(cv2.imread(p),(1728,1080),interpolation=cv2.INTER_CUBIC);i=i[40:820];i=cv2.GaussianBlur(cv2.resize(i,(1772,800),interpolation=cv2.INTER_AREA),(0,0),1.6);web(costura(i,420),'j-fondo.webp',72)
 print(sum(os.path.getsize(D+f) for f in os.listdir(D))//1024,'KB')

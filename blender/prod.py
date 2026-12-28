@@ -3,7 +3,7 @@ import sys
 # prod.py botella|macro|llavero|caballitos|botana ed q spp salida
 cual,ed,q,spp,sal=sys.argv[1],sys.argv[2],float(sys.argv[3]),int(sys.argv[4]),sys.argv[5]
 if cual=='botella':
-    s=reset(int(900*q),int(1200*q),spp,exp=.12);botella(ed,fino=.7 if q<.6 else 1,hojas=2600);mundo('interior',.35,rot=1.2);mesa();fondo(ed);bokeh(ed);luces(ed,1.15);camara((0.62,-8.6,1.55),(0,0,.90),98,.34,(0,-.3,.8));ET.update(cuerpo=[(-.655,-.12,.1),(.655,-.12,.1),(.655,-.12,1.12),(.60,-.12,1.30),(-.60,-.12,1.30),(-.655,-.12,1.12)],escudo=[(q[0],-.29,q[1]) for q in [(0,1.42),(.45,1.32),(.52,1.21),(.465,.87),(.55,.51),(.34,.36),(0,.22),(-.34,.36),(-.55,.51),(-.465,.87),(-.52,1.21),(-.45,1.32)]])
+    s=reset(int(900*q),int(1200*q),spp,exp=.12);botella(ed,fino=.7 if q<.6 else 1,hojas=4200);mundo('interior',.35,rot=1.2);mesa();fondo(ed);bokeh(ed);luces(ed,1.15);camara((0.62,-8.6,1.55),(0,0,.90),98,.34,(0,-.3,.8));ET.update(cuerpo=[(-.655,-.12,.1),(.655,-.12,.1),(.655,-.12,1.12),(.60,-.12,1.30),(-.60,-.12,1.30),(-.655,-.12,1.12)],escudo=[(q[0],-.29,q[1]) for q in [(0,1.42),(.45,1.32),(.52,1.21),(.465,.87),(.55,.51),(.34,.36),(0,.22),(-.34,.36),(-.55,.51),(-.465,.87),(-.52,1.21),(-.45,1.32)]])
 elif cual=='macro':
     s=reset(int(1200*q),int(900*q),spp,exp=.2,bou=10);r=np.random.default_rng(11);k=420;A=[lamina(r,25) for _ in range(12)]
     def fina(rr,seg=25,K=0):

@@ -1,5 +1,5 @@
 from producto import *
-TONO={'oro':('#c9781a','#ffb648','#2a1205'),'plata':('#5f7684','#dcecf5','#0d1418'),'rosa':('#a34c55','#ffb8b4','#260b0d')}
+TONO={'oro':('#c9781a','#ffb648','#2a1205'),'plata':('#5f7684','#dcecf5','#0d1418'),'rosa':('#a8605c','#ffc6b8','#28100f')}
 def mesa(col=('#0b0605','#24120c'),rug=(.10,.30),z=0,esc=2.2):
     m=M('mesa');co=m.co();no=m.ruido(co,esc,10,.62,.6);f=m.ruido(co,26,6,.6);m2=m.fin(m.mat(Base_Color=m.rampa(no,(.25,col[0]),(1.05,col[1])),Roughness=m.rango(no,.3,.7,*rug),Normal=m.bump(f,.06,.01)))
     return malla('mesa',[(-40,-14,z),(40,-14,z),(40,40,z),(-40,40,z)],[(0,1,2,3)],m2)

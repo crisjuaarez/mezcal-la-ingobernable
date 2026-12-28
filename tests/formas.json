@@ -1,0 +1,1072 @@
+[
+  {
+    "caso": "nombra 1 caja",
+    "antes": ["una caja personalizada con oro"],
+    "queda": {
+      "pers:oro:Ana": [
+        "que diga Ana",
+        "ponle Ana",
+        "con el nombre Ana",
+        "Ana",
+        "dice Ana",
+        "el nombre es Ana",
+        "se llama Ana",
+        "para Ana",
+        "que lleve el nombre de Ana",
+        "grábale Ana",
+        "quiero que diga Ana",
+        "pónganle Ana por favor",
+        "el texto: Ana",
+        "\"Ana\"",
+        "es para Ana",
+        "nombre: Ana",
+        "que ponga Ana",
+        "escríbanle Ana",
+        "ponle el nombre de Ana",
+        "con nombre Ana"
+      ]
+    }
+  },
+  {
+    "caso": "renombra",
+    "antes": ["una caja personalizada con oro que diga Ana"],
+    "queda": {
+      "pers:oro:Eva": [
+        "mejor que diga Eva",
+        "cámbialo a Eva",
+        "cambia Ana por Eva",
+        "no, Eva",
+        "perdón, es Eva",
+        "ya no Ana, mejor Eva",
+        "en vez de Ana ponle Eva",
+        "corrige: Eva",
+        "que siempre no, que diga Eva",
+        "me equivoqué, es Eva",
+        "el nombre correcto es Eva",
+        "cámbiale el nombre a Eva",
+        "ponle mejor Eva",
+        "quiero cambiar el nombre a Eva",
+        "no es Ana, es Eva",
+        "cambia el nombre por Eva",
+        "Eva en lugar de Ana",
+        "ahora que diga Eva"
+      ]
+    }
+  },
+  {
+    "caso": "botella de la caja",
+    "antes": ["una caja personalizada que diga Ana"],
+    "queda": {
+      "pers:oro:Ana": [
+        "con oro",
+        "la de oro",
+        "oro",
+        "que lleve la oro",
+        "ponle la de oro",
+        "con la botella de oro",
+        "de oro",
+        "la dorada",
+        "con la dorada",
+        "la botella oro",
+        "quiero la de oro",
+        "oro 24k",
+        "con oro por favor",
+        "que sea oro",
+        "mejor con oro",
+        "pues la de oro"
+      ]
+    }
+  },
+  {
+    "caso": "cambia botella de caja",
+    "antes": ["una caja con oro que diga Ana"],
+    "queda": {
+      "pers:plata:Ana": [
+        "mejor con plata",
+        "cambia la botella a plata",
+        "que sea con plata",
+        "cámbiala por plata",
+        "con plata mejor",
+        "mejor la de plata",
+        "ponle plata en vez de oro",
+        "la caja con plata",
+        "la botella mejor de plata",
+        "quiero que lleve plata",
+        "cambia el oro por plata",
+        "no, con plata",
+        "en vez de oro, plata",
+        "prefiero la plata"
+      ]
+    }
+  },
+  {
+    "caso": "quita la caja",
+    "antes": ["1 plata y una caja con oro"],
+    "queda": {
+      "1plata": [
+        "quita la caja",
+        "ya no quiero la caja",
+        "elimina la caja",
+        "borra la caja",
+        "cancela la caja",
+        "no quiero la caja",
+        "saca la caja",
+        "quítale la caja",
+        "la caja ya no",
+        "olvida la caja"
+      ],
+      "1oro + 1plata": ["sin la caja", "mejor sin la caja"]
+    }
+  },
+  {
+    "caso": "quita la plata",
+    "antes": ["1 plata y una caja con oro"],
+    "queda": {
+      "caja:oro": [
+        "quita la plata",
+        "ya no quiero la plata",
+        "sin la plata",
+        "elimina la plata",
+        "borra la plata",
+        "la plata ya no",
+        "saca la plata",
+        "quítame la plata",
+        "no quiero la plata",
+        "cancela la plata",
+        "olvida la plata",
+        "mejor sin la plata"
+      ]
+    }
+  },
+  {
+    "caso": "suma una igual",
+    "antes": ["1 oro"],
+    "queda": {
+      "2oro": [
+        "otra",
+        "otra igual",
+        "una más",
+        "agrega otra",
+        "dame otra",
+        "ponme otra",
+        "súmale una",
+        "otra de oro",
+        "una más de oro",
+        "agrega una oro",
+        "quiero otra igual",
+        "échame otra",
+        "y otra",
+        "que sean 2",
+        "que sean dos",
+        "mejor 2",
+        "son 2",
+        "2 mejor",
+        "ponme 2 mejor",
+        "sube a 2"
+      ]
+    }
+  },
+  {
+    "caso": "suma plata",
+    "antes": ["1 oro"],
+    "queda": {
+      "1oro + 1plata": [
+        "y una plata",
+        "agrega una plata",
+        "también una plata",
+        "ponme una plata",
+        "y también una de plata",
+        "aparte una plata",
+        "súmale una plata",
+        "una plata más",
+        "además una plata",
+        "y 1 plata",
+        "échale una plata",
+        "más una plata",
+        "quiero agregar una plata",
+        "agrégame la plata",
+        "y la plata también",
+        "incluye una plata"
+      ]
+    }
+  },
+  {
+    "caso": "cambia oro por plata",
+    "antes": ["1 oro"],
+    "queda": {
+      "1plata": [
+        "mejor plata",
+        "cambia a plata",
+        "cámbiala por plata",
+        "no, plata",
+        "mejor la de plata",
+        "en vez de oro plata",
+        "que sea plata",
+        "perdón, plata",
+        "prefiero plata",
+        "la cambio por plata",
+        "cambia el oro por plata",
+        "no, mejor la plata",
+        "quiero cambiarla por plata",
+        "me equivoqué, era plata"
+      ],
+      "1oro": ["siempre sí la plata en lugar de la oro"]
+    }
+  },
+  {
+    "caso": "mete en caja",
+    "antes": ["1 oro"],
+    "queda": {
+      "caja:oro": [
+        "en caja",
+        "ponla en caja",
+        "en caja de regalo",
+        "métela en una caja",
+        "la quiero en caja",
+        "que venga en caja",
+        "con caja",
+        "ponle caja",
+        "mejor en caja",
+        "en una caja por favor",
+        "que sea en caja de regalo",
+        "envuélvela en caja de regalo",
+        "agrégale caja",
+        "agrégale la caja"
+      ]
+    }
+  },
+  {
+    "caso": "sube a personalizada",
+    "antes": ["una caja con oro"],
+    "queda": {
+      "pers:oro": [
+        "mejor personalizada",
+        "cámbiala a personalizada",
+        "que sea la personalizada",
+        "la personalizada mejor",
+        "personalízala",
+        "quiero la personalizada",
+        "cambia a la de 2100",
+        "mejor la que lleva nombre",
+        "que sea personalizada"
+      ],
+      "caja:oro": ["con nombre mejor"]
+    }
+  },
+  {
+    "caso": "baja a regalo",
+    "antes": ["una caja personalizada con oro"],
+    "queda": {
+      "caja:oro": [
+        "mejor sin nombre",
+        "sin nombre",
+        "la normal mejor",
+        "cámbiala por la de regalo",
+        "mejor la caja de regalo",
+        "que sea la de regalo",
+        "la sencilla",
+        "cambia a la de 1800",
+        "mejor la sencilla"
+      ]
+    }
+  },
+  {
+    "caso": "dos nombres",
+    "antes": ["2 cajas personalizadas con oro"],
+    "queda": {
+      "pers:oro:Ana + pers:oro:Luis": [
+        "Ana y Luis",
+        "una que diga Ana y otra Luis",
+        "para Ana y para Luis",
+        "que digan Ana y Luis",
+        "los nombres son Ana y Luis",
+        "una Ana y la otra Luis",
+        "la primera Ana y la segunda Luis",
+        "Ana / Luis",
+        "Ana, Luis",
+        "1. Ana 2. Luis",
+        "nombres: Ana, Luis",
+        "una dice Ana, la otra Luis",
+        "una para Ana y otra para Luis",
+        "con los nombres Ana y Luis",
+        "ponles Ana y Luis",
+        "Ana en una y Luis en la otra"
+      ]
+    }
+  },
+  {
+    "caso": "reparte botellas",
+    "antes": ["2 cajas personalizadas que digan Ana y Luis"],
+    "queda": {
+      "pers:oro:Ana + pers:plata:Luis": [
+        "la de Ana con oro y la de Luis con plata",
+        "Ana con oro y Luis con plata",
+        "Ana oro, Luis plata",
+        "oro para Ana y plata para Luis",
+        "la primera con oro y la segunda con plata",
+        "para Ana la de oro y para Luis la de plata",
+        "la de Ana lleva oro, la de Luis plata",
+        "una con oro y otra con plata",
+        "oro y plata"
+      ]
+    }
+  },
+  {
+    "caso": "quita una de dos",
+    "antes": ["2 cajas con oro que digan Ana y Luis"],
+    "queda": {
+      "pers:oro:Luis": [
+        "quita la de Ana",
+        "ya no quiero la de Ana",
+        "elimina la caja de Ana",
+        "sin la de Ana",
+        "borra la que dice Ana",
+        "la de Ana ya no",
+        "cancela la de Ana",
+        "quita Ana",
+        "saca la de Ana",
+        "quítale la de Ana"
+      ]
+    }
+  },
+  {
+    "caso": "fija cantidad",
+    "antes": ["3 plata"],
+    "queda": {
+      "2plata": [
+        "mejor 2",
+        "solo 2",
+        "que sean 2",
+        "nada más 2",
+        "quita una",
+        "una menos",
+        "mejor dos",
+        "deja 2",
+        "son 2 nada más",
+        "baja a 2",
+        "siempre no, 2",
+        "ponme solo 2",
+        "eran 2",
+        "perdón, 2"
+      ]
+    }
+  },
+  {
+    "caso": "solo una",
+    "antes": ["1 plata, 1 oro y 1 rosa"],
+    "queda": {
+      "1oro": [
+        "solo la oro",
+        "nada más la de oro",
+        "quédate con la oro",
+        "deja solo la oro",
+        "quita todo menos la oro",
+        "solo quiero la oro",
+        "mejor solo la oro",
+        "únicamente la de oro",
+        "quita la plata y la rosa"
+      ]
+    }
+  },
+  {
+    "caso": "no cambia",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "2oro + caja:plata": [
+        "gracias",
+        "ok",
+        "perfecto",
+        "¿cuánto es?",
+        "¿cuándo llega?",
+        "¿tardan mucho?",
+        "a Mérida",
+        "me llamo Juan",
+        "¿qué trae la caja?",
+        "está bien",
+        "¿la caja trae vasos?",
+        "¿el oro se come?",
+        "¿me das factura?",
+        "una pregunta",
+        "otra cosa",
+        "otra duda",
+        "¿y si no llega?",
+        "¿la puedo recoger?",
+        "es para mi papá",
+        "¿cuál me recomiendas?",
+        "me gusta el oro",
+        "qué bonita la plata",
+        "¿es la misma botella?",
+        "va",
+        "listo",
+        "mándalo",
+        "así está bien",
+        "ya",
+        "eso es todo",
+        "sería todo",
+        "¿la plata qué precio tiene?",
+        "¿y la rosa?",
+        "¿cuánto cuesta otra?",
+        "¿puedo pagar mañana?",
+        "te aviso",
+        "déjame ver",
+        "ahorita te digo",
+        "dame un minuto",
+        "no gracias",
+        "solo eso",
+        "nada más"
+      ]
+    }
+  },
+  {
+    "caso": "caja con metal y nombre",
+    "antes": [],
+    "queda": {
+      "pers:oro:Ana": [
+        "una caja con oro que diga Ana",
+        "caja personalizada con oro para Ana que diga Ana",
+        "quiero una caja de oro con el nombre Ana",
+        "una personalizada con oro, nombre Ana",
+        "caja con el nombre Ana y botella de oro",
+        "me das una caja con oro grabada con Ana",
+        "una caja que diga Ana con la de oro",
+        "1 caja personalizada oro \"Ana\"",
+        "quiero la caja con nombre Ana, con la botella oro",
+        "la caja de 2100 con oro que diga Ana",
+        "caja personalizada, oro, Ana",
+        "quisiera una caja con mi botella de oro y que diga Ana"
+      ]
+    }
+  },
+  {
+    "caso": "pedido doble",
+    "antes": [],
+    "queda": {
+      "1plata + 2oro": [
+        "2 oro y 1 plata",
+        "dos de oro y una de plata",
+        "quiero 2 de oro y 1 de plata",
+        "2 oro, 1 plata",
+        "oro 2 plata 1",
+        "mándame dos oros y una plata",
+        "una plata y dos oro",
+        "2 botellas de oro y una de plata",
+        "me das 2 doradas y 1 plateada",
+        "quiero 3 botellas: 2 oro y 1 plata",
+        "tres botellas, dos de oro y una de plata",
+        "necesito 2 de oro + 1 de plata",
+        "x2 oro x1 plata",
+        "2x oro 1x plata"
+      ]
+    }
+  },
+  {
+    "caso": "nombra una de regalo",
+    "antes": ["una caja con oro"],
+    "queda": {
+      "pers:oro:Ana": [
+        "que diga Ana",
+        "ponle Ana",
+        "con el nombre Ana",
+        "grábale Ana",
+        "quiero que diga Ana",
+        "pónganle el nombre Ana",
+        "agrégale el nombre Ana",
+        "y que diga Ana",
+        "le quiero poner Ana",
+        "escríbele Ana",
+        "ponle de nombre Ana",
+        "personalízala con Ana",
+        "con nombre Ana"
+      ],
+      "caja:oro": ["¿puede decir Ana?", "¿le pueden poner Ana?"]
+    }
+  },
+  {
+    "caso": "agrega caja a lo suelto",
+    "antes": ["1 plata"],
+    "queda": {
+      "1plata + caja:oro": [
+        "agrega una caja con oro",
+        "y una caja con oro",
+        "también una caja de regalo con oro",
+        "más una caja con oro",
+        "ponme aparte una caja con oro",
+        "y una caja de regalo de oro",
+        "quiero también una caja con oro",
+        "una caja con oro también",
+        "súmale una caja con oro",
+        "además una caja con la oro"
+      ]
+    }
+  },
+  {
+    "caso": "agrega personalizada a lo suelto",
+    "antes": ["1 plata"],
+    "queda": {
+      "1plata + pers:oro:Ana": [
+        "agrega una caja con oro que diga Ana",
+        "y una personalizada con oro para Ana que diga Ana",
+        "más una caja personalizada con oro, nombre Ana",
+        "también una caja con oro y el nombre Ana",
+        "y otra en caja con oro que diga Ana",
+        "quiero también una caja que diga Ana con oro"
+      ]
+    }
+  },
+  {
+    "caso": "otra caja igual",
+    "antes": ["una caja con oro que diga Ana"],
+    "queda": {
+      "pers:oro:Ana + pers:oro:Eva": [
+        "otra igual que diga Eva",
+        "y otra que diga Eva",
+        "otra para Eva con el nombre Eva",
+        "agrega otra igual con el nombre Eva",
+        "ponme otra igual pero que diga Eva",
+        "una más que diga Eva"
+      ]
+    }
+  },
+  {
+    "caso": "otra caja distinta",
+    "antes": ["una caja con oro que diga Ana"],
+    "queda": {
+      "pers:oro:Ana + pers:plata:Eva": [
+        "y otra con plata que diga Eva",
+        "otra caja con plata que diga Eva",
+        "agrega una con plata que diga Eva",
+        "y una caja con plata para Eva que diga Eva",
+        "también una caja personalizada con plata que diga Eva",
+        "otra más con plata, que diga Eva"
+      ]
+    }
+  },
+  {
+    "caso": "quita una loosa",
+    "antes": ["2 oro y 1 plata"],
+    "queda": {
+      "1oro + 1plata": [
+        "quita una oro",
+        "quita 1 de oro",
+        "una oro menos",
+        "bájale una a la oro",
+        "quítame una de oro",
+        "deja una sola de oro"
+      ],
+      "1oro": ["ya nada más una de oro"],
+      "1plata + 2oro": ["mejor solo una de oro y la plata"]
+    }
+  },
+  {
+    "caso": "vacía",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "—": [
+        "cancela todo",
+        "borra todo",
+        "vacía el pedido",
+        "quita todo",
+        "empezar de nuevo",
+        "ya no quiero nada",
+        "cancela mi pedido",
+        "olvídalo todo",
+        "mejor nada",
+        "elimina todo",
+        "reinicia"
+      ]
+    }
+  },
+  {
+    "caso": "deshacer",
+    "antes": ["2 oro", "agrega 1 plata"],
+    "queda": {
+      "2oro": [
+        "deshacer",
+        "deshaz eso",
+        "déjalo como estaba",
+        "regresa como estaba",
+        "no, déjala como estaba",
+        "deshaz el último cambio",
+        "undo"
+      ]
+    }
+  },
+  {
+    "caso": "solo botellas",
+    "antes": ["una caja con oro"],
+    "queda": {
+      "1oro": [
+        "mejor sin caja",
+        "sin caja",
+        "solo la botella",
+        "nada más la botella",
+        "la botella sola",
+        "no, sin caja",
+        "quítale la caja y déjame la botella",
+        "sácala de la caja",
+        "mejor la pura botella",
+        "sin la caja mejor"
+      ]
+    }
+  },
+  {
+    "caso": "cambia todas",
+    "antes": ["2 cajas con oro"],
+    "queda": {
+      "caja:plata + caja:plata": [
+        "las dos con plata",
+        "ambas con plata",
+        "mejor las dos con plata",
+        "cámbialas a plata",
+        "todas con plata",
+        "que las dos lleven plata",
+        "las dos mejor de plata",
+        "cambia las dos por plata",
+        "ponles plata a las dos"
+      ]
+    }
+  },
+  {
+    "caso": "una y una",
+    "antes": ["2 cajas"],
+    "queda": {
+      "caja:oro + caja:plata": [
+        "una con oro y una con plata",
+        "una con oro y otra con plata",
+        "oro y plata",
+        "una de cada: oro y plata",
+        "la primera con oro y la segunda con plata",
+        "1 oro 1 plata",
+        "una lleva oro y la otra plata",
+        "con oro una y con plata la otra"
+      ]
+    }
+  },
+  {
+    "caso": "cotiza y acepta",
+    "antes": ["¿cuánto cuesta la oro?"],
+    "queda": {
+      "1oro": [
+        "la quiero",
+        "dame una",
+        "me la llevo",
+        "va, una",
+        "sí, una",
+        "ok dame esa",
+        "quiero esa",
+        "ponme una",
+        "me interesa, dame 1",
+        "agrégala",
+        "échamela",
+        "va",
+        "sale, esa",
+        "esa mera"
+      ]
+    }
+  },
+  {
+    "caso": "cotiza y acepta dos",
+    "antes": ["¿cuánto cuestan 2 de oro?"],
+    "queda": {
+      "2oro": [
+        "las quiero",
+        "dame las dos",
+        "me las llevo",
+        "va",
+        "sí",
+        "ok",
+        "órale pues",
+        "agrégalas",
+        "perfecto, dámelas",
+        "échamelas",
+        "sí por favor",
+        "me late",
+        "de acuerdo"
+      ]
+    }
+  },
+  {
+    "caso": "cotiza caja y acepta",
+    "antes": ["¿cuánto sale la caja con plata?"],
+    "queda": {
+      "caja:plata": [
+        "la quiero",
+        "me la llevo",
+        "va",
+        "dame una",
+        "sí por favor",
+        "ok, esa",
+        "agrégala",
+        "perfecto, la quiero",
+        "dale",
+        "me convence, la llevo",
+        "sale"
+      ]
+    }
+  },
+  {
+    "caso": "pregunta y no",
+    "antes": ["¿cuánto cuesta la oro?"],
+    "queda": {
+      "—": [
+        "no gracias",
+        "está cara",
+        "ah ok",
+        "gracias",
+        "mmm",
+        "déjame pensarlo",
+        "luego",
+        "¿y la plata?",
+        "¿por qué?",
+        "no",
+        "muy cara",
+        "lo platico con mi esposa",
+        "¿es buena?",
+        "¿tarda mucho?",
+        "ahorita no"
+      ]
+    }
+  },
+  {
+    "caso": "dos frases",
+    "antes": [],
+    "queda": {
+      "2oro": [
+        "quiero 2 oro. Es para regalo. Vivo en Mérida.",
+        "Hola, soy Ana. Quiero 2 oro para Mérida",
+        "Buenas tardes, me interesa comprar dos botellas de oro, soy de Mérida",
+        "2 oro a Mérida, a nombre de Ana López",
+        "Necesito dos de oro para el 24 de diciembre en Mérida",
+        "¿Me mandas 2 oro a Mérida?",
+        "Quisiera dos botellas de la de oro y saber cuánto tarda a Mérida",
+        "para Mérida 2 oro porfa",
+        "2 oro, pago por transferencia, Mérida",
+        "mándame dos doradas a Mérida, Yucatán, CP 97000",
+        "2 oro, calle 60 num 300, Centro, Mérida, Yucatán, 97000"
+      ],
+      "—": ["Hola! 2 de oro para Mérida Yucatán y cuánto sería?"]
+    }
+  },
+  {
+    "caso": "caja completa",
+    "antes": [],
+    "queda": {
+      "caja:oro": [
+        "caja de regalo con oro para mi papá",
+        "una caja de regalo con botella de oro",
+        "quiero regalar una caja con oro",
+        "la caja de $1,800 con oro",
+        "un estuche de regalo con la de oro",
+        "1 caja oro",
+        "me das la caja de regalo, con oro",
+        "una cajita con oro",
+        "quiero 1 caja de regalo (oro)",
+        "una caja con la dorada para regalo"
+      ]
+    }
+  },
+  {
+    "caso": "tres cosas",
+    "antes": [],
+    "queda": {
+      "1oro + 1plata + caja:rosa": [
+        "1 oro, 1 plata y una caja con rosa",
+        "una oro, una plata y una caja de regalo con oro rosa",
+        "quiero una caja con rosa, una botella de plata y una de oro",
+        "oro, plata y una caja con rosa",
+        "1 plata + 1 oro + 1 caja rosa",
+        "ponme la oro, la plata y una caja con la rosa"
+      ]
+    }
+  },
+  {
+    "caso": "cajas con nombres de una",
+    "antes": [],
+    "queda": {
+      "pers:oro:Ana + pers:oro:Luis": [
+        "2 cajas con oro que digan Ana y Luis",
+        "dos cajas personalizadas con oro: Ana y Luis",
+        "2 cajas personalizadas con oro, una que diga Ana y otra que diga Luis",
+        "quiero dos cajas con oro para Ana y Luis con sus nombres",
+        "una caja con oro que diga Ana y otra con oro que diga Luis",
+        "2 personalizadas oro Ana, Luis",
+        "dos cajas con nombre, Ana y Luis, las dos con oro",
+        "2 cajas grabadas con oro, nombres Ana y Luis"
+      ]
+    }
+  },
+  {
+    "caso": "frase como texto",
+    "antes": ["una caja personalizada con oro"],
+    "queda": {
+      "pers:oro:Feliz cumpleaños papá": ["Feliz cumpleaños papá"],
+      "pers:oro": ["Te amo", "Felicidades", "Gracias por todo", "Amor eterno"],
+      "pers:oro:Con cariño, tu hija": ["Con cariño, tu hija"],
+      "pers:oro:Para el mejor jefe": ["Para el mejor jefe"],
+      "pers:oro:Feliz Navidad 2026": ["Feliz Navidad 2026"],
+      "pers:oro:Los Hernández": ["Los Hernández"],
+      "pers:oro:A & L": ["A & L"],
+      "pers:oro:J.R.G.": ["J.R.G."],
+      "pers:oro:Familia Ortiz": ["Familia Ortiz"],
+      "pers:oro:Don Chuy": ["Don Chuy"],
+      "pers:oro:Lic. Pérez": ["Lic. Pérez"],
+      "pers:oro:14.02.2027": ["14.02.2027"],
+      "pers:oro:M y P": ["M y P"]
+    }
+  },
+  {
+    "caso": "mixto: nombre a la caja",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "2oro + pers:plata:Ana": [
+        "a la caja ponle Ana",
+        "que la caja diga Ana",
+        "la caja que diga Ana",
+        "la caja con el nombre Ana",
+        "ponle Ana a la caja",
+        "quiero que la caja diga Ana",
+        "en la caja que diga Ana",
+        "la caja a nombre de Ana que diga Ana",
+        "grábale Ana a la caja",
+        "la caja personalizada que diga Ana"
+      ]
+    }
+  },
+  {
+    "caso": "mixto: otra botella",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "1rosa + 2oro + caja:plata": [
+        "agrega una rosa",
+        "y una rosa",
+        "una rosa más",
+        "también una rosa suelta",
+        "ponme una rosa sola",
+        "súmale una botella rosa",
+        "además 1 rosa",
+        "y aparte una rosa"
+      ]
+    }
+  },
+  {
+    "caso": "mixto: caja a rosa",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "2oro + caja:rosa": [
+        "la caja mejor con rosa",
+        "cambia la botella de la caja a rosa",
+        "que la caja lleve rosa",
+        "la caja que sea con rosa",
+        "en la caja mejor rosa",
+        "la de la caja mejor rosa",
+        "cambia la plata de la caja por rosa",
+        "a la caja ponle rosa"
+      ]
+    }
+  },
+  {
+    "caso": "mixto: sube a 3",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "3oro + caja:plata": [
+        "que sean 3 oro",
+        "mejor 3 de oro",
+        "3 de oro mejor",
+        "sube a 3 las de oro",
+        "las de oro que sean 3",
+        "ponme 3 oro en vez de 2",
+        "agrega otra oro",
+        "una oro más",
+        "súmale una de oro"
+      ]
+    }
+  },
+  {
+    "caso": "mixto: quita las oro",
+    "antes": ["2 oro y una caja con plata"],
+    "queda": {
+      "caja:plata": [
+        "quita las de oro",
+        "quita las dos de oro",
+        "ya no quiero las oro",
+        "solo la caja",
+        "deja solo la caja",
+        "nada más la caja",
+        "sin las de oro",
+        "quita las botellas sueltas",
+        "mejor solo la caja",
+        "elimina los oros"
+      ]
+    }
+  },
+  {
+    "caso": "tres nombres",
+    "antes": ["3 cajas personalizadas con oro"],
+    "queda": {
+      "pers:oro:Ana + pers:oro:Eva + pers:oro:Luis": [
+        "Ana, Luis y Eva",
+        "una Ana, otra Luis y otra Eva",
+        "que digan Ana, Luis y Eva",
+        "para Ana, Luis y Eva",
+        "1 Ana 2 Luis 3 Eva",
+        "la primera Ana, la segunda Luis y la tercera Eva",
+        "los nombres son: Ana, Luis, Eva",
+        "una para Ana, otra para Luis y otra para Eva",
+        "Ana\nLuis\nEva",
+        "pon Ana, Luis y Eva",
+        "una que diga Ana, una que diga Luis y una que diga Eva"
+      ]
+    }
+  },
+  {
+    "caso": "mismo nombre",
+    "antes": ["2 cajas personalizadas con oro"],
+    "queda": {
+      "pers:oro:Ana + pers:oro:Ana": [
+        "las dos que digan Ana",
+        "ambas Ana",
+        "que las dos digan Ana",
+        "las dos dicen Ana",
+        "mismo nombre: Ana",
+        "en las dos Ana",
+        "las dos con el nombre Ana",
+        "todas Ana",
+        "Ana en las dos",
+        "igual las dos, Ana"
+      ]
+    }
+  },
+  {
+    "caso": "ciudades",
+    "antes": ["2 oro"],
+    "queda": {
+      "2oro": [
+        "a Mérida",
+        "para Mérida",
+        "envíalo a Mérida",
+        "mándalas a Mérida",
+        "vivo en Mérida",
+        "soy de Mérida",
+        "es para Mérida",
+        "estoy en Mérida, Yucatán",
+        "Mérida",
+        "el envío es a Mérida",
+        "a Mérida por favor",
+        "manden a Mérida",
+        "para enviar a Mérida",
+        "va a Mérida Yucatán"
+      ]
+    }
+  },
+  {
+    "caso": "me llamo",
+    "antes": ["2 oro"],
+    "queda": {
+      "2oro": [
+        "me llamo Ana López",
+        "soy Ana López",
+        "a nombre de Ana López",
+        "mi nombre es Ana López",
+        "a nombre de: Ana López",
+        "ponlo a nombre de Ana López",
+        "el pedido es para Ana López",
+        "quien recibe es Ana López",
+        "nombre: Ana López"
+      ]
+    }
+  },
+  {
+    "caso": "caja y 2",
+    "antes": [],
+    "queda": {
+      "2plata + caja:oro": [
+        "una caja con oro y 2 platas",
+        "2 platas y una caja con oro",
+        "una caja de regalo con oro más 2 de plata sueltas",
+        "dos de plata y aparte una caja con oro",
+        "1 caja oro, 2 plata",
+        "quiero 2 botellas de plata y 1 caja de regalo con la de oro",
+        "una caja con la dorada y dos plateadas",
+        "me llevo 2 de plata y la caja con oro"
+      ]
+    }
+  },
+  {
+    "caso": "personalizada dos nombres en una",
+    "antes": [],
+    "queda": {
+      "pers:oro:Ana y Luis": [
+        "una caja con oro que diga Ana y Luis",
+        "una caja personalizada con oro para Ana y Luis que diga Ana y Luis",
+        "1 caja con oro con los nombres Ana y Luis",
+        "caja personalizada con oro: \"Ana y Luis\"",
+        "una caja con oro con el texto Ana y Luis"
+      ],
+      "pers:oro:Ana & Luis": ["quiero una caja con oro que diga Ana & Luis"]
+    }
+  },
+  {
+    "caso": "corrige pedido completo",
+    "antes": ["2 oro"],
+    "queda": {
+      "1oro + 1plata": [
+        "no, mejor 1 oro y 1 plata",
+        "perdón, 1 oro y 1 plata",
+        "me equivoqué, 1 oro y 1 plata",
+        "cambio de planes, 1 oro y 1 plata",
+        "mejor 1 y 1 de plata",
+        "cámbiame una por plata",
+        "una que sea plata",
+        "cambia una a plata",
+        "una de ellas mejor plata",
+        "mejor una oro y una plata",
+        "una por plata",
+        "la mitad de plata"
+      ]
+    }
+  },
+  {
+    "caso": "no agrega",
+    "antes": ["¿cuánto cuestan 2 de oro?"],
+    "queda": {
+      "—": [
+        "¿y 3?",
+        "¿y la plata?",
+        "¿y en caja?",
+        "¿con envío?",
+        "¿y a Mérida cuánto?",
+        "¿aceptan tarjeta?",
+        "a ver",
+        "ok gracias",
+        "¿tardan?",
+        "¿cuál es mejor?",
+        "¿son originales?",
+        "no",
+        "hoy no",
+        "mañana te confirmo",
+        "voy a preguntar",
+        "está caro",
+        "¿y si llevo 5?",
+        "me lo pienso"
+      ],
+      "2oro": ["mmm está bien"]
+    }
+  },
+  {
+    "caso": "cotiza y lo pide",
+    "antes": ["¿cuánto cuestan 2 de oro?"],
+    "queda": {
+      "2oro": [
+        "va, mándamelas a Mérida",
+        "ok, a Mérida",
+        "sí, para Mérida",
+        "las quiero para regalo",
+        "quiero las dos"
+      ],
+      "3oro": ["dame 3", "sí pero 3"],
+      "1oro": ["mejor dame 1"],
+      "2plata": ["ok pero con plata"],
+      "1plata + 2oro": ["sí y agrega una plata", "va, y una plata también"]
+    }
+  }
+]

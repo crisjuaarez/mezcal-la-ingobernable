@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "serve public",
-    "test": "node --test tests/brava.test.mjs tests/pedidos.test.mjs tests/platicas.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "test:pagina": "node tests/pagina.mjs",
     "revisa": "eslint . && prettier --check public/js public/css tests",
     "formato": "prettier --write public/js public/css tests"

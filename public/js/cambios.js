@@ -7,15 +7,15 @@ const HUELE_A_CAMBIO = frases(
   String.raw`mejor|solo|solamente|unicamente|nomas|nada mas|menos|excepto|salvo`,
   String.raw`ya no|no quiero|en vez|en lugar|corrig\w*|corrij\w*|equivoq\w*|perdon|que sean?`,
   String.raw`deja\w*|todas?|todos|normal|sencilla|sin personali\w*|prefiero|mas bien|en (una |la )?(caja|estuche)`,
-  String.raw`sea|sube|baja|ponle|digo|espera\w*|eran?|pur[ao]s?|suelt[ao]s?`,
-  String.raw`reinici\w*|empe[zc]\w*|empiez\w*|volv\w* a empezar`,
+  String.raw`iguales|con nombre y|duplic\w*|el doble|sea|sub[ea](l[eao]s?)?|baj[ea](l[eao]s?)?|apellido|ponle|digo|espera\w*|eran?|pur[ao]s?|suelt[ao]s?`,
+  String.raw`(?:regres|vuelv)\w* a|mal escrit\w*|siempre no|reinici\w*|empe[zc]\w*|empiez\w*|volv\w* a empezar`,
 );
 const HUELE_ADEMAS =
-  /^no\b|^x ?\d+$|\b(la|las|lo|los) (quiero|prefiero) (con|de)\b|\b(agrega|pon)\w* (una? )?(caja|estuche)( personali\w*| de regalo)? a (una?|la|las|tod[ao]s?|\d+|dos)\b/;
+  /^no\b|^x ?\d+$|\b(la|las|lo|los) (quiero|prefiero) (con|de)\b|\b(la|las) (quiero|prefiero|ocupo|necesito) (mejor )?personali|\b(agrega|pon)\w* (una? )?(caja|estuche)( personali\w*| de regalo)? a (una?|la|las|tod[ao]s?|\d+|dos)\b/;
 const hueleACambio = (s) => HUELE_A_CAMBIO.test(s) || HUELE_ADEMAS.test(s);
 /* habla de una caja por su nombre: «a la de Ana ponle plata», «la de Ana que diga Anita» */
 const HABLA_DE_UNA =
-  /\bse escribe\b|\b(primera|segunda|tercera|cuarta|ultima)\b|\b(la|el|a|que) (de|diga|lleve)\b|\bdiga\b/;
+  /\bse escribe\b|\b(primera|segunda|tercera|cuarta|ultima)\b|\b(la|el|a|que) (de|diga|lleve)\b|\bdiga\b|\b(la fecha|el ano)\b/;
 const RELLENO =
   /\b(porfa(vor)?|por favor|gracias|oye|ah|ay|la vdd|la verdad|perdon|disculpa|espera\w*|era|eran|digo|es|esta|aparte|bueno|pues|ok|entonces|mi|pedido|quiero|quisiera|prefiero|mas bien|creo que|creo|me|nos|botellas?|piezas?|mezcal(es)?|edicion|de|del|la|el|las|los|que|dame|deme|una? (?=menos))\b|,/g;
 
@@ -30,17 +30,20 @@ const enCorto = (x) =>
     .replace(/\bcambi(\w*)/g, (_, fin) => (/l[ao]s?$/.test(fin) ? ' cambia eso ' : ' cambia '))
     .replace(/\b(nada mas|nomas|solamente|unicamente|solito)\b/g, ' solo ')
     .replace(/\bpor otr[ao]s?\b/g, ' por ')
+    .replace(/\b(sub|baj)(?:e|a)(?:l[eao]s?)?\b/g, (_, r) => (r == 'sub' ? ' sube ' : ' baja '))
     .replace(/\b(excepto|salvo)\b/g, ' menos ')
     .replace(/\b(corrig|corrij|equivoq)\w*/g, ' ')
     .replace(/\b(que )?sean?\b/g, ' sean ')
     .replace(/\bpon(le|me|les)?\b/g, ' pon ')
     .replace(/\bquitale (\d+) a\b/g, ' quita $1 ')
+    .replace(/\b(?:regres|vuelv|volv)\w* a (?=(?:la |el |las )?@)/g, ' cambia por ')
+    .replace(/(@(?:plata|oro|rosa)) suelt[ao]s?\b/g, '$1')
     .replace(/\bdej(a|al[ao]s?|ame|emos)( en)?\b/g, ' deja ')
     .replace(/\by una menos\b/g, ' 1 menos ')
     .replace(RELLENO, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^(y|e) /, '');
+    .replace(/^(?:(?:y|e|pero) )+/, '');
 
 /* «no quites la Plata» es lo contrario de «no, quita la Plata» */
 const NO_CAMBIES =
@@ -54,11 +57,42 @@ function cambia(p, frase) {
   if (!Pedido.piezas()) return null;
   if (Pedido.diceCuales(p)) return Pedido.aplica(p);
   if (NO_CAMBIES.test(p.s)) return ['Va, no cambio nada.'];
-  const deTodas = lasDos(p);
+  const deTodas = lasDos(p) || reparte(p);
   if (deTodas) return deTodas;
+  /* «entonces dos cajas»: es la cuenta final, no dos más */
+  const [solo] = p.renglones;
+  if (
+    /^(?:(?:ah|ok|y|bueno|va|,) )*entonces\b/.test(p.s) &&
+    p.renglones.length == 1 &&
+    solo.claro &&
+    !solo.quita &&
+    !solo.textos.length &&
+    solo.n > Pedido.cuenta(solo.id) &&
+    Pedido.cuenta(solo.id) == Pedido.piezas()
+  ) {
+    const antes = Pedido.cuenta(solo.id);
+    Pedido.pon(solo.id, solo.n);
+    Pedido.sinBotella().forEach((c, i) => solo.botellas[i] && (c.botella = solo.botellas[i]));
+    return [`Quedan ${solo.n} × ${producto(solo.id).n}, en lugar de ${antes}.`];
+  }
+  /* «Luis mejor con oro», «la de Sofía quítala»: cajas sin nombre, pero ya dijo de quién son */
+  const deQuien = Pedido.cajas.find((c) => !c.texto && c.para && ` ${p.s} `.includes(` ${limpia(c.para)} `));
+  if (deQuien && !/\b(?:agreg\w*|suma\w*|otra)\b/.test(p.s)) {
+    const ed = /@(plata|oro|rosa)(?!.*@(?:plata|oro|rosa))/.exec(p.x);
+    if (/\b(?:quit|sac|elimin|borr|cancel)\w*|\bya no\b/.test(p.s)) {
+      Pedido.sacaCaja(deQuien);
+      return [`Quité la caja de ${deQuien.para}.`];
+    }
+    if (ed) {
+      deQuien.botella = ed[1];
+      return [`Listo, la caja de ${deQuien.para} va con la ${producto(ed[1]).n}.`];
+    }
+  }
   const cambio = hueleACambio(p.s);
   if (!cambio && !HABLA_DE_UNA.test(p.s)) return null;
-  const y = enCorto(p.x).replace(/^(?:(?:no|mejor|siempre|bueno|si) )+(?=quita\b|cambia\b)/, ''),
+  const y = enCorto(p.x)
+      .replace(/^(?:(?:no|mejor|siempre|bueno|si|ahora|primero|luego) )+(?=quita\b|cambia\b)/, '')
+      .replace(/^(.*@(?:plata|oro|rosa)) mejor$/, 'mejor $1'),
     { cuenta } = Pedido;
   const E = '@(plata|oro|rosa|caja|pers)',
     M = '@(plata|oro|rosa)';
@@ -81,6 +115,11 @@ function cambia(p, frase) {
       : [`${n == 1 ? 'Queda' : 'Quedan'} ${dice(n, id)}, en lugar de ${antes}.`];
   };
   const quita = (id, n) => {
+    if (esCaja(id) && !n && Pedido.cajas.every((c) => c.deSuelta)) {
+      const van = Pedido.cajas.map((c) => producto(c.botella).n);
+      Pedido.sueltaCajas();
+      return `Listo, sin caja: ${van.length > 1 ? 'las botellas van sueltas' : `la ${van[0]} va sola`}.`;
+    }
     const hay = cuenta(id),
       van = Math.min(n || hay, hay);
     Pedido.pon(id, hay - van);
@@ -90,11 +129,59 @@ function cambia(p, frase) {
 
   /* ── una caja en particular: «quita la de Ana», «a la de Luis ponle plata», «no es Ernesto, es Ernestino» ── */
   const conTexto = Pedido.cajas.filter((c) => c.texto);
+  /* «cámbialo por "Te quiero, pa"» */
+  if (
+    conTexto.length == 1 &&
+    p.textos.length == 1 &&
+    !p.renglones.length &&
+    /\b(?:cambi|corrij|corrig|mejor)\w*/.test(p.s)
+  ) {
+    const antes = conTexto[0].texto;
+    conTexto[0].texto = p.textos[0];
+    return [`Listo, la caja ahora dice «${p.textos[0]}», ya no «${antes}».`];
+  }
+  /* «agrégale la fecha 24.12.2026» */
+  const cola =
+    conTexto.length == 1 &&
+    /(?:la\s+fecha|el\s+a[ñn]o)\s*:?\s+(?:de\s+|del\s+)?(\d[\d./ -]{2,12}\d|\d{1,2}\s+de\s+\p{L}+(?:\s+(?:de\s+)?\d{4})?)/iu.exec(
+      frase,
+    );
+  if (cola) {
+    conTexto[0].texto += ` ${cola[1].trim()}`;
+    return [`Listo, la caja ahora dice «${conTexto[0].texto}».`];
+  }
   const palabras = ` ${p.s} `;
   const suya = conTexto.find((c) => palabras.includes(` ${limpia(c.texto)} `));
+  /* «cámbiale a Beto por Alberto» */
+  const porOtro =
+    suya &&
+    new RegExp(
+      `(?<!\\p{L})${literal(suya.texto)}\\s+por\\s+["“«]?(\\p{Lu}[\\p{L}\\d.&'’ ]{0,38}?)["”»]?[.!\\s]*$`,
+      'iu',
+    ).exec(frase);
+  if (porOtro && /^\p{Lu}/u.test(porOtro[1]) && !/@/.test(p.x)) {
+    const antes = suya.texto;
+    suya.texto = porOtro[1];
+    return [`Listo, la caja ahora dice «${suya.texto}», ya no «${antes}».`];
+  }
   const nuevoTexto = (frase.match(
-    /(?:\bes|diga|dice|sea|ponle|pon|por|queda|se escribe|^\s*no)\s*,?\s+["“«]?((?!ella|para|con|una?\b|la\b|el\b)[A-ZÁÉÍÓÚÑ][\p{L}\d.&'’ ]{0,38}?)["”»]?\s*[.!]?\s*$/u,
+    /(?:\bes|diga|dice|sea|ponle|pon|por|queda|se escribe|mejor|[Pp]erd[oó]n|[Cc][aá]mbi\p{L}+\s+a|^\s*no)\s*,?\s+["“«]?((?!ella|para|con|una?\b|la\b|el\b)[A-ZÁÉÍÓÚÑ][\p{L}\d.&'’ ]{0,38}?)["”»]?\s*[.!]?\s*$/u,
   ) || [])[1];
+  /* «José Ángel es la de oro»: los nombres estaban cruzados */
+  if (
+    suya &&
+    (m = p.x.match(/\b(?:es|va en|era|seria) (?:en )?la (?:de |con )?@(plata|oro|rosa)$/)) &&
+    suya.botella &&
+    suya.botella != m[1]
+  ) {
+    const otras = conTexto.filter((c) => c != suya && c.botella == m[1]);
+    if (otras.length == 1) {
+      [suya.texto, otras[0].texto] = [otras[0].texto, suya.texto];
+      return [
+        `Listo, «${otras[0].texto}» va con la ${producto(m[1]).n} y «${suya.texto}» con la ${producto(suya.botella).n}.`,
+      ];
+    }
+  }
   if (
     !/\b(agreg\w*|otr[ao]|suma\w*)\b/.test(p.s) &&
     (suya ||
@@ -114,7 +201,8 @@ function cambia(p, frase) {
       const cual =
         suya || conTexto.reduce((a, c) => (parecido(c.texto, nuevoTexto) >= parecido(a.texto, nuevoTexto) ? c : a));
       const antes = cual.texto;
-      cual.texto = nuevoTexto.trim();
+      cual.texto = limpiaGrabado(nuevoTexto).texto;
+      if (cual.texto == antes) return [`Así va: la caja dice «${antes}».`];
       return [`Listo, la caja ahora dice «${cual.texto}», ya no «${antes}».`];
     }
     if (suya && (m = p.x.match(new RegExp(`${M}(?!.*@)`)))) {
@@ -122,6 +210,36 @@ function cambia(p, frase) {
       return [`Listo, la caja de «${suya.texto}» va con la ${producto(m[1]).n}.`];
     }
     if (suya && !p.renglones.length) return duda;
+  }
+  /* «agrégale el apellido, Ana Torres» */
+  const apellido =
+    conTexto.length == 1 && (frase.match(/apellidos?\s*,?\s*(?:es\s+|de\s+)?(\p{Lu}[\p{L} ]{1,38}?)[.\s]*$/u) || [])[1];
+  if (apellido) {
+    const c = conTexto[0],
+      antes = c.texto;
+    c.texto = limpia(apellido).includes(limpia(antes)) ? apellido : `${antes} ${apellido}`;
+    return [`Listo, la caja ahora dice «${c.texto}», ya no «${antes}».`];
+  }
+  /* «la quiero personalizada»: es la caja que ya lleva */
+  if (
+    /^(?:(?:mejor|ahora|no|si|,|siempre) )*(?:la|las) (?:quiero|prefiero|ocupo|necesito) (?:mejor )?@pers$/.test(p.x) &&
+    cuenta('caja') &&
+    !cuenta('pers')
+  ) {
+    const n = cuenta('caja');
+    while (Pedido.cambiaCaja('pers'));
+    return [`Listo, ${n > 1 ? `tus ${n} cajas son personalizadas` : 'tu caja es la personalizada'}.`];
+  }
+  /* «cámbiame una por una caja de regalo con plata» */
+  m = y.match(
+    /^(?:mejor )?cambia (?:(\d+) )?(?:@(plata|oro|rosa) )?(?:por|a) (?:1 )?@(caja|pers) con @(plata|oro|rosa)$/,
+  );
+  if (m && METAL.includes(m[2] || unico) && cuenta(m[2] || unico)) {
+    const de = m[2] || unico,
+      n = Math.min(+m[1] || cuenta(de), cuenta(de));
+    Pedido.pon(de, cuenta(de) - n);
+    Pedido.aplica({ s: '', otra: 0, renglones: [{ ...uno(m[3], n), botellas: Array(n).fill(m[4]) }] });
+    return [`Cambié ${dice(n, de)} por ${dice(n, m[3])} con ${producto(m[4]).n}.`];
   }
   /* «la caja de rosa que diga Mamá»: es una que ya lleva, no otra */
   if (
@@ -139,12 +257,48 @@ function cambia(p, frase) {
   }
   if (!cambio) return null;
 
+  /* ── «duplica el pedido» ── */
+  if (/\bduplic\w*|\bel doble\b/.test(p.s) && !p.renglones.length) {
+    if (Pedido.piezas() > TOPE / 2) return duda;
+    METAL.filter(cuenta).forEach((k) => Pedido.pon(k, 2 * cuenta(k)));
+    Pedido.cajas.push(...Pedido.cajas.map((c) => ({ ...c })));
+    return ['Listo, ahora es el doble de todo.'];
+  }
+  /* ── «10 iguales», «que sean 5 de esas» ── */
+  if (
+    (m = va('(?:sean |solo |mejor )*(\\d+) (?:cajas )?(?:iguales|(?:de )?es[ao]s|como es[ao]s?)')) &&
+    unico &&
+    +m[1] <= TOPE
+  ) {
+    const modelo = esCaja(unico) && { ...Pedido.cajas[0] };
+    Pedido.pon(unico, +m[1]);
+    if (modelo)
+      Pedido.cajas.forEach((c) =>
+        Object.assign(c, { botella: c.botella || modelo.botella, texto: c.texto || modelo.texto }),
+      );
+    return [`Quedan ${dice(+m[1], unico)}, iguales.`];
+  }
+  /* ── «dos con nombre y una sin nombre» ── */
+  m = p.x.match(
+    /^(?:quiero |que sean |son |,)*(\d+) con (?:el |su )?nombres? (?:y|,) (?:(?:la |las )?(?:(\d+)|otras?|demas) )sin(?: nombre| nada)?$/,
+  );
+  if (m && Pedido.cajas.length > +m[1] && (!m[2] || +m[1] + +m[2] == Pedido.cajas.length)) {
+    const ya = Pedido.cajas.filter((c) => c.tipo == 'pers').length;
+    Pedido.cajas
+      .filter((c) => c.tipo == 'caja')
+      .slice(0, Math.max(0, +m[1] - ya))
+      .forEach((c) => (c.tipo = 'pers'));
+    return [`Listo: ${m[1]} con nombre y ${Pedido.cajas.length - m[1]} sin nombre.`];
+  }
+
   /* ── «quita la Plata y agrega una Rosa»: dos cosas en una frase ── */
-  const partes = p.x.split(/ (?:,|;|y|pero|mejor)+ (?=(?:agrega\w*|pon|ponme|suma\w*|anade\w*|dame|manda\w*|mejor) )/);
+  const partes = p.x.split(
+    / (?:,|;|y|pero|mejor)+ (?=(?:agrega\w*|pon|ponme|ponle|suma\w*|anade\w*|dame|manda\w*|mejor) )/,
+  );
   if (
     partes.length == 2 &&
     /\b(quita|sin)\b/.test(enCorto(partes[0])) &&
-    /@/.test(partes[0]) &&
+    (/@/.test(partes[0]) || unico) &&
     /@/.test(partes[1]) &&
     !/\b(quita|cambia)\b/.test(enCorto(partes[1]))
   ) {
@@ -239,7 +393,7 @@ function cambia(p, frase) {
   /* ── vaciar ── */
   if (
     va(
-      '(?:mejor )?quita (?:todo|nada)(?: (?:y )?(?:empe[zc]|empiez|volv|vuelv).*)?|reinici\\w*(?: .*)?|(?:mejor )?(?:ya )?nada|(?:empe[zc]\\w*|empiez\\w*|volv\\w* a? ?empezar)(?: nuevo| cero)?|vacia\\w*|quita carrito',
+      '(?:mejor )?quita (?:eso )?(?:todo|nada)(?: (?:y )?(?:empe[zc]|empiez|volv|vuelv).*)?|reinici\\w*(?: .*)?|(?:mejor )?(?:ya )?nada|(?:empe[zc]\\w*|empiez\\w*|volv\\w* a? ?empezar)(?: nuevo| cero)?|vacia\\w*|quita carrito',
     ) ||
     (va('(?:mejor )?quita(?: eso)?') && (unico || /\bpedido\b|^cancel\w*$/.test(p.s)))
   ) {
@@ -255,7 +409,7 @@ function cambia(p, frase) {
     !Pedido.cajas.length
   ) {
     lleva.forEach((id) => Pedido.pon(id, +m[1]));
-    return [`Listo, te quedas con ${lleva.map((id) => dice(+m[1], id)).join(' y ')}.`];
+    return [`Listo, te quedas con ${juntaY(lleva.map((id) => dice(+m[1], id)))}.`];
   }
 
   /* ── «quita todo menos la Plata», «solo quiero la plata», «nada más una oro» ── */
@@ -264,6 +418,13 @@ function cambia(p, frase) {
     /todo menos|solo/.test(y)
   ) {
     const id = caja(m[2]);
+    /* llevaba 2 Plata → «no, solo la de oro» */
+    if (!cuenta(id) && METAL.includes(id) && METAL.includes(unico) && !m[1]) {
+      const antes = cuenta(unico);
+      Pedido.pon(unico, 0);
+      Pedido.pon(id, 1);
+      return [`Cambié ${dice(antes, unico)} por ${dice(1, id)}.`];
+    }
     if (!cuenta(id)) return (m[1] && pedidoNuevo()) || duda;
     const otras = lleva.filter((k) => k != id);
     if (!otras.length && !m[1]) return [`Ya llevas solo ${dice(cuenta(id), id)}.`];
@@ -278,8 +439,9 @@ function cambia(p, frase) {
   /* ── «mejor 2», «no, una nada más», «que sean 3 plata», «mejor dos cajas» ── */
   if (
     (m =
-      va('(?:no |mejor |sean |deja |solo |pon |x |cambia (?:eso )?(?:a |por )?)*(\\d+)(?: solo)?') ||
-      va('en (?:vez|lugar) \\d+ (?:sean |mejor |deja )*(\\d+)'))
+      va(
+        '(?:no |siempre |mejor |sean |deja |solo |pon |x |sube (?:a )?|baja (?:a )?|cambia (?:eso )?(?:a |por )?)*(\\d+)(?: solo| mejor)*',
+      ) || va('en (?:vez|lugar) \\d+ (?:sean |mejor |deja )*(\\d+)'))
   ) {
     if (p.varias) return null;
     const id = unico || (Pedido.ultimo && lleva.length < 1 ? Pedido.ultimo : null);
@@ -333,7 +495,13 @@ function cambia(p, frase) {
   }
 
   /* ── «sin personalizar», «la normal» ── */
-  if (/\bnormal\b|sencilla|sin nombre/.test(y) && !p.renglones.length && Pedido.cambiaCaja('caja'))
+  if (
+    /\bnormal\b|sencilla|sin nombre/.test(y) &&
+    !p.renglones.length &&
+    !SE_SUMA.test(p.s) &&
+    !/\bbotellas?\b/.test(p.s) &&
+    Pedido.cambiaCaja('caja')
+  )
     return ['Listo, ahora es la caja de regalo, sin nombre.'];
 
   /* ── «no quiero oro, quiero rosa», «sin caja, solo la botella de oro» ── */
@@ -351,6 +519,14 @@ function cambia(p, frase) {
     return [`Quité ${dice(hay, sale)}.`, `${ya ? 'Queda' : 'Agregué'} ${dice(cuenta(entra), entra)}.`];
   }
 
+  /* «no, la rosa no», y ni la llevaba */
+  if (
+    p.renglones.length &&
+    p.renglones.every((r) => r.quita && !cuenta(caja(r.id))) &&
+    !/\bcambia\b/.test(y) &&
+    /\bno$|\b(?:no quiero|ya no|quit\w*|sin)\b/.test(p.s)
+  )
+    return [`Va, sin la ${p.renglones.map((r) => producto(r.id).n).join(' ni la ')}. Tu pedido sigue igual.`];
   /* ── «quita la oro», «quita 2 oro», «quita una», «quita una de cada una» ── */
   if (
     (m = va(`quita (${`(?:\\d+ )?${E}(?: y | \\+ | |$)`})+`)) ||
@@ -363,6 +539,7 @@ function cambia(p, frase) {
   }
   if ((m = va(`${E} quita`)) && cuenta(caja(m[1]))) return [quita(caja(m[1]), 0)];
   if ((m = va('quita (\\d+)(?: mas)?'))) return unico ? [quita(unico, +m[1])] : duda;
+  if (va('quita otra(?: mas)?')) return unico ? [quita(unico, 1)] : duda;
   if (va('quita (?:ultim[ao]|esa|eso)'))
     return unico || /ultim|esa/.test(y) ? [quita(unico || Pedido.ultimo, /ultim|esa/.test(y) ? 1 : 0)] : duda;
 
@@ -397,7 +574,7 @@ function cambia(p, frase) {
   }
   /* «mejor plata», «mejor personalizada», «que sea personalizada» */
   if (
-    (m = va(`(?:no |mejor |sean |con |cambia (?:eso )?(?:a |por )?)+${E}`)) ||
+    (m = va(`(?:no |siempre |mejor |sean |con |cambia (?:eso )?(?:a |por )?)+${E}`)) ||
     (m = va(`${E} mejor`)) ||
     (/\b(perdon|digo|era|espera\w*|equivo\w*)\b/.test(p.s) && (m = va(`(?:no )?${E}`)))
   ) {
@@ -412,6 +589,26 @@ function cambia(p, frase) {
   /* ── «la quiero en caja», «ponla en caja personalizada» ── */
   if (/^((pon\w*|deja|mete\w*|mejor|sean|cambia|eso|vaya|venga) )*en (1 )?@(caja|pers)$/.test(y)) return enCaja(y);
 
+  /* «perdón, eran 2 de oro rosa»: de la que ya lleva, cambia cuántas */
+  const [r1] = p.renglones;
+  if (
+    p.renglones.length == 1 &&
+    r1.claro &&
+    !r1.quita &&
+    lleva.length > 1 &&
+    cuenta(r1.id) &&
+    !r1.botellas.length &&
+    /\b(eran?|perdon|digo|equivoq\w*|corri[jg]\w*|en realidad)\b/.test(p.s) &&
+    !SE_SUMA.test(p.s)
+  ) {
+    /* «perdón, las dos de oro»: son todas las que quiere */
+    if (/\bl[ao]s \d+ (?:de |con )*@/.test(p.x) && METAL.includes(r1.id) && !Pedido.cajas.length) {
+      lleva.forEach((id) => Pedido.pon(id, 0));
+      Pedido.pon(r1.id, r1.n);
+      return [`Listo, tu pedido ahora es ${dice(r1.n, r1.id)}.`];
+    }
+    return fija(r1.id, r1.n);
+  }
   /* ── «mejor 2 de oro y una plata», «me equivoqué, son 2 oro» ── */
   const otro = pedidoNuevo();
   if (otro) return otro;
@@ -423,7 +620,8 @@ function cambia(p, frase) {
   )
     return null;
   /* habla de otra cosa: ni producto ni cantidad */
-  if (!/@|\beso\b|\bnormal\b/.test(y) && !/(^| )\d+( |$)/.test(y)) return null;
+  if (!/@|\beso\b|\bnormal\b/.test(y) && !/(^| )\d+( |$)/.test(y))
+    return /^quita\b/.test(y) && Pedido.cajas.length ? duda : null;
   return p.renglones.length || /\b(quita|cambia|menos)\b/.test(y) ? duda : null;
 
   /* dijo el pedido completo: se queda eso y nada más. Las cajas que no menciona no se tiran sin preguntar */
@@ -479,7 +677,9 @@ function cambia(p, frase) {
     if (esCaja(de) || (METAL.includes(de) && !cuenta(de))) {
       const l = Pedido.cajas.filter((c) => (esCaja(de) ? c.tipo == de : c.botella == de) && (!con || c.botella == con));
       if (!l.length) return duda;
-      const van = n1 ? l.slice(-n1) : l;
+      /* «cambia la caja por personalizada» habla de una, aunque lleve seis */
+      const deUna = /(?:^| )(?:la|1|mi|esa) (?:@caja|@pers)\b/.test(p.x) && !/\bl[ao]s\b|\btod[ao]s\b/.test(p.s);
+      const van = n1 ? l.slice(-n1) : deUna && !metal ? l.slice(-1) : l;
       if (metal) {
         if (n2 && n2 != van.length) return duda;
         van.forEach((c) => (c.botella = a));
@@ -512,10 +712,52 @@ function cambia(p, frase) {
   }
 }
 
+/* «todas con plata menos la de Ana, que va con oro rosa», «la de Ana con oro y las demás con plata» */
+const RE_DEL_REPARTO =
+  /^(?:la|las|el|los|de|del|a|en|con|y|e|que|va|van|vaya|vayan|lleva|lleve|lleven|llevan|sea|sean|es|son|quiero|pon|ponle|ponles|mejor|para|pero|menos|excepto|salvo|caja|cajas|botella|botellas|solo|nada|mas|porfa|por|favor|si|no|,|;|\+|1|\d|@caja|@pers|una|don|dona)$/;
+function reparte(p) {
+  const { cajas } = Pedido;
+  if (cajas.length < 2 || !/@(?:plata|oro|rosa)/.test(p.x) || /\b(?:agreg\w*|quit\w*|otra|suma\w*)\b/.test(p.s))
+    return null;
+  const conNombre = cajas.filter((c) => c.texto).sort((a, b) => b.texto.length - a.texto.length);
+  let x = ` ${p.x} `;
+  conNombre.forEach((c, i) => (x = x.replaceAll(` ${limpia(c.texto)} `, ` ¶${i} `)));
+  x = x.replace(
+    / (?:tod[ao]s?(?: las)?|las demas|los demas|el resto|las otras|la otra|las que (?:faltan|quedan)) /g,
+    ' ¶r ',
+  );
+  const w = x.trim().split(/\s+/);
+  if (w.some((q) => !/^(?:¶(?:\d+|r)|@(?:plata|oro|rosa))$/.test(q) && !RE_DEL_REPARTO.test(q))) return null;
+  /* se lee de izquierda a derecha: quién, y luego con qué; o al revés, «plata para todas» */
+  const van = new Map(),
+    alReves = w.find((q) => /^(?:¶|@(?:plata|oro|rosa)$)/.test(q))[0] == '@';
+  let quien = [],
+    con = null;
+  for (const q of w) {
+    if (q[0] == '¶') {
+      if (alReves) van.set(q, con);
+      else quien.push(q);
+    } else if (/^@(?:plata|oro|rosa)$/.test(q)) {
+      con = q.slice(1);
+      quien.forEach((k) => van.set(k, con));
+      quien = [];
+    }
+  }
+  if (quien.length || van.size < 2) return null;
+  const suyas = [...van.keys()].filter((k) => k != '¶r').map((k) => conNombre[+k.slice(1)]);
+  cajas.forEach((c) => !suyas.includes(c) && van.has('¶r') && (c.botella = van.get('¶r')));
+  suyas.forEach((c) => (c.botella = van.get(`¶${conNombre.indexOf(c)}`)));
+  const dicho = [...van]
+    .filter(([k]) => k != '¶r')
+    .map(([k, id]) => `«${conNombre[+k.slice(1)].texto}» con ${producto(id).n}`);
+  if (van.has('¶r')) dicho.push(`las demás con ${producto(van.get('¶r')).n}`);
+  return [`Listo: ${juntaY(dicho)}.`];
+}
+
 /* «las dos de oro», «ambas con plata», cuando ya llevaban otra cosa */
 function lasDos(p) {
   const m = p.x.match(
-    /^(?:que )?(?:las|los) (\d+) (?:(?:con|de|en|sean?|son|van?|quiero|botellas?|mejor|la|el) )*@(plata|oro|rosa)(?: (?:porfa|por favor|gracias))?$/,
+    /^(?:(?:no|perdon|mejor|digo|que|,) )*(?:las|los) (\d+) (?:(?:lleven|traigan|con|de|en|sean?|son|van?|quiero|botellas?|mejor|la|el) )*@(plata|oro|rosa)(?: (?:porfa|por favor|gracias))?$/,
   );
   if (!m || Pedido.sinBotella().length) return null;
   const { cajas } = Pedido,
@@ -525,7 +767,8 @@ function lasDos(p) {
     cajas.forEach((c) => (c.botella = m[2]));
     return [`Listo, las ${n} cajas van con la ${producto(m[2]).n}.`];
   }
-  if (!cajas.length && Pedido.piezas() == n) {
+  /* «no, perdón, las dos oro»: las sueltas, aunque también lleve una caja */
+  if (cajas.length != n && Pedido.piezas() - cajas.length == n) {
     sueltas.forEach((k) => Pedido.pon(k, 0));
     Pedido.pon(m[2], n);
     return [`Listo, las ${n} son ${producto(m[2]).n}.`];

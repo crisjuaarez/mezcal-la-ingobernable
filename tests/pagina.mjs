@@ -141,7 +141,7 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   const href = decodeURIComponent(await p.getAttribute('#waCab', 'href'));
   revisa(
     'cierre: el WhatsApp de arriba lleva el pedido',
-    href.includes('2 × Oro 24K') && href.includes('Calle Hidalgo 45'),
+    href.includes('2 × Oro 24K') && href.includes('Va para: Toluca') && href.includes('sin confirmar'),
     href,
   );
   await p.click('#barra button');

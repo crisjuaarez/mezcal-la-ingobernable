@@ -175,6 +175,11 @@ const Pedido = (() => {
         ultimo = r.id;
       }
     }
+    /* lo que se va a grabar se repite en palabras: es lo que no se puede corregir después */
+    const dicen = p.renglones.filter((r) => r.id == 'pers' && !r.quita).flatMap((r) => r.textos.filter(Boolean));
+    const k = hechos.indexOf(`Agregué ${di(sumadas.pers, 'pers')}.`);
+    if (k >= 0 && dicen.length && dicen.length < 7)
+      hechos[k] = `Agregué ${di(sumadas.pers, 'pers')} (${juntaY([...new Set(dicen)].map((x) => `«${esc(x)}»`))}).`;
     return hechos;
   }
 
@@ -193,6 +198,7 @@ const Pedido = (() => {
     if (!ed) return false;
     botellas[ed]--;
     mete(tipo, 1, ed);
+    cajas[cajas.length - 1].deSuelta = true; // si luego quita la caja, la botella se queda
     ultimo = tipo;
     return ed;
   };
@@ -207,7 +213,7 @@ const Pedido = (() => {
         .forEach((c) => {
           const d = [
             `botella ${c.botella ? producto(c.botella).n : 'por elegir'}`,
-            tipo == 'pers' ? (c.texto ? `dice «${c.texto}»` : 'texto por definir') : '',
+            tipo == 'pers' ? (c.texto ? `dice «${c.texto}»` : 'texto por definir') : c.para ? `para ${c.para}` : '',
           ]
             .filter(Boolean)
             .join(', ');
@@ -247,6 +253,10 @@ const Pedido = (() => {
     get ultimo() {
       return ultimo;
     },
+    quitaCaja(c) {
+      const i = cajas.indexOf(c);
+      if (i >= 0) cajas.splice(i, 1);
+    },
     foto: () => ({ botellas: { ...botellas }, cajas: cajas.map((c) => ({ ...c })), ultimo, piezas: piezas() }),
     restaura(f) {
       vacia();
@@ -259,6 +269,7 @@ const Pedido = (() => {
           tipo: c.tipo,
           botella: METAL.includes(c.botella) ? c.botella : null,
           texto: String(c.texto || '').slice(0, 60),
+          ...(c.para ? { para: String(c.para).slice(0, 40) } : {}),
         }));
       ultimo = f.ultimo || null;
     },

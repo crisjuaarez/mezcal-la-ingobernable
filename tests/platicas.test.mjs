@@ -5,12 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { JS, codigo, globales } from './motor.mjs';
 
-const JS = new URL(process.env.SITIO || '../public/js/', import.meta.url);
 const FIJAS = new URL('platicas.json', import.meta.url);
-const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js']
-  .map((f) => readFileSync(new URL(f, JS), 'utf8'))
-  .join('\n');
 
 /* siempre es 27 de diciembre de 2026: las respuestas sobre fechas no dependen del día en que corra la prueba */
 const resultado = (platica) => {
@@ -82,4 +79,14 @@ test('index.html y datos.js dicen los mismos precios', () => {
     assert.match(datos, new RegExp(`"price":"?${p.$}(\\.00)?"?[,}]`), `JSON-LD: falta ${p.n} ${p.$}`);
   }
   assert.ok(fijo.includes('$' + c.N_.envio), 'noscript: falta el envío');
+});
+test('ningún script repite un nombre global de otro, y la página los carga todos', () => {
+  const html = readFileSync(new URL('../index.html', JS), 'utf8');
+  const archivos = [...html.matchAll(/<script src="js\/([\w]+)\.js"/g)].map((m) => m[1]);
+  assert.ok(archivos.length > 15);
+  const todos = globales(archivos);
+  assert.deepEqual(
+    todos.filter((n, i) => todos.indexOf(n) != i),
+    [],
+  );
 });

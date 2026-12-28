@@ -1,0 +1,588 @@
+/* ───────── 9. Charla: lo que la gente escribe en un chat y no es comprar ni preguntar por el mezcal ─────────
+   Esperar, quejarse, pedir una foto, agradecer, probar si alguien contesta. Son pares [reconoce, contesta].
+   `ANTES` se revisa primero, porque estas frases traen palabras que también son temas de venta («mándame una foto de la caja»).
+   `DESPUES` es la red final, antes de decir «no te entendí». Ninguna de estas respuestas mueve el pedido. */
+
+const verPedido = () => (Pedido.piezas() ? ['Ver mi pedido'] : ['¿Cuánto cuesta?', '¿Cómo lo hacen?']);
+const conPedido = (si, no) => (Pedido.piezas() ? si : no);
+let foco = null; // lo que estaba viendo en el turno anterior
+const hayFoco = () => !!(foco && foco.renglones);
+const otrasEdiciones = (id) => METAL.filter((k) => k != id).map(producto);
+
+/* preguntas válidas cuyo dato todavía no confirma la marca: se nombra lo que falta en vez de un «no sé» a secas */
+const POR_CONFIRMAR = [
+  [
+    /\bpremi(?:o|os|ad[ao]s?)\b|\bmedallas?\b|reconocimient|\bconcurso/,
+    'Premios o reconocimientos',
+    'premios',
+    'si han ganado y cuáles',
+  ],
+  [
+    /\bcalori|\bazucar(?:es)?\b|carbohidrat|\bgluten\b|nutricional|\bketo\b/,
+    'Calorías, azúcares y gluten',
+    'nutricion',
+    'información nutrimental',
+  ],
+  [
+    /\bgranel\b|\bgarraf\w*|\bmaquila\w*|marca (?:propia|blanca)|\ba litro\b/,
+    'Venta a granel, garrafas o maquila',
+    'granel',
+    'si lo manejan',
+  ],
+  [
+    /\bcupon(?:es)?\b|codigo de descuento|primera compra|programa de puntos/,
+    'Cupones o descuento de primera compra',
+    'cupones',
+    'si hay',
+  ],
+  [
+    /\bsilvestre\b|\bcultivad[ao]s?\b|\breforest\w*|\bcomunidad(?:es)?\b/,
+    'Si el maguey es silvestre o cultivado, y el trabajo con la comunidad',
+    'origenMaguey',
+    'cómo lo manejan',
+  ],
+  [
+    /etiqueta.*\b(?:metal|papel|material|hecha)\b|reutiliz\w*/,
+    'Material de la etiqueta y del envase',
+    'etiqueta',
+    'material y si se reutiliza',
+  ],
+  [
+    /\bemojis?\b|\bsimbolos?\b|\bdibujos?\b|\bcorazon(?:es|cito)?\b/,
+    'Símbolos o dibujos en la placa',
+    'simbolos',
+    'si se pueden grabar',
+  ],
+  [
+    /\b(?:ver|mand\w*|ensen\w*|muestr\w*)\b.*\b(?:como queda|como quedaria|antes de (?:enviar|mandar))\b|como queda(?:ria)? antes/,
+    'Ver el grabado antes del envío',
+    'muestraGrabado',
+    'si mandan foto antes de enviarlo',
+  ],
+  [
+    /\b(?:que|cual) (?:tipo de )?letra\b|en que letra|tipografia|\blaser\b|a mano\b.*\bgrab|\bgrab\w* a mano\b/,
+    'Tipo de letra y acabado de la placa',
+    'acabadoPlaca',
+    'cómo se graba y con qué letra',
+  ],
+  [
+    /\bdiscret\w*|\bcomo (?:viene|va|llega) empacad\w*|\bempaque\b|bien protegid\w*/,
+    'Cómo va empacada para el envío',
+    'empaque',
+    'empaque de envío',
+  ],
+];
+
+const ANTES = [
+  ...POR_CONFIRMAR.map(([re, que, clave, falta_]) => [
+    re,
+    (p) =>
+      p.pregunta && !p.renglones.some((r) => r.claro) && !p.textos.length
+        ? {
+            t: [`${que}: ${dato(clave, falta_)}.${pidelo(clave, 'Pregúntalo por WhatsApp.')}`],
+            c: pregunta(clave),
+            q: ['¿Cuánto cuesta?', '¿Cómo lo hacen?'],
+          }
+        : null,
+  ]),
+  /* «¿tienen sin alcohol?» */
+  [
+    /\bsin alcohol\b/,
+    () => ({
+      t: ['Todo lo que vendemos es mezcal, y el mezcal lleva alcohol. Es solo para mayores de 18.'],
+      q: ['¿Cuántos grados tiene?', '¿Cuánto cuesta?'],
+    }),
+  ],
+  /* «¿y si me equivoco en el nombre?» */
+  [
+    /\bsi (?:me equivoco|lo escribo mal|escribo mal|pongo mal)\b/,
+    (p) => (/nombre|letra|texto|grab|escrib/.test(p.s) ? R.cambiar_nombre(p.s, p) : null),
+  ],
+  /* «¿puedo mandar a dos direcciones?» */
+  [
+    /\b(?:dos|varias|distintas|diferentes|otras|\d+) (?:direcciones|ciudades|lugares|domicilios|destinos|casas)\b/,
+    (p) =>
+      p.pregunta
+        ? {
+            t: [
+              `Un pedido lleva un solo envío, de ${$(N.envio)}. A varias direcciones: ${dato('variosEnvios', 'costo con varios destinos')}.${pidelo('variosEnvios', 'Escríbelas y te lo confirman por WhatsApp.')}`,
+            ],
+            c: pregunta('variosEnvios'),
+            q: verPedido(),
+          }
+        : null,
+  ],
+  /* «no me gusta la plata» */
+  [
+    /\b(?:no (?:me |nos |le )?(?:gusta\w*|convence\w*|late|agrada\w*|quiero nada de)|odio|detesto)\b.*@(plata|oro|rosa)|@(plata|oro|rosa) (?:esta|es|se ve|se me hace) (?:muy |bien |medio )?(?:fe[ao]|horribl\w*|corrient\w*|naco|naca)\b/,
+    (p, m) => {
+      if (/\bmejor\b/.test(p.x.slice(0, p.x.lastIndexOf('@')))) return null; // «no me convence, mejor la Plata»
+      const id = m[1] || m[2],
+        otras = otrasEdiciones(id);
+      const t = `Va, la ${producto(id).n} no. Quedan la <b>${otras[0].n}</b>, ${px(otras[0])}, y la <b>${otras[1].n}</b>, ${px(otras[1])}.`;
+      return Pedido.cuenta(id)
+        ? { t: [t, '¿La cambio en tu pedido?'], q: otras.map((o) => `Cambia ${producto(id).n} por ${o.n}`) }
+        : { t: [t], q: otras.map((o) => `Quiero una ${o.n}`) };
+    },
+  ],
+  /* «dame un segundo», «al rato te digo», «lo consulto con mi esposa» */
+  [
+    /\b(?:dame|deme|me das|regalame|esper\w*|aguant\w*|permiteme) (?:me )?(?:un |1 |otr[oa] |unos |\d+ )?(?:segund\w*|minut\w*|moment\w*|chance|chanza|rat\w*|tantito)|^(?:(?:no|ay|oye|,) )*(?:esper|aguant)(?:a|ame|ate|en|enme)?(?: tantito| un poco)?$|\b(?:ahorita|orita|al rato|luego|despues|mas tarde|manana|otro dia|en un \w+|en \d+ minutos|a l[ao]s? \d+)\b.*\b(?:te|les|lo|la|veo|vemos|reviso|regreso|vuelvo|marco|hablo)\b|\bte (?:aviso|digo|escribo|marco|confirmo|hablo|busco)\b|\bdeja(?:me)? (?:le |lo |la )?(?:pregunt\w*|veo|ver|reviso|revisar|chec\w*|consult\w*|pienso|pensar\w*)|\bando en\b|\bvoy a (?:ver|pensar\w*|consult\w*|preguntar\w*|checar\w*)\b|\bmejor otro dia\b|\blo voy a (?:ver|pensar|platicar)|\bconsultarlo\b/,
+    (p) => (/manej/.test(p.s) ? R.manejar() : R.lo_pienso()),
+  ],
+  /* «los nombres te los paso luego», «aún no sé qué va a decir» */
+  [
+    /\b(?:nombres?|letras|textos?|frase|que (?:va a decir|van a decir|ponerle|ponerles|diga))\b.*\b(?:luego|despues|al rato|manana|mas tarde|te l[oa]s? (?:paso|mando|digo|doy|confirmo))\b|\b(?:luego|despues|al rato|manana|mas tarde)\b.*\b(?:nombres?|letras|textos?|frase)\b|\b(?:todavia|aun) no (?:se|tengo|decid\w*|defin\w*)\b.*\b(?:nombres?|letras|textos?|frase|diga|poner\w*)\b/,
+    (p) =>
+      p.textos.length || (!Pedido.piezas() && !p.renglones.length) || p.renglones.length
+        ? null
+        : {
+            t: [
+              'Va, sin prisa. Cuando los tengas, escríbelos aquí o en la caja del pedido; también los puedes mandar por WhatsApp.',
+            ],
+            c: ['pedido'],
+          },
+  ],
+  /* «¿se le puede poner la fecha también?» */
+  [
+    /\b(?:pued\w*|se le|lleva\w*|cabe\w*|tambien)\b.*\b(?:pon\w*|grab\w*|agreg\w*|llev\w*|cab\w*|escrib\w*)\b.*\b(?:fecha|ano|edad|apellidos?|iniciales)\b/,
+    (p) => {
+      if (!p.pregunta || p.renglones.length) return null;
+      if (/\bfecha\b/.test(p.s) && Pedido.cajas.filter((c) => c.texto).length == 1) {
+        hilo = { fechaEnCaja: true };
+        return { t: ['Sí, junto al nombre. ¿Qué fecha? Escríbela tal como quieres que quede.'], q: [] };
+      }
+      return {
+        t: [
+          `Sí: en la caja personalizada va el texto que me digas, también con fecha o apellido. Largo máximo: ${dato('maxLetras', 'cuántas letras caben')}. Dímelo tal como quieres que quede.`,
+        ],
+        q: Pedido.cuenta('pers') ? ['Ver mi pedido'] : ['Quiero la personalizada'],
+      };
+    },
+  ],
+  /* «ponle un moño», «agrega una nota», «lo quiero envuelto» */
+  [
+    /\b(?:monos?|listones|liston|lazos?|tarjet(?:a|ita)|notas?(?! de (?:cata|sabor))|(?<!\b(?:en|la|a la) )carta|cartita|envolv\w*|envuelt\w*|envuelv\w*|papel de regalo|globos?|flores)\b(?!.*(?:credito|debito|pag))(?<!(?:con|aceptan|aceptas|acepta|reciben|recibes|cobran|manejan|por|la|de) tarjeta)|\b(?:agrega|pon|ponle|mand\w*|incluy\w*)\b.*\b(?:mensaje|dedicatoria|bolsa)\b/,
+    (p) => {
+      /* «una Oro Rosa y si se puede con un moño»: la botella también la pidió */
+      const pide =
+        /^(?:(?:quiero|dame|me das|necesito|serian?|solo|,) )*(\d+) (?:botellas? (?:de )?)?@(plata|oro|rosa|caja|pers)\b/.exec(
+          p.x,
+        );
+      const pieza = pide && !Pedido.piezas() && +pide[1] <= TOPE && uno(pide[2], +pide[1]);
+      if (pieza) hilo = { renglones: [pieza], cotizo: true };
+      const suya = pieza && `${pieza.n} ${producto(pieza.id).n}`;
+      return {
+        t: [
+          `Moño, tarjeta o envoltura: ${dato('envoltura', 'si agregan moño, tarjeta o envoltura')}. Lo que sí te confirmo es la caja personalizada, que lleva el nombre o las letras que quieras.`,
+          pieza && `¿Agrego ${suya} a tu pedido mientras lo preguntas?`,
+        ].filter(Boolean),
+        c: pregunta('envoltura'),
+        q: [pieza ? `Sí, agrega ${suya}` : 'Quiero la personalizada', ...conPedido(['Ver mi pedido'], [])],
+      };
+    },
+  ],
+  /* «la recibe el portero», «y si no estoy en casa» */
+  [
+    /\b(?:recib[aei]\w*|portero|vigilant\w*|vigilancia|caseta|timbre|de parte de|no (?:estoy|voy a estar|estare) en (?:mi |la )?casa|dejen\w*|dejarl[ao]|quien l[ao] recibe)\b(?!.*\b(?:dinero|pago|transferencia)\b)|\bque (?:llegue\w*|me avisen|no se note|toquen?)\b|\bdiscret\w*\b/,
+    (p, m, orig) => {
+      if (
+        /\bpag\w*|efectivo|tarjeta|contra ?entrega/.test(p.s) ||
+        p.fecha ||
+        /\b(?:cuando|cuanto|tarda\w*|antes|tiempo)\b/.test(p.s)
+      )
+        return null;
+      if (p.pregunta || !Pedido.piezas())
+        return {
+          t: [
+            `Si no estás para recibir: ${dato('recibeOtro', 'si puede recibir otra persona')}. Escribe junto a tu dirección quién la recibe y a qué hora.`,
+          ],
+          c: pregunta('recibeOtro'),
+          q: verPedido(),
+        };
+      datos.indica = orig.trim().replace(/\s+/g, ' ').slice(0, 90);
+      return {
+        t: [`Anotado para la entrega: «${esc(datos.indica)}». Va en el mensaje de tu pedido.`],
+        c: ['pedido'],
+        q: [],
+      };
+    },
+  ],
+  /* «mándame una foto de la caja» */
+  [
+    /\b(?:fotos?|fotografias?|imagen|imagenes|videos?|catalogo)\b(?!.*\b(?:reales?|de verdad|son de)\b)|\b(?:como se ve|me ensenas?|ensename|quiero ver|muestrame|me muestras?)\b.*(?:@|\bbotellas?\b)/,
+    (p) => {
+      const caja = p.renglones.some((r) => esCaja(r.id)) || /\bcajas?\b/.test(p.s);
+      if (p.renglones.length == 1 && !p.renglones[0].quita)
+        hilo = { renglones: [uno(p.renglones[0].id)], cotizo: true };
+      return {
+        t: [
+          `Aquí ${caja ? 'están las cajas' : 'la tienes'}, en 3D y hecha${caja ? 's' : ''} a partir del producto. Las fotos reales están en Instagram, <b>@${N.instagram}</b>.`,
+        ],
+        c: [caja ? 'regalo' : 'hojuelas:' + deEdicion(p)],
+        q: ['¿Cuánto cuesta?', '¿Qué trae la caja?'],
+      };
+    },
+  ],
+  /* «¿venden solo los caballitos?», «¿tienen gorras?» */
+  [
+    /\b(?:venden|vendes|tienen|hay|manejan)\b.*\b(?:camiset\w*|playera\w*|gorra\w*|sombrer\w*|cigar\w*|hielos?|refresc\w*|cervez\w*|ron|vodka|whisky|ginebra|vinos?|termos?|tazas?|naranjas?|sal)\b|\b(?:llavero|caballitos?|vasos?|botana)\b.*\b(?:aparte|suelt[ao]s?|sol[ao]s?|por separado)\b|\bvenden sol[ao]s? (?:el |los |las )?(?:llavero|caballitos?|vasos?|botana)/,
+    () => ({
+      t: [
+        `Aquí solo hay mezcal: tres botellas y dos cajas de regalo. Llavero y caballitos por separado: ${dato('sueltos', 'si se venden aparte')}.`,
+      ],
+      c: pregunta('sueltos'),
+      q: ['¿Qué trae la caja?', '¿Cuánto cuesta?'],
+    }),
+  ],
+  /* «ah, pero sin acento», «con mayúscula» */
+  [
+    /^(?:(?:ah|pero|va|con|sin|y|en|ok|,) )*(?:sin|con|en) (?:el |la |los |las )?(?:acento|acentos|tilde|tildes|mayuscul\w*|minuscul\w*|h|z|s|k|c|doble \w+)$/,
+    () => {
+      const c = Pedido.cajas.filter((q) => q.tipo == 'pers' && q.texto).pop();
+      return c
+        ? {
+            t: [`Se graba tal como está escrito: «${esc(c.texto)}». Si algo va distinto, corrígelo en la tarjeta.`],
+            c: ['pedido'],
+            q: [],
+          }
+        : null;
+    },
+  ],
+  /* «mándalas a mi casa», «no, mejor todo a la mía» */
+  [
+    /^(?:(?:no|mejor|todo|todas|ok|va|,) )*a (?:la mia|mi casa|mi domicilio|mi direccion)$|\b(?:mand|envi|llev|traig|tra|dej|entreg)\w*\b.*\b(?:mi|la|nuestra) (?:casa|domicilio|direccion|trabajo|oficina|depa\w*|negocio)\b/,
+    (p) =>
+      !p.pregunta && !p.ciudad && !/@/.test(p.x)
+        ? {
+            t: ['Va. Escríbeme calle, número, colonia, ciudad y código postal, y lo pongo en tu pedido.'],
+            c: ['pedido'],
+            q: [],
+          }
+        : null,
+  ],
+  /* «al mismo domicilio» */
+  [
+    /\b(?:mism[oa]|misma) (?:domicilio|direccion|lugar)\b|\bdonde siempre\b|\bla (?:direccion )?de siempre\b/,
+    (p) =>
+      datos.direccion || p.direccion
+        ? null
+        : {
+            t: ['No guardo pedidos anteriores. Escríbeme la dirección y la pongo en este.'],
+            c: conPedido(['pedido'], []),
+            q: [],
+          },
+  ],
+  /* «cambio de opinión», «me arrepentí» */
+  [
+    /\bcambi\w* de (?:opinion|idea)\b|^(?:ya )?me arrepenti$/,
+    () =>
+      conPedido(
+        {
+          t: ['Va, sin problema. ¿Cambio algo o lo quito?'],
+          c: ['pedido'],
+          q: ['Vacía mi pedido', '¿Qué diferencia hay?'],
+        },
+        R.lo_pienso(),
+      ),
+  ],
+  /* «no quiero caja», «solo la botella» */
+  [
+    /^(?:(?:no|yo|,) )*(?:no quiero (?:la |una |con )?caja|sin (?:la )?caja|(?:solo|nada mas|nomas|solamente) (?:quiero )?(?:la |las |una )?botellas?(?: sola)?)$/,
+    () => {
+      if (Pedido.piezas()) return null;
+      hilo = { sueltas: 1 };
+      return { t: ['Va, la botella sola. ¿Cuál?'], c: ['precios'], q: METAL.map((k) => `Quiero una ${producto(k).n}`) };
+    },
+  ],
+  /* «bueno, mándenlo», sin haber dicho qué */
+  [
+    /^(?:(?:bueno|va|ok|si|pues|ya|entonces|,) )*(?:mand|envi)\w*(?: porfa| por favor)?$/,
+    () => {
+      if (Pedido.piezas()) return R.pedido();
+      if (hayFoco()) return null;
+      hilo = { sueltas: 1 };
+      return { t: ['Va. ¿Cuál te mando?'], c: ['precios'], q: [] };
+    },
+  ],
+  /* «mándame lo de siempre», «lo mismo que la vez pasada» */
+  [
+    /\blo de siempre\b|\blo mismo (?:que|de) (?:la (?:vez|ocasion) (?:pasada|anterior)|siempre|antes|la otra vez|ayer)\b|\bcomo la (?:vez pasada|otra vez)\b/,
+    () => ({
+      t: ['Aquí no guardo pedidos anteriores. Dime cuál y cuántas, y te hago la cuenta.'],
+      c: ['precios'],
+      q: [],
+    }),
+  ],
+  /* «no no no» */
+  [
+    /^(?:no ?,? ?){2,}$/,
+    () =>
+      Pedido.piezas()
+        ? { t: ['Va. ¿Qué cambio?'], c: ['pedido'], q: [] }
+        : { t: ['Va, no agrego nada.'], q: ['¿Cuánto cuesta?'] },
+  ],
+  /* «¿y tú qué tomas?», «eres guapa» */
+  [
+    /\btu que (?:tomas|bebes|prefieres)\b|\bcual (?:tomas|te gusta)\b|\beres (?:muy |bien )?(?:guap|bonit|lind|hermos|simpatic|inteligent|amable|chid)[ao]\b|^(?:brava ?,? )?te (?:quiero|amo)$|\btienes novi[ao]\b/,
+    (p) => ({
+      t: [
+        /tomas|bebes|prefieres|te gusta/.test(p.s)
+          ? 'Soy un programa, así que no tomo. Si es tu primera, empieza por la Plata, la de mejor precio.'
+          : 'Gracias. Soy un programa, pero el mezcal sí es de verdad. ¿Cuál te preparo?',
+      ],
+      c: [Pedido.piezas() ? 'pedido' : 'precios'],
+      q: [],
+    }),
+  ],
+  /* «¿y si quito las 4 Rosa?» → «déjalas» */
+  [
+    /^(?:(?:no|mejor|si|,) )*dej(?:a|al[ao]s?|em[oa]sl[ao]s?)(?: asi| como estan?)?$/,
+    () => (Pedido.piezas() ? { t: ['Va, tu pedido sigue igual.'], c: ['pedido'], q: [] } : null),
+  ],
+  /* cambió algo y lo confirma: «hazlo», «así hazlo» */
+  [
+    /^(?:(?:si|ok|va|asi|por favor|,) )*(?:hazl[oa]|adelante|cambial[oa])(?: por favor| porfa| asi)?$/,
+    (p) =>
+      anterior && Pedido.piezas() && !Object.keys(hilo).length
+        ? { t: [`Ya está hecho. Tu pedido, ${conEnvio()}`], c: ['pedido'], q: [] }
+        : null,
+  ],
+  /* «la otra así nomás», «las demás sin caja», «y la última sin nada» */
+  [
+    /^(?:y )?(?:la|las|el|los) (?:otr[ao]s?|demas|ultima) (?:va |van |que vaya |que vayan )?(?:asi|igual|suelt[ao]s?|normal(?:es)?|sin (?:caja|nombre|nada|letras))(?: nomas| nada mas| normal)?$/,
+    (p) => (Pedido.piezas() ? { t: ['Va, así queda.'], c: ['pedido'], q: [] } : null),
+  ],
+  /* «bueno, confío» */
+  [
+    /^(?:(?:bueno|ok|va|esta bien|,) )*(?:te |les )?confio(?: en (?:ti|ustedes|tu palabra))?$/,
+    () => ({ t: ['Gracias por la confianza. ¿Cuál te preparo?'], c: [Pedido.piezas() ? 'pedido' : 'precios'], q: [] }),
+  ],
+  /* «quiero la Rosa, pero mi novio dice que mejor Plata» */
+  [
+    /@(plata|oro|rosa)\b.*\bpero (?:mi \w+|el|ella|me) (?:dice\w*|quiere\w*|prefiere\w*|recomend\w*).*@(plata|oro|rosa)\b/,
+    (p, m) => {
+      if (m[1] == m[2]) return null;
+      dosDudas = [m[1], m[2]];
+      hilo = { sueltas: 1 };
+      const [a, b] = dosDudas.map(producto);
+      return {
+        t: [
+          `¿Cuál va: la <b>${a.n}</b>, ${px(a)}, o la <b>${b.n}</b>, ${px(b)}? Adentro cambian las hojuelas, no la botella.`,
+        ],
+        q: [`Quiero una ${a.n}`, `Quiero una ${b.n}`, 'Las dos'],
+      };
+    },
+  ],
+  /* «no, ¿sabes qué?, las dos» */
+  [
+    /^(?:(?:no|mejor|bueno|sabes que|sabe que|ok|va|dame|quiero|,) )*(?:las (?:dos|2)|ambas)(?: pues| entonces| mejor)?$/,
+    (p) => {
+      if (!dosDudas) return null;
+      const faltan = dosDudas.filter((k) => !Pedido.cuenta(k));
+      dosDudas = null;
+      return faltan.length
+        ? agrega(
+            p,
+            faltan.map((k) => uno(k)),
+          )
+        : null;
+    },
+  ],
+  /* «hazme un favor» */
+  [
+    /^(?:oye )?(?:me haces|hazme|haz) (?:un |1 )?(?:favor|paro)$/,
+    () => ({ t: ['Claro. ¿Qué necesitas?'], q: verPedido() }),
+  ],
+];
+
+const DESPUES = [
+  /* «se trabó tu página» */
+  [
+    /\b(?:se )?(?:trab(?:o|a|ad[ao]|ando)|congel(?:o|ad[ao])|cicl\w*)\b|no (?:carga|abre|funciona|jala|hace nada|(?:me |se |le )*(?:aparece|sale|deja|responde))|\bboton\b|(?:pagina|sitio)\b.*\b(?:lent[ao]|falla|error)/,
+    () => ({
+      t: [
+        'Perdón por eso. Vuelve a cargar la página: tu pedido se queda guardado. Si sigue igual, escribe por WhatsApp.',
+      ],
+      c: ['wa'],
+    }),
+  ],
+  /* «nadie me contesta», «llevo 2 días esperando» */
+  [
+    /\b(?:nadie|sin|no) (?:me |nos )?(?:contest\w*|respond\w*)|\bque me contesten\b|\b(?:dias?|horas?|hora|rato)\b.*\b(?:esperando|sin respu\w*|sin respond\w*|sin contest\w*)/,
+    () => ({
+      t: [
+        'Qué pena la espera. Yo no veo los mensajes del equipo desde aquí; escríbeles otra vez con lo que necesitas.',
+      ],
+      c: ['caso'],
+    }),
+  ],
+  /* «¿quién me responde?», «¿quién me atiende?» */
+  [
+    /\bquien (?:me |nos )?(?:respond\w*|contest\w*|atiend\w*|resuelv\w*|ayud\w*)|\bcon quien (?:me quejo|lo veo|hablo)/,
+    (p) =>
+      p.antes && p.antes.queja
+        ? sigueQueja()
+        : { t: [`Por aquí, yo. Una persona del equipo te contesta en el <b>${N.waTxt}</b>.`], c: ['wa'] },
+  ],
+  /* «no es eso», «lee bien» */
+  [
+    /\bno (?:me |te |le |lo )?(?:entiend\w*|entend\w*|ayud\w*)|\bno (?:es|era|fue) (?:eso|lo que|asi)|\bestas mal\b|\blee bien\b|\bequivocad[ao]\b/,
+    () => R.queja(),
+  ],
+  /* «me equivoqué de chat», «es una prueba» */
+  [
+    /\bequivo\w* de (?:chat|numero|persona)|\bno era para ti\b|\bes una prueba\b|^(?:test|prueba|probando)$/,
+    () => ({ t: ['No pasa nada. Aquí sigo si se te antoja un mezcal.'], q: verPedido() }),
+  ],
+  /* «quiero una cita», «vacantes», «hablar con el dueño» */
+  [
+    /\b(?:cita|correo|e?mail|vacantes?|trabaj\w* (?:con|para)|franquicia|invert\w*|proveedor\w*|explicacion|disculpa|respuesta|gerente|jefe|excepcion|oferta|encargad[ao])\b/,
+    () => ({ t: [`Eso lo ve el equipo. Escribe al <b>${N.waTxt}</b>.`], c: ['pregunta'], q: verPedido() }),
+  ],
+  /* «quiero conocer el palenque», «¿hacen catas?» */
+  [
+    /\b(?:palenque|fabrica|vinata|recorrid\w*|tours?|visit\w*|catas?|degust\w*|muestras?|de prueba|conocer (?:el|la|como|donde))\b/,
+    () => ({
+      t: [
+        `Visitas, catas o muestras: ${dato('visitas', 'si reciben visitas, hacen catas o dan muestras')}. Mientras, aquí puedes ver cómo se hace.`,
+      ],
+      c: ['proceso'],
+      q: verPedido(),
+    }),
+  ],
+  /* «son 3 personas», «somos 5» ya lo ve rinde; aquí va «es para otra persona» */
+  [
+    /\bes para (?:otra persona|alguien|un (?:amigo|cliente)|otr[ao])\b/,
+    () => ({ t: ['¿Es regalo? Hay dos cajas, y la personalizada lleva su nombre.'], c: ['regalo'], q: [] }),
+  ],
+  /* «tengo otra duda», «necesito ayuda» */
+  [
+    /\b(?:dudas?|preguntas?|preguntar\w*|preguntita|consultas?|otra cosa|saber mas|mas informacion|informes|ayuda\w*|orient\w*|cuentame|platicame|una (?:idea|recomendacion|opinion)|un (?:consejo|ejemplo|correo|grito))\b/,
+    () => ({
+      t: ['Dime. De precios, envíos, cajas, pagos o de cómo se hace el mezcal: lo que quieras.'],
+      q: conPedido(
+        ['¿Cuándo llega?', '¿Cómo se paga?', 'Ver mi pedido'],
+        ['¿Cuánto cuesta?', '¿Hacen envíos?', '¿Cuál me recomiendas?'],
+      ),
+    }),
+  ],
+  /* «eso», «correcto» */
+  [/^(?:(?:si|ok|,) )*(?:eso|eso mero|eso es|asi es|asi mero|exacto|correcto|tal cual)$/, () => R.pedido()],
+  /* «quedo atento» */
+  [
+    /\b(?:quedo|estoy|estare) (?:atent[ao]|al pendiente|pendiente|en espera)\b|\bespero (?:respuesta|su respuesta)\b/,
+    () =>
+      conPedido(
+        { t: ['Falta un paso tuyo: manda el pedido por WhatsApp. Ahí te contesta el equipo.'], c: ['pedido'], q: [] },
+        { t: ['Aquí sigo. ¿Qué te sirvo?'], q: verPedido() },
+      ),
+  ],
+  /* «y ahora qué sigue», «¿ya quedó?», «así déjalo» */
+  [
+    /\b(?:que|y) (?:sigue|hago|procede)\b|\bahora que\b|\bya (?:quedo|esta|es todo)\b|\bcomo voy\b|\basi dejal\w*|\basi esta bien\b|^y (?:luego|entonces|ahora)$/,
+    () =>
+      conPedido(
+        {
+          t: ['Solo falta que lo revises y lo mandes por WhatsApp. Ahí te dan la cuenta para transferir.'],
+          c: ['pedido'],
+        },
+        R.comopido(),
+      ),
+  ],
+  /* «ahorita no», «solo preguntaba», «no estoy seguro» */
+  [
+    /\b(?:solo|nada mas|nomas|es|era)(?: estaba| estoy| ando)? (?:pregunt\w*|viendo|curios\w*|mirando|colecciono|checando)|\bcuriosidad\b|\b(?:ahorita|todavia|aun|por ahora) no\b|\bno se\b(?! (?:me|le|te|nos|les)\b)|\bno estoy segur\w*|\btal vez\b|\bquiza\w*|\ba lo mejor\b|\bya vere\b|\botras marcas?\b|\bno tomo\b/,
+    () => ({
+      t: [
+        conPedido(
+          'Sin compromiso. Tu pedido te espera aquí por si te decides.',
+          'Sin compromiso. Mira lo que quieras y aquí sigo.',
+        ),
+      ],
+      q: conPedido(['Ver mi pedido', '¿Cuál me recomiendas?'], ['¿Cuál me recomiendas?', '¿Cómo lo hacen?']),
+    }),
+  ],
+  /* «¿me la guardas?», «apártamela hasta el viernes» */
+  [
+    /\b(?:guard|apart|separ)\w*(?!.*\b(?:refri\w*|congel\w*|frio|datos)\b)/,
+    () => ({
+      t: [
+        `Apartar una pieza: ${dato('apartado', 'si apartan y por cuánto tiempo')}. Se aparta por WhatsApp, no desde aquí: manda tu pedido y pregúntalo ahí.`,
+      ],
+      c: [Pedido.piezas() ? 'pedido' : 'pregunta'],
+      q: [],
+    }),
+  ],
+  /* «le gusta el whisky» */
+  [
+    /\b(?:gust\w*|toma\w*|prefiere)\b.*\b(?:whisk\w*|tequila|ron|vino|cervez\w*|brandy|cognac|conac|vodka|ginebra)\b/,
+    () => ({
+      t: ['Entonces ya sabe tomar algo derecho. Este va a sorbos, sin prisa y sin hielo.', ...R.cual().t],
+      q: ['Quiero una Plata', 'Quiero una caja personalizada'],
+    }),
+  ],
+  /* «el que sea», «escoge tú» */
+  [
+    /\bcon (?:que|cual) (?:botella )?(?:se ve|queda|luce|combina|va)\w* mejor\b|\b(?:el|la|cualquiera)(?: botella| mezcal)? que (?:tu )?(?:sea|quieras|gustes|digas|prefieras|recomiendes)\b|^cualquiera$|\bsorprendeme\b|\b(?:tu )?(?:escoge|elige)(?:me)?(?: tu)?(?: una?| por mi)?$/,
+    () => {
+      if (Pedido.sinBotella().length) return R.cual('botella');
+      hilo = { renglones: [uno('plata')], cotizo: true };
+      return {
+        t: [`Entonces empieza por la <b>Plata</b>, ${px(producto('plata'))}, la de mejor precio. ¿La agrego?`],
+        q: ['Sí, agrega 1 Plata', '¿Qué diferencia hay?'],
+      };
+    },
+  ],
+  /* «no, mejor la otra» */
+  [
+    /^(?:(?:no|ah|mejor|bueno|,) )*(?:la|el) otr[ao]$/,
+    () => {
+      const lleva = Pedido.cajas.length ? Pedido.cajas.map((c) => c.botella) : METAL.filter((k) => Pedido.cuenta(k));
+      return {
+        t: ['¿Cuál de las otras?'],
+        q: METAL.filter((k) => !lleva.includes(k)).map((k) =>
+          Pedido.piezas() ? `Mejor ${producto(k).n}` : `Quiero una ${producto(k).n}`,
+        ),
+      };
+    },
+  ],
+  /* «se me antojó» */
+  [
+    /\bantoj\w*|\bcon ganas\b|\bsed\b/,
+    () => ({ t: ['Eso tiene remedio. ¿Cuál te sirvo?'], c: [Pedido.piezas() ? 'pedido' : 'precios'], q: [] }),
+  ],
+  /* «qué padre», «me gusta la página», «viva Guerrero» */
+  [
+    /\b(?:padr(?:e|es|isim\w*)|chid\w*|bonit\w*|hermos\w*|precios[ao]s?|wow|guau|genial|increibl\w*|(?<!no )me (?:gust[ao]|encant[ao]|late)|impresi\w*|viva|arriba|no manches|orale|amable|lind[ao]s?|abrazo|saludos|felicidades|bendiciones|musica)\b/,
+    () => ({ t: ['Gracias, de parte de Zihuaquio. ¿Qué te sirvo?'], q: verPedido() }),
+  ],
+  /* «es mi primera compra» */
+  [
+    /\bprimera (?:vez|compra)\b/,
+    () => ({ ...R.comopido(), t: ['Qué gusto que empieces por aquí.', ...R.comopido().t] }),
+  ],
+  /* «¿sigues ahí?», «otra vez yo» */
+  [
+    /\botra vez\b|\bsoy yo\b|\bsigues ahi\b|\bhay alguien\b|^(?:estas|bueno|hey|psst)$|\bya te (?:habia )?(?:escrib\w*|escrito)/,
+    () => ({ t: ['Aquí sigo. ¿Qué te sirvo?'], q: verPedido() }),
+  ],
+  /* «ajá», «ya entendí», «en serio» */
+  [
+    /^(?:(?:ah|aja|si|claro|ok|ya|bueno|pues|a|ver|en|serio|de|veras|neta|poco|entiendo|entendi|entendido|veo|vi|que|como|mm+|hm+|eh|oh|y) ?){1,4}$/,
+    () => ({ t: ['¿Te cuento algo más? Puedo hacerte la cuenta o explicarte cómo se hace.'], q: verPedido() }),
+  ],
+];
+/* busca(ANTES, …) → la respuesta de la primera frase que encaje, o null */
+const charla = (tabla, p, orig) => {
+  foco = p.antes;
+  if (p.direccion) return null;
+  const s = p.s.replace(/ ?[,;+] ?/g, ' ').trim(),
+    x = p.x.replace(/ ?[,;+] ?/g, ' ').trim();
+  for (const [re, di] of tabla) {
+    const m = re.exec(s) || re.exec(x);
+    const r = m && di(p, m, orig);
+    if (r) return r;
+  }
+  return null;
+};

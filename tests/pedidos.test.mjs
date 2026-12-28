@@ -2,13 +2,9 @@
    Firma: «2 oro» botellas sueltas · «caja:oro» caja de regalo con Oro · «pers:rosa:Ana» personalizada · «caja:-» sin botella todavía. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { codigo } from './motor.mjs';
 
-const SITIO = process.env.SITIO || new URL('../public/js/', import.meta.url).pathname;
-const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js']
-  .map((f) => readFileSync(SITIO + f, 'utf8'))
-  .join('\n');
 const nueva = () => {
   const c = vm.createContext({});
   vm.runInContext(`${codigo};HOY=()=>new Date(2026,11,27);globalThis.A={responder,Pedido,datos,textoPedido}`, c);

@@ -14,12 +14,12 @@ def hoja(b,ang,L,A,cur,t0,t1):
     for i in range(int(n*.86)):cv2.line(B,tuple((P[i]*S).astype(int)),tuple((P[i+1]*S).astype(int)),255,max(2,int(9*S*(1-t[i])**.6)),cv2.LINE_AA)
 T=np.linspace(0,1,400);C=bez(tallo,T)
 def en(u):i=int(np.clip(u,0,.999)*399);d=C[min(i+4,399)]-C[max(i-4,0)];return C[i],np.degrees(np.arctan2(-d[1],d[0]))
-fu=[.05,.165,.28,.395,.51,.625,.74,.85]
-for i,u in enumerate(fu): # hacia afuera: grandes, de cobre a dorado
-    p,a=en(u);L=(235,262,268,262,250,232,208,176)[i];hoja(p,a+66-2*i,L,(37,41,42,41,39,36,32,27)[i],-44,.10,.62)
-for i,u in enumerate((.245,.36,.475,.59,.71,.83)): # hacia adentro: más chicas y doradas
-    p,a=en(u);hoja(p,a-50+3*i,(168,196,206,190,160,130)[i],(27,31,32,30,26,21)[i],40,.62,1.)
-p,a=en(1);hoja(p,a+4,190,25,14,.55,1.)
+fu=[.03,.215,.40,.585,.77]
+for i,u in enumerate(fu): # hacia afuera: pocas, anchas y abiertas, de cobre a dorado
+    p,a=en(u);hoja(p,a+(47,50,50,47,44)[i],(330,346,346,326,282)[i],(66,70,70,64,53)[i],-(46,50,50,46,40)[i],.04,.55)
+for i,u in enumerate((.135,.32,.505,.69,.865)): # hacia adentro: alternadas, más chicas y doradas
+    p,a=en(u);hoja(p,a-(33,35,37,38,36)[i],(262,286,286,250,196)[i],(44,49,49,43,34)[i],34,.55,1.)
+p,a=en(1);hoja(p,a+4,236,38,14,.55,1.)
 for i in range(399):cv2.line(R,tuple((C[i]*S).astype(int)),tuple((C[i+1]*S).astype(int)),255,int(S*(13-7*T[i])),cv2.LINE_AA);cv2.line(G,tuple((C[i]*S).astype(int)),tuple((C[i+1]*S).astype(int)),int(40+150*T[i]),int(S*(13-7*T[i])))
 r=lambda q:cv2.resize(q,(W,H),interpolation=cv2.INTER_AREA);R,G,B=r(R),r(G),r(B)
 for q in (R,G,B):q[:]=np.maximum(q,q[:,::-1])

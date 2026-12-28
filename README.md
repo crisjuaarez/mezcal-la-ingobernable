@@ -18,19 +18,32 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | Archivo | Qué hace |
 |---|---|
 | `public/js/datos.js` | Objeto `N`: WhatsApp, precios, envío y datos por confirmar |
-| `public/js/texto.js` | Limpia la frase y le saca números, ciudades, dirección, fecha y nombres. No sabe de pedidos |
+| `public/js/texto.js` | Limpia la frase y le saca números, ciudades, dirección y fecha. No sabe de pedidos |
+| `public/js/grabado.js` | Lo que va escrito en la caja: separa el texto de las indicaciones, reconoce nombres y los reparte entre varias cajas |
+| `public/js/sentido.js` | Decide si una frase es para pedir o solo platica, y si contestó que sí a un precio |
 | `public/js/pedido.js` | `Pedido`: botellas, cajas y total. Sin interfaz |
 | `public/js/interprete.js` | `interpreta(frase)`: qué productos, cuántos y con qué nombre |
 | `public/js/cambios.js` | `cambia(p, frase)`: corregir lo que ya se lleva («quita la Plata», «una que sea Oro») |
+| `public/js/directos.js` | Cambios que se entienden de una sola lectura: «ponlas en cajas», «una que diga Mamá», «regresa la Plata». Una función por regla |
 | `public/js/temas.js` | Qué preguntan y qué se contesta |
-| `public/js/brava.js` | Lleva la plática: memoria del turno anterior, deshacer y mensaje de WhatsApp (`responder`, `textoPedido`) |
+| `public/js/charla.js` | Lo que no es venta: esperar, quejarse, pedir una foto, agradecer |
+| `public/js/cuentas.js` | Todo lo que lleva dinero en la respuesta: cotizar, confirmar una pieza, cerrar con el total |
+| `public/js/reparto.js` | Varios nombres para varias cajas: se cuentan antes de anotar y no se tira ninguno |
+| `public/js/hilo.js` | Memoria de la plática: qué se estaba viendo y qué contesta un «sí», «la otra» o «esa» |
+| `public/js/brava.js` | Entrada (`responder`) y orden en que se atiende una frase (`TURNO`) |
+| `public/js/mensaje.js` | El mensaje de WhatsApp y la revisión del grabado (`textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
-| `public/js/escena.js` | Seis tomas con profundidad real (WebGL), videos de la jima, la tahona y el llenado, fuego, humo, burbujas, hojuelas y etiquetas |
+| `public/js/escena.js` | Seis tomas con profundidad real (WebGL), videos de la jima, la tahona, la fermentación y el llenado, fuego, humo, hojuelas y etiquetas |
 | `public/js/datos3d.js` | Generado por Blender: miniaturas y coordenadas proyectadas |
 | `public/js/juego.js` | Minijuego «Vuelo ingobernable» |
 | `tests/brava.test.mjs` | Tabla de pedidos y tabla de respuestas |
 | `tests/pedidos.test.mjs` | Formas de pedir, corregir, grabar un nombre y dar un domicilio, y lo que debe quedar |
+| `tests/conversacion.test.mjs`, `conversacion.json` | Cientos de frases de chat que no deben mover el pedido, dichas en seis momentos de la compra; formas de decir que sí, y pláticas completas |
 | `tests/platicas.test.mjs`, `platicas.json` | Pláticas de punta a punta con su resultado revisado a mano, reglas generales y precios de `index.html` contra `datos.js` |
+| `tests/formas.test.mjs`, `formas.json` | 54 situaciones de compra y cientos de maneras de decir cada una, con lo que debe quedar en el pedido |
+| `tests/preguntas.test.mjs`, `preguntas.json` | Preguntas de clientes: que conteste de lo que le preguntan, o nombre el dato que falta |
+| `tests/frases.test.mjs` | 720 primeras frases armadas al azar (saludo, piezas, para quién, qué va grabado, ciudad y fecha, en cualquier orden): el pedido tiene que quedar como se dijo |
+| `tests/simulacion.test.mjs` | 600 compras al azar de siete turnos contra un modelo de referencia: pedido y total tienen que coincidir en cada turno |
 | `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, cierre por WhatsApp, muchas cajas, deshacer y venta sin la escena |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
@@ -46,23 +59,26 @@ paqueteria: 'texto real'    // «Paquetería: texto real»
 ### Cómo entiende un pedido
 
 ```
-frase → texto.js → interprete.js → cambios.js (si corrige) o Pedido.aplica() (si agrega) → brava.js contesta
+frase → texto.js y grabado.js → interprete.js → sentido.js (¿habla de pedir?)
+      → brava.js recorre TURNO y contesta el primero que sepa:
+        directos.js y cambios.js (corrigen) · hilo.js (sigue lo anterior) · Pedido.aplica() (agrega) · temas.js y charla.js (responde)
 ```
 
-Tres reglas mandan sobre todo lo demás:
+Cuatro reglas mandan sobre todo lo demás:
 
-1. Una pregunta nunca cambia el pedido.
+1. Platicar o preguntar nunca cambia el pedido. `sentido.js` no lista lo que no es un pedido, sino las pocas palabras que sí caben en uno: si sobra una, se pregunta.
 2. Un cambio solo se aplica si se entiende completo; si no, el pedido se queda igual y se pregunta.
 3. Todo cambio se puede deshacer, también los que se hacen con botones.
+4. Lo que se graba se confirma letra por letra antes de pasar a WhatsApp, y si cambia se vuelve a confirmar.
 
-Si una frase real se entiende mal, agrégala a `tests/platicas.json`, corrige y corre `ACTUALIZA=1 npm test`. Revisa el diff del archivo antes de guardarlo: es el contrato de lo que Brava cobra y dice.
+Si una frase real se entiende mal, agrégala a `tests/conversacion.json` (o la plática completa a `tests/platicas.json`), corrige y corre `ACTUALIZA=1 npm test`. Revisa el diff del archivo antes de guardarlo: es el contrato de lo que Brava cobra y dice.
 
 ### Conectar un modelo de IA
 
 Brava responde con reglas locales, sin red. Para usar un modelo, sustituye `responder(texto)` y conserva su forma de salida:
 
 ```js
-{ t: ['párrafos en HTML'], c: ['precios' | 'regalo' | 'pedido' | 'proceso' | 'hojuelas:oro' | 'pregunta' | 'wa'], q: ['sugerencias'], d: ['texto después de las tarjetas'] }
+{ t: ['párrafos en HTML'], c: ['precios' | 'regalo' | 'pedido' | 'proceso' | 'hojuelas:oro' | 'pregunta' | 'caso' | 'wa'], q: ['sugerencias'], d: ['texto después de las tarjetas'] }
 ```
 
 `t` y `d` se insertan como HTML: escapa con `esc()` todo lo que venga del modelo o del cliente. La llave del modelo va en un backend, nunca en este sitio.

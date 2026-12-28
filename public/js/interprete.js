@@ -8,6 +8,8 @@ const simbolos = (s) =>
   cuentas(
     numeros(
       s
+        /* «Santa Rosa», «Villa Oro»: es un lugar */
+        .replace(/\b(santa|villa|colonia|col|barrio|rancho|fraccionamiento|fracc) (rosa|plata|oro)\b/g, ' $1 lugar ')
         /* «la caja de $2,100», «la de 800»: el precio dice cuál es */
         .replace(
           /\b(cajas?|botellas?|las?|una) (?:de|que cuesta|que vale) (?:\$ ?)?(\d{3,4})\b(?: pesos)?/g,
@@ -20,7 +22,13 @@ const simbolos = (s) =>
           const con = N.prod.filter((p) => p.$ == $);
           return con.length == 1 ? `${n} @${con[0].id} ` : todo;
         })
-        .replace(/^(?:la|las|el|una) de regalo\b/, ' caja ')
+        .replace(/\b(?:la|una) grabada\b|\bla (?:de|del|con) (?:el )?nombre\b/g, (todo) =>
+          Pedido.cuenta('pers') ? todo : ' la @pers ',
+        )
+        .replace(/\bcajas? mas (?:car[ao]s?|complet[ao]s?|fin[ao]s?)\b/g, ' @pers ')
+        .replace(/\bbotellas? mas (?:barat|economic)[ao]s?\b/g, ' @plata ')
+        .replace(/^((?:(?:ok|va|bueno|mejor|no|si|entonces|,) )*)(?:la|las|el|una) de regalo\b/, '$1 caja ')
+        .replace(/\bla (?:de con|que lleva|que trae|que es con) (?:el |mi |su |un )?(?:nombre|letras)\b/g, ' la @pers ')
         .replace(/\$ ?\d[\d,]*/g, ' ')
         .replace(/\b(\d+) ?x\b/g, ' $1 ')
         .replace(/\bx ?(\d+)\b/g, ' x $1 ')
@@ -31,13 +39,19 @@ const simbolos = (s) =>
           /caja/.test(s) ? todo : `${n} oro`,
         )
         .replace(/\b(sin|no|nada de) (quiero )?per[sz]onali[sz]\w*/g, ' normal ')
+        /* «una de 750» es el tamaño, no 750 botellas */
+        .replace(/\bde (?:a )?750\b(?! ?pesos)/g, ' ')
         .replace(
           /\b\d+ ?(ml|mililitros|litros?|anos|ano|grados?|dias|horas|hrs|pesos|cm|km|minutos|semanas|meses)\b/g,
           ' ',
         )
+        /* «la de 24K»: así se llama la Oro */
+        .replace(/\b(la|el|una|1) (?:de )?(?:24|veinticuatro) ?(?:k|kilates|quilates)\b/g, '$1 oro ')
         .replace(/\b(24|veinticuatro) ?(k|kilates|quilates)\b/g, ' ')
+        /* «una botella con caja y nombre» */
+        .replace(/\bcaja (?:y|con|que lleve) (?:el |su |un )?nombre\b(?! §)/g, 'caja personalizada')
         .replace(
-          /\b(cajas?|estuches?|regalos?|paquetes?)( de regalo)?( de madera)?( esas?| la| que es)? ?(per[sz]onali[sz]ad[ao]s?|con (el |mi |su |un |tu )?(nombres?|letras?|iniciales)|grabad[ao]s?)\b/g,
+          /\b(cajas?|estuches?|regalos?|paquetes?)( de regalo)?( de madera)?( esas?| la| que es| extra| adicional| mas| aparte)? ?(per[sz]onali[sz]ad[ao]s?|con (?:la |una )?placa|con (el |mi |su |un |tu )?(nombres?|letras?|iniciales)|grabad[ao]s?)\b/g,
           ' @pers ',
         )
         .replace(/\bper[sz]onali[sz]\w*\b/g, ' @pers ')
@@ -46,15 +60,22 @@ const simbolos = (s) =>
         .replace(/\b(oros?|dorad[ao]s?|amarill[ao]s?|gold|orro)\b/g, ' @oro ')
         .replace(/\b(cajas?|estuches?)( de regalo)?( de madera)?( normal(es)?| sencillas?| sin nombre)?\b/g, ' @caja ')
         .replace(/\b(por|a|quiero|mejor|dame) las? de regalo\b/g, ' $1 @caja ')
-        .replace(/@texto/g, ' con '),
+        .replace(/@texto/g, ' con ')
+        .replace(/@ +(?=@)/g, ''),
     )
+      .replace(/\b1 de cada(?: +una| +uno| +1)? *,? *(?=(?:de )?@(?:plata|oro|rosa) +(?:y|,))/g, '')
       .replace(
-        /\b(\d+) de cada( una| uno| 1| edicion)?\b|\bcada una de las (3|ediciones)\b/g,
+        /\b(\d+)(?: botellas?)? de cada( una| uno| 1| edicion)?\b|\bcada una de las (3|ediciones)\b/g,
         (_, n) => ` ${n || 1} de @plata + ${n || 1} de @oro + ${n || 1} de @rosa `,
       )
+      /* «las 3» son las tres ediciones, salvo que ya lleve algo: entonces habla de lo suyo */
       .replace(
         /\b(las|los) 3( botellas?| ediciones| versiones| mezcales)?(?= *($|[,;+]| a | para | por ))/g,
-        ' 1 @plata + 1 @oro + 1 @rosa ',
+        (todo, _, que) =>
+          ((Pedido.piezas() || cotizadas() == 3) && !/edicion|version/.test(que || '')) ||
+          /\bpor (las|los) 3|\b(son|doy|dejas?|ofrezco|para|a|desde|hasta) (las|los) 3|\b\d{3,}\b/.test(s)
+            ? todo
+            : ' 1 @plata + 1 @oro + 1 @rosa ',
       )
       .replace(/\s+/g, ' ')
       .trim(),
@@ -71,10 +92,44 @@ const RE_PAREJAS = new RegExp(`(\\d+)${SEPARA}(\\d+) ${CON_}(${METAL_})${SEPARA}
 const RE_DEMAS = new RegExp(
   `(?:las demas|los demas|el resto|las otras|los otros|las que (?:faltan|quedan)|las? restantes?)(?: (\\d+))? ${CON_}(${METAL_})`,
 );
+const cotizadas = () => ((hilo.renglones || [])[0] || {}).n || 0; // lo último que preguntó cuánto cuesta
 let porRepartir = 0; // piezas que ya dijo sin decir de cuál: «10 botellas» → «mitad y mitad»
 function cuentas(x) {
   /* «una caja para Fernanda con su nombre» */
-  if (/\bcon su nombre\b/.test(x) && !/@pers/.test(x)) x = x.replace('@caja', '@pers');
+  if (/\bcon sus? nombres?\b/.test(x) && !/@pers/.test(x)) x = x.replace('@caja', '@pers');
+  /* «una caja con oro, pero la caja que diga Papá»: es la misma caja */
+  x = x.replace(
+    /(\b\d+ |^)@(?:caja|pers)( con @\w+)? ?(?:(?:,|y|pero|;) ?)+(?:que )?(?:en )?la @(?:caja|pers) (?=(?:(?:que|con|diga|dice|lleve|texto) )*§)/,
+    (_, n, con) => `${n}@pers${con || ''} `,
+  );
+  /* «agrega otra de cada una»: de las que ya lleva */
+  if (/\botr[ao]s? (?:1 |una )?de cada (?:1|una|uno)\b/.test(x) && Pedido.piezas()) {
+    const van = METAL.filter((k) => Pedido.cuenta(k));
+    if (van.length)
+      x = x.replace(/\botr[ao]s? (?:1 |una )?de cada (?:1|una|uno)\b/, van.map((k) => `1 @${k}`).join(' + '));
+  }
+  /* «somos 3, cada quien una caja» */
+  x = x.replace(
+    /\b(\d{1,2})\b([^@\d]*)\bcada (?:quien|1|uno|una|cual)(?: con| lleva| quiere)? (?:su |1 )?@(\w+)/,
+    (_, n, medio, que) => `${medio.trim()} ${n} @${que}`,
+  );
+  /* «2 cajas, una con nombre y una sin nombre»: son esas dos */
+  x = x.replace(
+    /\b(\d+) @caja ?[,:]? ?(?:que sean? )?(\d+) (?:con (?:el |su |mi )?nombre|@pers) y (?:la |el )?(?:otra|(\d+)) (?:@caja|sin(?: nombre| nada)?|normal)$/,
+    (todo, n, a, b) => (+a + (+b || 1) == +n ? `${a} @pers + ${+b || 1} @caja` : todo),
+  );
+  /* «¿y su nombre en la caja?», «¿y si lleva mi nombre la caja?» */
+  if (
+    /\b(?:su|mi|el|un) (?:nombre|apellido)\b/.test(x) &&
+    /\b(?:en|lleva|llevar) (?:.*)?(?:la |una |1 )?@caja\b/.test(x) &&
+    !/@pers|\bsin\b|\bno\b/.test(x)
+  )
+    x = x.replace('@caja', '@pers');
+  /* «una caja con mi nombre y otra con el de mi esposa» */
+  x = x.replace(
+    /\b1 @pers( (?:de|del) (?:mi |su )?\w+)?(?: ,)? y (?:la )?otra con (?:el|la|su|1)(?: nombre)?(?: de (?:mi |su )?\w+)?/,
+    '2 @pers',
+  );
   const van = () =>
     +(x.match(/(\d+) @(?:caja|pers)/) || [])[1] ||
     (/@(caja|pers)/.test(x) ? 0 : Pedido.sinBotella().length) ||
@@ -91,6 +146,8 @@ function cuentas(x) {
         return n > 1 ? `${Math.ceil(n / 2)} de ${a} + ${Math.floor(n / 2)} de ${b}` : todo;
       })
       .replace(RE_DEMAS, (todo, n, a, i) => {
+        /* «la de Ana con oro y las otras con plata»: eso lo reparte cambios.js */
+        if (Pedido.cajas.some((c) => c.texto && ` ${x} `.includes(` ${limpia(c.texto)} `))) return todo;
         const dichas = [...x.slice(0, i).matchAll(/(\d+) (?:con |de |la )*@(?:plata|oro|rosa)/g)].reduce(
           (s, m) => s + +m[1],
           0,
@@ -98,6 +155,14 @@ function cuentas(x) {
         const faltan = +n || van() - dichas;
         return faltan > 0 ? `${faltan} ${a}` : todo;
       })
+      /* viendo la Oro Rosa: «quiero dos, una de ellas en caja de regalo» */
+      .replace(
+        /(\d+)(?: botellas?)? ?,? ?(?:y |pero )?(\d+) (?:de (?:ellas|esas) )?(?:en|con) (?:su |1 )?@(caja|pers)(?! con)/,
+        (todo, n, k, tipo) => {
+          const visto = (hilo.renglones || []).length == 1 ? hilo.renglones[0].id : '';
+          return METAL.includes(visto) && +n > +k ? `${n - k} de @${visto} + ${k} @${tipo} con @${visto}` : todo;
+        },
+      )
       /* «la otra con plata», cuando quedan cajas sin botella */
       .replace(new RegExp(`\\b(?:la |el )?otr[ao] ${CON_}(${METAL_})`), (todo, a) =>
         !/@(caja|pers)/.test(x) && Pedido.sinBotella().length ? `1 ${a}` : todo,
@@ -117,6 +182,32 @@ const RE_CADA_CAJA = new RegExp(
 );
 const enSuCaja = (x) =>
   x
+    /* «una caja de cada botella», «2 cajas de cada una» */
+    .replace(
+      /(?:(\d+) )?@(caja|pers) (?:de|con|para) cada (?:una|1|botella|edicion|mezcal|tipo|sabor|color)\b(?: de (?:botella|las (?:3|tres|botellas)|ellas|1 @plata \+ 1 @oro \+ 1 @rosa))?/,
+      (_, n, tipo) => ['plata', 'oro', 'rosa'].map((k) => `${n || 1} @${tipo} con @${k}`).join(' , '),
+    )
+    /* «dos botellas, una Plata y una Rosa, en caja la Rosa» */
+    .replace(
+      /(\d+) (?:de )?@(plata|oro|rosa)\b(.*?) ?,? (?:y |pero )?(?:en (?:su |1 )?@(caja|pers) (?:la|el|esa) (?:de )?@\2|(?:la|el) (?:de )?@\2 (?:(?:que|la quiero|quiero|va|vaya|ponla|mandala|,) )*(?:en|con) (?:su |1 )?@(caja|pers))((?: ,)? texto § ?\d+)?$/,
+      (todo, n, m, medio, a, b, dice) => (n == '1' ? `1 @${a || b} con @${m}${dice || ''}${medio}` : todo),
+    )
+    /* «caja personalizada, oro» */
+    .replace(/@(caja|pers) , @(plata|oro|rosa)(?= |$)(?! \d)/, '@$1 con @$2')
+    /* «1 caja oro» */
+    .replace(/@(caja|pers) (?=@(?:plata|oro|rosa)\b)/g, '@$1 con ')
+    .replace(/(@(?:plata|oro|rosa)) (?:normal|sencill[ao])\b/g, '$1')
+    /* «una caja para la Rosa» */
+    .replace(/@(caja|pers) (?:para|a) (?:la |el |mi )(?:botella )?(?:de )?(?=@(?:plata|oro|rosa)\b)/g, '@$1 con ')
+    /* «la Plata entonces, en caja» */
+    .replace(/(@(?:plata|oro|rosa)) (?:entonces|mejor|pues|pero) ?,? (?=en (?:su |una |1 )?@(?:caja|pers))/, '$1 ')
+    /* «una rosa y una oro, en caja las dos» */
+    .replace(/,? en (?:su |una |1 )?@(caja|pers) (?:l[ao]s \d+|tod[ao]s|cada (?:una|1))$/, ' todas en @$1')
+    /* «una caja con nombre que lleve plata» */
+    .replace(
+      /(@(?:caja|pers)) (?:que )?(?:lleve|lleven|lleva|traiga|traigan|trae|tenga|incluya|sea|sean) (?:(?:la|una|1|botella|botellas|de|con|el) )*(?=@(?:plata|oro|rosa))/g,
+      '$1 con ',
+    )
     .replace(RE_CADA_CAJA, (_, antes, tipo) =>
       antes.replace(
         new RegExp(`(?:(\\d+) )?(?:de )?@(plata|oro|rosa)`, 'g'),
@@ -131,7 +222,7 @@ const enSuCaja = (x) =>
 
 /* se corrige a media frase: «5 de oro, mejor 4», «2 oro, no, mejor 3 plata» */
 const DUDA =
-  '(?: ,)?(?: (?:no|perdon|digo|bueno|ay)(?: ,)?)*(?: (?:mejor|no|perdon|digo))(?: ,)?(?: (?:que sean|solo|dicho))?';
+  '(?: ,)?(?: (?:no|perdon|digo|bueno|ay|espera\\w*)(?: ,)?)*(?: (?:mejor|no|perdon|digo|espera\\w*))(?: ,)?(?: (?:que sean|solo|dicho))?';
 const RE_CORRIGE_N = new RegExp(`(\\d+) ((?:de )?@\\w+)${DUDA} (\\d+)(?! *(?:de )?@)`);
 const RE_CORRIGE_ED = new RegExp(
   `(?:\\d+ )?(?:de )?@(?:plata|oro|rosa)${DUDA} ((?:con )?(?:la |el |una )?(?:\\d+ )?(?:de )?@(?:plata|oro|rosa))`,
@@ -141,8 +232,19 @@ const corrige = (x) => {
   if (/\bno (el|la|los|las) @\w+$/.test(x)) return x;
   if (/\b(no (quiero|me|le)|quita\w*|elimina\w*|borra\w*|cambia\w*|en (vez|lugar))\b/.test(x)) return x;
   /* «las rosas mejor que sean plata» habla de lo que ya lleva: lo resuelve cambios.js */
-  if (Pedido.piezas() && /^(la|las|el|los) @\w+ mejor (que )?sean? /.test(x)) return x;
+  if (
+    Pedido.piezas() &&
+    /^(?:(?:ok|va|y|si|pero|,) )*(?:la|las|el|los) (?:de )?@\w+ mejor (?:que )?(?:sean? |con |de |@)/.test(x)
+  )
+    return x;
   /* «5 de oro y 3 de plata, no, 4 de oro y 3 de plata»: vale lo último */
+  /* «no eran 2 cajas, eran 2 botellas» */
+  const noEran =
+    !Pedido.piezas() &&
+    x.match(/\bno (?:era|eran|son|quiero|queria) (?:\d+ )?@\w+ ?,? ?(?:sino )?((?:era|eran|son|quiero|queria|\d).*)$/);
+  if (noEran) return noEran[1];
+  const opcion = x.match(/^(.*@.*?) (?:, )?o (?:mejor|mas bien) (\d.*@.*)$/);
+  if (opcion) return opcion[2];
   const vuelta = x.match(/^(.*@.*?) , (?:no|perdon|digo|mejor|mas bien)(?: ,)?(?: mejor)? (\d.*@.*)$/);
   const ids = (t) => [...new Set(t.match(/@\w+/g))];
   if (vuelta && ids(vuelta[1]).length > 1 && ids(vuelta[1]).every((id) => ids(vuelta[2]).includes(id)))
@@ -159,20 +261,53 @@ const RE_AFIRMA =
 function interpreta(frase, piezas = 0) {
   porRepartir = piezas;
   const orig = frase.normalize('NFC');
-  const casa = domicilio(orig);
-  const { t: sinTexto, textos, citas, nombre } = sacaTextos(casa.resto);
-  const fecha = (sinTexto.match(RE_FECHA) || [])[1];
-  const t = fecha ? sinTexto.replace(RE_FECHA, (q) => ' '.repeat(q.length)) : sinTexto;
+  const casa = domicilio(
+    orig
+      /* «con oro para Ana que diga Ana»: es una caja, no dos */
+      .replace(
+        /(?<!\p{L})para\s+((?:\p{L}[\p{L}.&]*\s+){0,4}?\p{L}[\p{L}.]*)\s+(que\s+diga|con\s+el\s+nombre(?:\s+de)?)\s+\1(?!\p{L})/giu,
+        '$2 $1',
+      )
+      /* «caja personalizada, oro, Ana» */
+      .replace(
+        /^([^,]*personali[sz]ada[^,]*(?:,[^,]*)?),\s*(\p{Lu}\p{Ll}+(?:\s\p{Lu}\p{Ll}+)*)\s*$/iu,
+        (todo, caja, quien) =>
+          /^\p{Lu}\p{Ll}/u.test(quien) &&
+          !/\d|(?<!\p{L})(?:dos|tres|cuatro|cinco)(?!\p{L})/iu.test(caja) &&
+          !esLugar(quien) &&
+          !/^(?:Oro|Plata|Rosa)/.test(quien)
+            ? `${caja} que diga ${quien}`
+            : todo,
+      ),
+  );
+  const { t: resto, textos, citas, nombre, sinTexto, nota, persona } = sacaTextos(casa.resto);
+  const sinFecha = (y) => y.replace(RE_FECHA, (q) => ' '.repeat(q.length));
+  const fecha = (resto.match(RE_FECHA) || [])[1];
+  const t = fecha ? sinFecha(resto) : resto;
   const lugar = lugares(t);
-  const x = corrige(simbolos(limpia(lugar.resto)));
+  /* «mi vecino compró 2»: con acento, el que compra es otro */
+  const x = corrige(
+    simbolos(
+      limpia(lugar.resto.replace(/(?<=(?:compr|llev|encarg|orden|tom|agarr|mand|regal))ó(?!\p{L})/giu, 'ó ajeno')),
+    )
+      /* «hasta Mérida», «antes del 10 de enero»: ya se tomaron la ciudad y la fecha */
+      .replace(/ (?:hasta|antes(?: del?)?)(?= ?,| (?:que|con|para|y|a|en|es|por|§|texto)\b|$)/g, ''),
+  );
   const s = limpia(orig);
   const sal = {
     renglones: [],
     x,
     s,
     st: limpia(t.replace(/@texto|§\d+/g, ' ')),
+    limpio: lugares(sinFecha(casa.resto))
+      .resto.replace(/\s+(?:a|para|en|hasta|desde|de)(?=\s{2,}|\s*$)/giu, ' ')
+      .trim(), // como lo escribió, sin domicilio, ciudad ni fecha
+    propios: nombresPropios(orig),
+    sinTexto,
+    nota,
+    persona,
     textos,
-    nombre,
+    nombre: nombre || casa.nombre,
     ciudad: casa.ciudad || lugar.ciudad,
     varias: !casa.ciudad && lugar.varias,
     direccion: casa.direccion,
@@ -182,7 +317,20 @@ function interpreta(frase, piezas = 0) {
     sueltas: 0,
     mitades: /\bmitad\b/.test(x) && RE_MITADES.test(x),
   };
-  return leeRenglones(sal, enSuCaja(x), textos, citas);
+  const leida = leeRenglones(sal, enSuCaja(x), textos, citas);
+  /* tres cajas y tres nombres, uno por uno */
+  const varias = leida.renglones.find((r) => r.id == 'pers' && !r.quita && r.n > 1 && r.textos.length < r.n);
+  if (varias) {
+    /* «una que diga Ana, otra Luis» o, al final, «Ana, Luis» */
+    const alFinal = /(?:^|\s)(\p{Lu}\p{Ll}+(?:\s*(?:,|y)\s*\p{Lu}\p{Ll}+)+)(?:\s+con\s+sus?\s+nombres?)?[.\s]*$/u.exec(
+      sal.limpio,
+    );
+    const nombres = [textos.length ? unaPorNombre(sal.limpio) : [], alFinal ? parteNombres(alFinal[1]) : []].find(
+      (l) => l.length == varias.n && l.every((q) => !/^(?:Oro|Plata|Rosa)$/.test(q)),
+    );
+    if (nombres) varias.textos = nombres;
+  }
+  return leida;
 }
 
 /* ── lee los símbolos de izquierda a derecha y arma renglones { id, n, claro, quita, mas, botellas, textos } ── */
@@ -194,7 +342,7 @@ function leeRenglones(sal, x, textos, citas) {
     liga = false,
     corte = false,
     otra = false,
-    mas = false,
+    mas = /^(?:(?:ok|va|sale|si) ?,? )*(?:y|aparte|echa\w*|ademas|tambien) (?!mejor\b|si\b)/.test(x), // «y una Plata» se suma a las que ya lleva
     genericas = 0,
     cero = false,
     traY = false; // «2 cajas y 1 de plata»: la botella va aparte
@@ -314,6 +462,7 @@ function leeRenglones(sal, x, textos, citas) {
       } else sal.texto = txt;
       num = null;
       otra = false;
+      liga = false;
     } else if (/^@(caja|pers)$/.test(k)) {
       const id = k.slice(1);
       if (caja && !num && !otra && id == 'pers' && !corte) caja.id = 'pers';
@@ -380,6 +529,9 @@ function leeRenglones(sal, x, textos, citas) {
     }
     /* «25 cajas que digan Grupo Altamira»: el mismo texto en todas */
     if (r.n > 1 && r.textos.length == 1 && (sal.todas || r.n > 6)) r.textos = Array(r.n).fill(r.textos[0]);
+    /* «una caja personalizada para mi esposa. Se llama María José» */
+    if (r.id == 'pers' && r.n == 1 && !r.textos.length && !r.quita && !sal.texto && sal.persona)
+      r.textos.push(sal.persona);
     /* «se llama Rosa, quiero una caja personalizada» */
     if (
       r.id == 'pers' &&
@@ -426,7 +578,7 @@ function leeRenglones(sal, x, textos, citas) {
       /\botr[ao]s?\b|\b(agrega|suma|anade)\w* (\d+ )?(mas|igual)/.test(x) &&
       (!/§/.test(x) || /\b(agrega\w*|suma\w*|igual|quiero|dame)\b|^y? ?otr/.test(x))
     )
-      sal.otra = num || 1;
+      sal.otra = sal.otra || num || 1;
     else if (quita && (num || /\b(ultima|esa|eso|la)\b/.test(x))) sal.quitaUna = num || 1;
     else
       sal.sueltas =

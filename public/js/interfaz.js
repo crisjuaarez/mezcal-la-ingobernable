@@ -291,6 +291,12 @@ if (typeof Juego == 'undefined')
       d.innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(waURL('Hola, La Ingobernable. Tengo esta duda: ' + ultima))}">Preguntar por WhatsApp</a>`;
       return d;
     },
+    /* un problema con algo que ya compró: el mensaje lleva lo que contó */
+    caso: () => {
+      const d = el('div', 'acc');
+      d.innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(waURL('Hola, La Ingobernable. Tengo un problema con una compra: ' + ultima))}">Contarlo por WhatsApp</a>`;
+      return d;
+    },
     proceso: () => {
       const d = el('div', 'verproc');
       d.innerHTML = '<div class="lienzo"></div><div class="panel"></div>';
@@ -396,8 +402,9 @@ if (typeof Juego == 'undefined')
   <div class="lineas">${botellas.map((k) => `<div class="lin"><b>${producto(k).n}</b><div class="cant" data-p="${k}"><button type="button" class="menos" aria-label="Quitar una ${producto(k).n}"><span>−</span></button><output>0</output><button type="button" class="mas" aria-label="Agregar una ${producto(k).n}"><span>+</span></button></div><span data-imp="${k}"></span></div>`).join('')}</div>
   ${pers ? '<figure class="muestra"><div class="placa"></div><figcaption>Vista de muestra. El acabado de la placa te lo confirman por WhatsApp.</figcaption></figure>' : ''}
   ${seccion('pers')}${seccion('caja')}
-  <div class="ren"><span>Envío a todo México</span><span>${$(N.envio)}</span><span class="tot">Total</span><span class="tot" data-total aria-live="polite"></span></div>
+  <div class="ren"><span data-envio></span><span data-cuanto></span><span class="tot">Total</span><span class="tot" data-total aria-live="polite"></span></div>
   <div class="campos"><label for="fNom">Tu nombre<input id="fNom" data-d="nombre" maxlength="60" autocomplete="name"></label><label for="fCiu">Ciudad y estado<input id="fCiu" data-d="ciudad" maxlength="60" autocomplete="address-level2"></label><label for="fDir"><span>Dirección <small>Opcional</small></span><input id="fDir" data-d="direccion" maxlength="140" autocomplete="street-address" placeholder="Calle, número, colonia y C.P."></label><label for="fFec"><span>¿Para qué fecha? <small>Opcional</small></span><input id="fFec" data-d="fecha" maxlength="40" autocomplete="off" placeholder="Ej.: 6 de enero"></label></div>
+  ${pers ? '<label class="edad" for="fGrab" hidden><input id="fGrab" type="checkbox"><span></span></label>' : ''}
   <label class="edad" for="fEdad"><input id="fEdad" type="checkbox">Soy mayor de 18 años</label><p class="err" role="alert" hidden></p>
   <div class="acc"><a class="btn" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a><button type="button" class="btn sec" data-copia>Copiar pedido</button></div>
   <p class="nota">Estos datos se quedan en tu navegador hasta que mandas el mensaje.</p>
@@ -438,7 +445,21 @@ if (typeof Juego == 'undefined')
     cajaVista = Math.min(cajaVista, Math.max(0, pers.length - 1));
     const pl = tarjeta.querySelector('.placa');
     if (pl) placa(pl, pers[cajaVista].texto);
-    tarjeta.querySelector('[data-total]').textContent = $(Pedido.total());
+    /* lo que se graba no tiene arreglo: se confirma letra por letra, y si cambia se vuelve a confirmar */
+    const grab = tarjeta.querySelector('#fGrab');
+    if (grab) {
+      const l = grabados();
+      grab.parentNode.hidden = !l.length;
+      grab.checked = revisado();
+      grab.nextElementSibling.textContent = `Se graba así: ${juntaY(l.map((x) => `«${x}»`))}. Ya revisé cómo está escrito.`;
+    }
+    tarjeta.querySelector('[data-envio]').textContent = datos.exterior
+      ? `Envío a ${datos.exterior}`
+      : 'Envío a todo México';
+    tarjeta.querySelector('[data-cuanto]').textContent = datos.exterior ? 'Por confirmar' : $(N.envio);
+    tarjeta.querySelector('[data-total]').textContent = datos.exterior
+      ? `${$(Pedido.subtotal())} sin envío`
+      : $(Pedido.total());
     tarjeta.querySelector('pre').textContent = textoPedido();
     tarjeta.querySelector('[data-wa]').href = waURL(textoPedido());
   }
@@ -479,12 +500,14 @@ if (typeof Juego == 'undefined')
       c.querySelector('.menos').disabled = !n;
     });
     const n = Pedido.piezas(),
-      txt = n ? `${n} ${n == 1 ? 'pieza' : 'piezas'}, ${$(Pedido.total())} con envío` : 'Suma lo que quieras';
+      txt = n
+        ? `${n} ${n == 1 ? 'pieza' : 'piezas'}, ${datos.exterior ? `${$(Pedido.subtotal())} sin envío` : `${$(Pedido.total())} con envío`}`
+        : 'Suma lo que quieras';
     document.querySelectorAll('.cta').forEach((x) => (x.textContent = txt));
     document.querySelectorAll('[data-ped]').forEach((x) => (x.hidden = !n));
     document.querySelectorAll('.vit').forEach((v) => v.rot && v.rot());
     barra.classList.toggle('si', !!n);
-    barra.querySelector('span').innerHTML = txt.replace(/ con envío$/, '<em> con envío</em>');
+    barra.querySelector('span').innerHTML = esc(txt).replace(/ (con|sin) envío$/, '<em> $1 envío</em>');
     document.querySelectorAll('.elige').forEach(pintaElige);
     guarda();
   }
@@ -493,8 +516,9 @@ if (typeof Juego == 'undefined')
   /* la plática se guarda con lo que se contestó, para repetirla tal cual al recargar */
   function guarda() {
     vigila();
-    /* el WhatsApp de arriba lleva el pedido si ya hay uno */
-    id('waCab').href = waURL(Pedido.piezas() ? textoPedido() : SALUDO);
+    /* el WhatsApp de arriba lleva el pedido; si le falta algo, va como duda y no como pedido */
+    const listo = datos.mayor && !Pedido.sinBotella().length && (!grabados().length || revisado());
+    id('waCab').href = waURL(Pedido.piezas() ? (listo ? textoPedido() : textoDuda()) : SALUDO);
     try {
       sessionStorage.setItem('ingobernable', JSON.stringify(foto()));
     } catch {}
@@ -585,7 +609,7 @@ if (typeof Juego == 'undefined')
     };
     const chips = (l, clase) => {
       const d = el('div', 'chips ' + clase);
-      d.innerHTML = l.map((q) => `<button type="button" class="chip">${q}</button>`).join('');
+      d.innerHTML = l.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join('');
       return d;
     };
     const pon = () => {
@@ -705,13 +729,16 @@ if (typeof Juego == 'undefined')
     } else if ('wa' in b.dataset) {
       const f = Pedido.sinBotella().length,
         p = tarjeta.querySelector('.err');
-      if (f || !datos.mayor) {
+      const g = grabados().length && !revisado();
+      if (f || g || !datos.mayor) {
         e.preventDefault();
         p.textContent = f
           ? `Elige la botella de ${f > 1 ? 'tus cajas' : 'tu caja'} para continuar.`
-          : 'Marca que eres mayor de 18 para continuar.';
+          : g
+            ? 'Revisa cómo se graba el nombre y márcalo para continuar.'
+            : 'Marca que eres mayor de 18 para continuar.';
         p.hidden = false;
-        const x = f ? tarjeta.querySelector('.pend button') : tarjeta.querySelector('#fEdad');
+        const x = tarjeta.querySelector(f ? '.pend button' : g ? '#fGrab' : '#fEdad');
         x.scrollIntoView({ block: 'center', behavior: quieto.matches ? 'auto' : 'smooth' });
         x.focus({ preventScroll: true });
         return;
@@ -748,8 +775,13 @@ if (typeof Juego == 'undefined')
     if (i.id == 'fEdad') {
       datos.mayor = i.checked;
       tarjeta.querySelector('.err').hidden = true;
-    } else if (i.dataset.d) datos[i.dataset.d] = i.value;
-    else if (i.dataset.texto) {
+    } else if (i.id == 'fGrab') {
+      datos.revisado = i.checked ? grabados().join('|') : '';
+      tarjeta.querySelector('.err').hidden = true;
+    } else if (i.dataset.d) {
+      datos[i.dataset.d] = i.value;
+      if (i.dataset.d == 'ciudad') datos.exterior = '';
+    } else if (i.dataset.texto) {
       const l = cuales(deTipo('pers'), i.dataset.texto);
       cajaVista = parseInt(i.dataset.texto);
       l.forEach((c) => (c.texto = i.value));

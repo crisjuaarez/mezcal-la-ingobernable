@@ -63,4 +63,25 @@ const N = {
   variosEnvios: null, // costo con varios destinos
   extranjero: null,
   horario: null,
+  duenos: null,
+  premios: null,
+  nutricion: null, // calorías, azúcares y gluten
+  granel: null, // granel, garrafas o maquila
+  cupones: null,
+  origenMaguey: null, // silvestre o cultivado, y trabajo con la comunidad
+  etiqueta: null, // material de la etiqueta
+  simbolos: null, // si se graban símbolos o dibujos
+  muestraGrabado: null, // si mandan foto del grabado antes de enviar
+  acabadoPlaca: null, // tipo de letra y cómo se graba
+  cotizacion: null, // si mandan cotización formal
+  mismoMezcal: null, // si las tres ediciones llevan el mismo mezcal
+  sinHojuelas: null,
+  composicion: null, // aditivos, certificación orgánica
+  masVendida: null,
+  cajaIncompleta: null, // si se le puede quitar algo a la caja y si cambia el precio
+  apartado: null, // si apartan una pieza y por cuánto tiempo
+  envoltura: null, // moño, tarjeta o papel de regalo
+  recibeOtro: null, // si otra persona puede recibir el paquete
+  sueltos: null, // llavero y caballitos fuera de la caja
+  visitas: null, // recorridos o catas
 };

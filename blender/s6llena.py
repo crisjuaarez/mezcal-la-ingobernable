@@ -5,7 +5,8 @@ import sys,os,json,math
 _A=sys.argv[:];_OR=_A[1];sys.argv=['s6.py',_OR,_A[2],_A[3],'x']
 src=open('s6.py').read();src=src.replace("fi=.62 if q<.6 else 1.","fi=1.");i=src.rindex('render(');i=src.rindex('\n',0,i)+1;exec(compile(src[:i],'s6','exec'))
 from producto import anillos,densifica
-N,FPS=100,12;F0,F1=7,72;LLENO=1.33;FONDO=.078
+PC=2;M_=100;N,FPS=M_*PC,12*PC; # el guion está escrito a 12 por segundo; se calcula a 24
+F0,F1=7,72;LLENO=1.33;FONDO=.078
 bot=bpy.data.objects['botella_oro'];hij={o.name.split('.')[0]:o for o in bot.children}
 liq,hoj=hij['liquido'],hij['hojuelas'];tapa=[hij[k] for k in ('tapa','corcho','banda')]
 za,aa,ba,na=anillos();ok=np.argsort(za);za,aa,ba,na=za[ok],aa[ok],ba[ok],na[ok]
@@ -29,13 +30,13 @@ def pon_liquido(f):
     c=cen.copy();c[1,2]=n+(-.012*np.clip((F1-f)/3,0,1) if f>F0 else 0)
     liq.data.vertices.foreach_set('co',np.vstack([L.reshape(-1,3),c]).ravel());liq.data.update();liq.hide_render=bool(n<FONDO+.004)
 # hojuelas: cada una entra con el chorro, gira con el remolino y termina donde está en la toma fija
-nh=len(hoj.data.vertices);H0=np.empty(nh*3);hoj.data.vertices.foreach_get('co',H0);H0=H0.reshape(-1,3);k_=2600;m_=nh//k_;assert nh==k_*m_,(nh,k_)
+nh=len(hoj.data.vertices);H0=np.empty(nh*3);hoj.data.vertices.foreach_get('co',H0);H0=H0.reshape(-1,3);k_=4200;m_=nh//k_;assert nh==k_*m_,(nh,k_)
 H0=H0.reshape(k_,m_,3);Pf=H0.mean(1);Rl=H0-Pf[:,None]
 rh=np.random.default_rng(12);te=F0+2+(F1-F0-6)*np.sort(rh.random(k_))[rh.permutation(k_)];giros=(.9+.8*rh.random(k_))*rh.choice([1,1,1,-1],k_);baja_=3.2+1.5*rh.random(k_)
 eje=rh.normal(size=(k_,3));eje/=np.linalg.norm(eje,axis=1)[:,None];rueda=rh.normal(size=k_)*9
 def rmax(p,n):return (np.abs(np.cos(p))**n+np.abs(np.sin(p))**n)**(-1/n)
 af,bf,nf=A_(Pf[:,2]),B_(Pf[:,2]),N_(Pf[:,2]);phf=np.arctan2(Pf[:,1]/bf,Pf[:,0]/af);rof=np.minimum(np.hypot(Pf[:,0]/af,Pf[:,1]/bf)/rmax(phf,nf),.97)
-FIN=N-6
+FIN=M_-6
 def pon_hojuelas(f):
     n=nivel(f);u=np.clip((f-te)/(FIN-te),0,1);resta=(1-u)**2.2;top=1.86
     z=FONDO+.012+(Pf[:,2]-FONDO)*(n-FONDO-.03)/(LLENO-FONDO)
@@ -83,4 +84,4 @@ os.makedirs(f'out/llena_{_OR}',exist_ok=True);d0,d1=(int(_A[4]),int(_A[5])) if l
 for f in range(d0,d1,pa):
     p=f'out/llena_{_OR}/{f:03d}.png'
     if os.path.exists(p) and not os.environ.get('OTRA'):continue
-    pon_todo(f);render(p)
+    pon_todo(f/PC);render(p)

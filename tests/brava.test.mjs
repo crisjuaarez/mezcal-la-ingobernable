@@ -2,13 +2,9 @@
    Cada caso es una plática completa; se revisa el pedido que queda, el total y lo que contesta. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { codigo } from './motor.mjs';
 
-const JS = new URL(process.env.SITIO || '../public/js/', import.meta.url);
-const codigo = ['datos.js', 'texto.js', 'pedido.js', 'interprete.js', 'cambios.js', 'temas.js', 'brava.js']
-  .map((f) => readFileSync(new URL(f, JS), 'utf8'))
-  .join('\n');
 const nueva = () => {
   const c = vm.createContext({});
   vm.runInContext(codigo + ';globalThis.api={responder,Pedido,textoPedido,datos:()=>datos}', c);
@@ -357,10 +353,10 @@ const RESPUESTAS = [
   ['¿el envío es gratis?', /No es gratis/],
   ['¿cuánto pesa?', /peso y medidas/],
   ['¿tienen de litro?', /750 ml/],
-  ['¿tienen reposado?', /Eso no lo tenemos/],
+  ['¿tienen reposado?', /Clase de cada edición/],
   ['¿la plata es plata pura?', /documento que lo respalda/],
   ['ya pagué y no me contestan', /no veo pagos ni envíos/],
-  ['me llegó rota', /foto al paquete/, /antes de pagar/],
+  ['me llegó rota', /foto del paquete/, /antes de pagar/],
   ['me cobraron de más', /comprobante/],
   ['mi hermano tiene 15 años y le quiero regalar', /solo para mayores de 18/, /Aquí nos despedimos/],
   ['¿puedo comprar si tengo 21 años?', /Sí, vendemos/],

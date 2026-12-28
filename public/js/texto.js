@@ -1,8 +1,10 @@
 /* ───────── 3. Texto: de lo que escribe la gente a datos sueltos ─────────
-   Limpia la frase y le saca números, lugares, direcciones, fechas y lo que va grabado en la caja. No sabe de pedidos. */
+   Limpia la frase y le saca números, lugares, direcciones y fechas. No sabe de pedidos. */
 
 /* ── texto ── */
 /* una lista larga de palabras, partida en renglones: basta con que aparezca una */
+/* un texto del cliente, listo para buscarse tal cual dentro de una expresión */
+const literal = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const frases = (...l) => new RegExp(`\\b(${l.join('|')})\\b`);
 /* faltas de ortografía que se ven seguido en un chat */
 const DEDAZOS = {
@@ -25,6 +27,8 @@ const DEDAZOS = {
   porfavor: 'por favor',
   presio: 'precio',
   presios: 'precios',
+  prexios: 'precios',
+  prexio: 'precio',
   precioz: 'precios',
   mescal: 'mezcal',
   mezkal: 'mezcal',
@@ -40,12 +44,34 @@ const DEDAZOS = {
   k: 'que',
   pa: 'para',
   xfa: 'porfa',
+  xfavor: 'por favor',
+  porfis: 'porfa',
+  d: 'de',
+  ke: 'que',
+  kon: 'con',
+  kaja: 'caja',
+  kajas: 'cajas',
+  two: 'dos',
+  three: 'tres',
+  bottle: 'botella',
+  bottles: 'botellas',
+  please: 'por favor',
+  okey: 'ok',
+  okay: 'ok',
+  oki: 'ok',
+  okis: 'ok',
+  sip: 'si',
+  sipi: 'si',
+  nop: 'no',
+  doro: 'de oro',
+  dplata: 'de plata',
   x: 'x',
   i: 'y',
   ay: 'ay',
 };
 const limpia = (s) =>
   s
+    .replace(/<[^>]*>/g, ' ')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -58,26 +84,68 @@ const limpia = (s) =>
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\b[a-z]+\b/g, (w) => (Object.hasOwn(DEDAZOS, w) ? DEDAZOS[w] : w))
+    .replace(/^vale(?= ?,|$| (?:me|pues|gracias|perfecto|si|ok|l[ao]s? (?:quier|llev|compr|tom|agreg)\w*)\b)/, 'va') // «vale, las quiero»
+    .replace(/\b(caj|botell|estuch|regal|frasqu|rosad|dorad|platead|plat|or|mezcal)it([ao]s?)\b/g, (_, r, f) =>
+      r == 'estuch' ? 'estuche' + f.slice(1) : r == 'mezcal' ? (f.length > 1 ? 'mezcales' : r) : r + f,
+    )
+    .replace(/\brosit(as?)\b/g, 'ros$1')
+    .replace(/\bporf(?!avor|a\b)\w+/g, 'porfa')
+    .replace(/\bta (bien|bueno)\b/g, 'esta $1')
+    .replace(/^(?:(?:ok|bueno|no|,) ?)*(?:ya )?(?:hablando )?en serio ?,? (?=\w)/, '')
+    /* «alv, está caro, mejor la Plata»: lo que pide es la Plata */
+    .replace(
+      /^(?:(?:no|uy+|ay|alv|nombre|hijole|,) ?)*(?:esta |es |ta |sale |se me hace )?(?:muy |bien |super |algo |un poco |re)?(?:car[ao]|carit[ao]|carisim[ao]) ?,? (?=(?:mejor|dame|quiero|la|el) )/,
+      '',
+    )
+    .replace(/^(?:j[aeij]+j[aeij]*|(?:ha){2,}) ?,? (?=\w)/, (x) => (/^(?:ja|je|ji) $/.test(x) ? '' : ''))
+    .replace(/ ?,? \b(?:obvi[o]?|obviamente|por supuesto|desde luego)(?=$| ?,)/g, '')
+    .replace(/\bi want\b|\by want\b/g, 'quiero')
+    .replace(/^(?:ya )?me convence ?,? ?(?:y )?(?=\w)/, '')
+    .replace(/\bcambio de (?:planes|opinion|idea)\b ?,? ?(?=\w)/g, 'mejor ')
+    .replace(/^no me (?:convence|gusta|late|agrada)(?: mucho)? ?,? (?=mejor\b)/, '')
+    .replace(/^(?:eh+|e?m{2,}|uy+) ?,? (?=\w)/, '')
+    .replace(
+      /^(?:ya )?(?:me (?:convenciste|convencieron|anime|animo|decidi|decido)|estoy convencid[ao])(?: ,| y)? (?=\w)/,
+      '',
+    )
+    .replace(/\bku(?=[a-z])/g, 'cu')
+    .replace(/\by[ea]g(?=(?:a|o|ue)[a-z]*\b)/g, 'lleg')
+    .replace(/(?<=\w ?)(?: (?:j[aeij]+|h?a?(?:ha)+)\b)+(?=$| )/g, (x, i, todo) =>
+      /^ (?:ja|je|ji|ha)$|jefe/.test(x) || !todo.slice(0, i).trim() ? x : ' ',
+    )
+    .trim()
+    .replace(/\bni modo\b/g, 'bueno')
+    .replace(/\b(?:hazme|haganme|hagame|me haces|nos haces|haznos)(?:l[ao]s?)? llegar\b/g, 'mandame')
     .replace(/\bp[er]{1,2}[sz][a-z]{0,2}na?l?i?[sz]ad([ao]s?)\b/g, 'personalizad$1');
 
 /* ── lugares ── */
 const LUGARES = `
-  Coyuca de Benítez,Coyuca de Catalán,Tlapa de Comonfort,Atoyac de Álvarez,Tecpan de Galeana,Acapulco,
-  Aguascalientes,Apodaca,Atlixco,Baja California,Baja California Sur,Boca del Río,CDMX,Cabo San Lucas,
-  Campeche,Cancún,Celaya,Chetumal,Chiapas,Chihuahua,Chilapa,Chilpancingo,Cholula,Ciudad Altamirano,
-  Ciudad Juárez,Ciudad Obregón,Ciudad Victoria,Ciudad de México,Ciudad del Carmen,Coahuila,Coatzacoalcos,
-  Colima,Coyoacán,Cozumel,Cuautitlán Izcalli,Cuautla,Cuernavaca,Culiacán,Delicias,Durango,Ecatepec,Edomex,
-  Ensenada,Estado de México,Fresnillo,Guadalajara,Guanajuato,Guerrero,Gómez Palacio,Hermosillo,Hidalgo,
-  Huajuapan,Huatulco,Iguala,Irapuato,Iztapalapa,Jalisco,Jiutepec,La Paz,Lagos de Moreno,León,Los Cabos,
-  Los Mochis,Lázaro Cárdenas,Manzanillo,Matamoros,Mazatlán,Metepec,Mexicali,Michoacán,Monclova,Monterrey,
-  Morelia,Morelos,Mérida,Naucalpan,Nayarit,Nezahualcóyotl,Nogales,Nuevo Laredo,Nuevo León,Oaxaca,Ometepec,
-  Orizaba,Pachuca,Parral,Petatlán,Piedras Negras,Playa del Carmen,Poza Rica,Puebla,Puerto Escondido,
-  Puerto Vallarta,Querétaro,Quintana Roo,Reynosa,Rosarito,Salamanca,Salina Cruz,Saltillo,
-  San Cristóbal de las Casas,San José del Cabo,San Juan del Río,San Luis Potosí,San Miguel de Allende,
-  San Nicolás de los Garza,San Pedro Garza García,Silao,Sinaloa,Sonora,Tabasco,Tamaulipas,Tampico,
-  Tapachula,Taxco,Taxco de Alarcón,Tecate,Tehuacán,Tepatitlán,Tepic,Texcoco,Tierra Colorada,Tijuana,
-  Tixtla,Tlajomulco,Tlalnepantla,Tlapa,Tlaquepaque,Tlaxcala,Toluca,Tonalá,Torreón,Tulancingo,Tulum,
-  Tuxtla Gutiérrez,Uruapan,Veracruz,Villahermosa,Xalapa,Yucatán,Zacatecas,Zamora,Zapopan,Zihuatanejo`
+  Acapulco,Acapulco de Juárez,Acámbaro,Aguascalientes,Apatzingán,Apodaca,Arcelia,Atizapán,Atizapán de Zaragoza,
+  Atlixco,Atoyac de Álvarez,Ayutla,Azcapotzalco,Baja California,Baja California Sur,Boca del Río,
+  Buenavista de Cuéllar,CDMX,Cabo San Lucas,Campeche,Cancún,Celaya,Chalco,Chapala,Chetumal,Chiapas,Chihuahua,
+  Chilapa,Chilpancingo,Chilpancingo de los Bravo,Chimalhuacán,Cholula,Ciudad Acuña,Ciudad Altamirano,
+  Ciudad Juárez,Ciudad Nezahualcóyotl,Ciudad Obregón,Ciudad Valles,Ciudad Victoria,Ciudad de México,
+  Ciudad del Carmen,Coacalco,Coahuila,Coatzacoalcos,Colima,Comalcalco,Comitán,Condesa,Coyoacán,Coyuca de Benítez,
+  Coyuca de Catalán,Cozumel,Cruz Grande,Cuajimalpa,Cuautitlán Izcalli,Cuautla,Cuernavaca,Culiacán,Delicias,
+  Dolores Hidalgo,Durango,Ecatepec,Ecatepec de Morelos,Edomex,Ensenada,Estado de México,Fresnillo,Guadalajara,
+  Guanajuato,Guasave,Guaymas,Guerrero,Gómez Palacio,Hermosillo,Heroica Puebla de Zaragoza,Hidalgo,Huajuapan,
+  Huatulco,Huitzuco,Huixquilucan,Iguala,Iguala de la Independencia,Irapuato,Ixtapa,Ixtapaluca,Iztacalco,
+  Iztapalapa,Jalisco,Jiutepec,Juchitán,La Paz,La Piedad,Lagos de Moreno,León,Los Cabos,Los Mochis,
+  Lázaro Cárdenas,Manzanillo,Marquelia,Martínez de la Torre,Matamoros,Matehuala,Mazatlán,Metepec,Mexicali,
+  Michoacán,Milpa Alta,Minatitlán,Monclova,Narvarte,Polanco,Roma Norte,Monterrey,Morelia,Morelos,Mérida,Naucalpan,Naucalpan de Juárez,
+  Navojoa,Nayarit,Nezahualcóyotl,Nogales,Nuevo Laredo,Nuevo León,Oaxaca,Oaxaca de Juárez,Ocotlán,Ometepec,
+  Orizaba,Pachuca,Pachuca de Soto,Papantla,Parral,Petatlán,Piedras Negras,Pinotepa Nacional,Playa del Carmen,
+  Poza Rica,Puebla,Puebla de Zaragoza,Puerto Escondido,Puerto Peñasco,Puerto Vallarta,Pátzcuaro,Pénjamo,
+  Querétaro,Quintana Roo,Reynosa,Rosarito,Salamanca,Salina Cruz,Saltillo,San Andrés Cholula,
+  San Cristóbal de las Casas,San José del Cabo,San Juan del Río,San Luis Acatlán,San Luis Potosí,
+  San Miguel de Allende,San Nicolás de los Garza,San Pedro Cholula,San Pedro Garza García,San Pedro Tlaquepaque,
+  Santiago de Querétaro,Silao,Sinaloa,Sonora,Tabasco,Tamaulipas,Tampico,Tapachula,Taxco,Taxco de Alarcón,Tecate,
+  Tecpan de Galeana,Tecámac,Tehuacán,Teloloapan,Temixco,Teotihuacán,Tepatitlán,Tepic,Tepoztlán,Tequisquiapan,
+  Texcoco,Tierra Colorada,Tijuana,Tixtla,Tizimín,Tlajomulco,Tlajomulco de Zúñiga,Tlalnepantla,
+  Tlalnepantla de Baz,Tlalpan,Tlapa,Tlapa de Comonfort,Tlaquepaque,Tlaxcala,Tlaxiaco,Tláhuac,Toluca,
+  Toluca de Lerdo,Tonalá,Torreón,Tulancingo,Tultepec,Tultitlán,Tulum,Tuxtla Gutiérrez,Uruapan,Valladolid,
+  Valle de Bravo,Veracruz,Victoria de Durango,Villahermosa,Xalapa,Xochimilco,Yautepec,Yucatán,Zacatecas,
+  Zacatepec,Zamora,Zapopan,Zihuatanejo,Zihuatanejo de Azueta,Zitácuaro,Zumpango`
   .trim()
   .split(/,\s*/)
   .sort((a, b) => b.length - a.length);
@@ -102,6 +170,12 @@ const pliega = (s) =>
 /* como se les dice en un chat */
 const ALIAS = {
   gdl: 'Guadalajara',
+  neza: 'Nezahualcóyotl',
+  izcalli: 'Cuautitlán Izcalli',
+  tj: 'Tijuana',
+  ags: 'Aguascalientes',
+  cuerna: 'Cuernavaca',
+  'san cris': 'San Cristóbal de las Casas',
   mty: 'Monterrey',
   df: 'CDMX',
   chilpo: 'Chilpancingo',
@@ -213,9 +287,17 @@ function lugares(orig) {
   };
 }
 
+/* un lugar fuera de México: «a Houston, Texas» */
+const RE_FUERA =
+  /(?<!\p{L})(?:a|para|en|hasta|de)\s+((?:(?:houston|dallas|austin|san\s+antonio|chicago|los\s+[aá]ngeles|miami|nueva\s+york|new\s+york|las\s+vegas|phoenix|denver|atlanta|seattle|boston|orlando|san\s+diego|el\s+paso|laredo\s+texas|toronto|vancouver|montreal|madrid|barcelona|par[ií]s|londres|berl[ií]n|bogot[aá]|medell[ií]n|lima|quito|santiago\s+de\s+chile|buenos\s+aires|guatemala|costa\s+rica|panam[aá]|la\s+habana)(?:\s*,?\s*)?)?(?:(?:texas|california(?!\s+sur)|florida|illinois|arizona|nevada|colorado|georgia|washington|estados\s+unidos|eu|eeuu|usa|canad[aá]|espa[ñn]a|francia|inglaterra|alemania|italia|jap[oó]n|china|colombia|per[uú]|chile|argentina|ecuador|venezuela|cuba|honduras|el\s+salvador|nicaragua|brasil|uruguay|europa)(?!\p{L}))?)(?!\p{L})/iu;
+const lugarFuera = (orig) => {
+  const m = RE_FUERA.exec(orig);
+  return m && m[1].trim() ? titulo(m[1].trim().replace(/[\s,]+$/, '')) : '';
+};
+
 /* ── domicilio: «calle Hidalgo 45» no es el estado de Hidalgo, ni «5 de mayo» una fecha ── */
 const VIA =
-  '(?:calle|av(?:enida)?\\.?|priv(?:ada)?\\.?|cerrada|boulevard|blvd\\.?|calzada|carretera|andador|callej[oó]n|prol(?:ongaci[oó]n)?\\.?|circuito|edificio|torre|manzana)';
+  '(?:calle|av(?:enida)?\\.?|priv(?:ada)?\\.?|cerrada|boulevard|bulevar|blvd\\.?|calzada|calz\\.?|carretera|andador|callej[oó]n|prol(?:ongaci[oó]n)?\\.?|circuito|edificio|torre|manzana)';
 const COLONIA = '(?:col(?:onia)?\\.?|fracc(?:ionamiento)?\\.?|barrio|residencial)';
 const DICE_DOMICILIO = new RegExp(
   `(?<!\\p{L})(?:mi\\s+)?(?:direcci[oó]n|domicilio)(?:\\s+es|\\s*:)\\s*|(?<!\\p{L})(?:vivo|estoy)\\s+en\\s+(?=(?:la\\s+)?${VIA}\\s)`,
@@ -247,7 +329,9 @@ function tapaCalles(d, alInicio) {
       fecha = /^\s*\d+\s+de\s+\p{L}+/iu.exec(resto),
       primera = fecha ? fecha[0].length : (/^\s*[\p{L}.'’]+/u.exec(resto) || [''])[0].length;
     const topes = [resto.slice(primera).search(/[,;#\d]/)].map((k) => (k < 0 ? resto.length : k + primera));
-    for (const m of pliega(resto).matchAll(RE_LUGAR)) if (m.index >= primera) topes.push(m.index);
+    /* «Benito Juárez 1500»: si sigue el número, todo es el nombre de la calle */
+    if (!/^(?:#|\d{1,4}(?!\d))/.test(resto.slice(topes[0])))
+      for (const m of pliega(resto).matchAll(RE_LUGAR)) if (m.index >= primera) topes.push(m.index);
     t = tapa(t, i, i + Math.min(...topes));
   };
   if (alInicio) tapaNombre(0);
@@ -260,7 +344,39 @@ function domicilio(orig) {
   const dicho = DICE_DOMICILIO.exec(orig),
     calle = EMPIEZA_DOMICILIO.exec(orig);
   const pelon =
-    !dicho && !calle && !/\b(oro|plata|rosa|cajas?|botellas?|quiero)\b/i.test(orig) && DOMICILIO_SOLO.exec(orig);
+    !dicho &&
+    !calle &&
+    !/(?<!\p{L})(oro|plata|rosa|cajas?|botellas?|quiero|quisiera|m[aá]nda\p{L}*|m[aá]nde\p{L}*|env[ií][ae]\p{L}*|dame|deme|necesito|ocupo|ponme|agr[eé]ga\p{L}*|ap[aá]rta\p{L}*|llevo|ser[ií]an?|cu[aá]nto)(?!\p{L})/iu.test(
+      orig,
+    ) &&
+    DOMICILIO_SOLO.exec(orig);
+  /* «Parque Industrial Querétaro nave 14, Santa Rosa Jáuregui, 76220»: varios datos con comas y un código postal */
+  const conCP =
+    !dicho &&
+    !calle &&
+    !pelon &&
+    /^[^?¿]*,[^?¿]*(?<!\d)\d{5}(?!\d)[^?¿\d]*$/.test(orig) &&
+    !/(?<!\p{L})(?:quiero|quisiera|dame|deme|agr[eé]ga\p{L}*|necesito|ocupo|ponme|cu[aá]nto|pesos|doradas?|plateadas?|rosadas?)(?!\p{L})|(?:\d+|(?<!\p{L})(?:una?|dos|tres|cuatro|cinco|seis))\s+(?:de\s+)?(?:oro|plata|rosa|cajas?|botellas?)(?!\p{L})/iu.test(
+      orig,
+    );
+  /* «Orizaba 45 depto 3» */
+  const conDepto =
+    !dicho &&
+    !calle &&
+    !pelon &&
+    !/[¿?]/.test(orig) &&
+    /^\s*\p{L}[\p{L}.'’ ]{2,40}\s+#?\d{1,5}\s*,?\s*(?:depto|dpto|departamento|int|interior|piso|edificio|torre|local)(?!\p{L})/iu.test(
+      orig,
+    ) &&
+    !/(?<!\p{L})(?:quiero|dame|oro|plata|cajas?|botellas?)(?!\p{L})/iu.test(orig);
+  if (conCP || conDepto) {
+    const direccion = orig
+        .trim()
+        .replace(/^(?:m[aá]nd\p{L}*|env[ií]\p{L}*|es|va|a|en|para)\s+(?:a\s+)?/iu, '')
+        .replace(/[.,\s]+$/, ''),
+      l = lugares(tapaCalles(direccion, false));
+    return { direccion, nombre: '', ciudad: l.varias ? l.ciudad.split(' y ').pop() : l.ciudad, resto: blanco(orig) };
+  }
   const desde = dicho ? dicho.index + dicho[0].length : calle ? calle.index : pelon ? pelon[0].length : -1;
   if (desde >= 0) {
     const cola = orig.slice(desde),
@@ -272,10 +388,15 @@ function domicilio(orig) {
     if (direccion.length > 3) {
       const l = lugares(tapaCalles(direccion, !calle || calle.index > desde));
       const hasta = desde + cola.indexOf(direccion) + direccion.length;
+      /* «Laura Méndez, Av. Reforma 222»: el nombre de quien recibe va antes */
+      const quien = /^\s*(\p{Lu}\p{L}+(?:\s+(?:de\s+(?:la\s+)?)?\p{Lu}\p{L}+){1,4})\s*,\s*$/u.exec(
+        orig.slice(0, desde),
+      );
       return {
         direccion,
+        nombre: quien && !esLugar(quien[1]) ? quien[1] : '',
         ciudad: l.varias ? l.ciudad.split(' y ').pop() : l.ciudad,
-        resto: tapa(orig, dicho ? dicho.index : desde, hasta),
+        resto: tapa(orig, quien ? 0 : dicho ? dicho.index : desde, hasta),
       };
     }
   }
@@ -293,6 +414,7 @@ const DECENAS = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta
 const CIENTOS = { cien: 100, ciento: 100, cientos: 100, doscientas: 200, doscientos: 200, quinientas: 500, mil: 1000 };
 const numeros = (s) =>
   s
+    .replace(/(\bmedia docena\b.*?\b)media\b(?! (?:docena|botella|hora))/g, '$1media docena') // «media docena de oro y media de plata»
     .replace(/\b(\d+|una?|dos|tres) mill(on|ones)( de)?\b/g, (_, n) => ` ${1e6 * (+n || UNIDADES[n])} `)
     .replace(/\b(\d+|dos|tres|cuatro|cinco|diez) mil\b/g, (_, n) => ` ${1000 * (+n || UNIDADES[n])} `)
     .replace(/\bmedia docena( de)?\b/g, ' 6 ')
@@ -317,6 +439,7 @@ const RE_FECHA = new RegExp(
       `(?:${DIA})(?:\\s+(?:que viene|pr[oó]ximo))?`,
       '(?<=(?:para|antes)\\s+(?:el|del)\\s+)(?:[12]?\\d|3[01])(?!\\s*(?:de\\s|/|\\p{L}))',
       'pasado ma[ñn]ana',
+      '(?<=(?:para|lo\\s+(?:quiero|necesito|ocupo)|l[ao]s?\\s+(?:quiero|necesito|ocupo)(?:\\s+para)?)\\s+)(?:hoy|ma[ñn]ana)(?:\\s+mismo)?',
       '(?<=(?:para|en|antes de|d[ií]a de|noche de)\\s+(?:los\\s+)?)reyes',
       'nochebuena|navidad|a[ñn]o nuevo|d[ií]a de reyes|reyes magos|san valent[ií]n|d[ií]a de las madres|d[ií]a del padre|fin de semana|fin de a[ñn]o',
       `(?:pr[oó]xim[ao]|siguiente) semana|semana que viene|fin(?:es)? de (?:${MES})`,
@@ -325,6 +448,10 @@ const RE_FECHA = new RegExp(
   'iu',
 );
 
+const DIAS_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/* «30 de febrero» no existe */
+const fechaImposible = (fecha) =>
+  /\d{1,2}(?: de |\/)[a-z\d]/.test(limpia(fecha).replace(/ (\d)/g, '/$1')) && diasPara(fecha) == null;
 /* ¿cuántos días faltan? null si no se puede saber */
 let HOY = () => new Date();
 function diasPara(fecha) {
@@ -344,6 +471,8 @@ function diasPara(fecha) {
     return Math.round((d - base) / 864e5);
   }
   if (/pasado manana/.test(f)) return 2;
+  if (/^hoy\b/.test(f)) return 0;
+  if (/^manana\b/.test(f)) return 1;
   if (/nochebuena/.test(f)) return faltan(11, 24);
   if (/navidad/.test(f)) return faltan(11, 25);
   if (/ano nuevo|fin de ano/.test(f)) return faltan(11, 31);
@@ -354,151 +483,12 @@ function diasPara(fecha) {
     const mes = MES.split('|')
       .filter((x) => x != 'setiembre')
       .findIndex((x) => x.startsWith(m[2].slice(0, 3)));
-    return mes < 0 || +m[1] > 31 ? null : faltan(mes, +m[1]);
+    return mes < 0 || +m[1] > DIAS_MES[mes] ? null : faltan(mes, +m[1]);
   }
-  if ((m = (fecha || '').match(/^(\d{1,2})\/(\d{1,2})/))) return +m[2] > 12 ? null : faltan(+m[2] - 1, +m[1]);
+  if ((m = (fecha || '').match(/^(\d{1,2})\/(\d{1,2})/)))
+    return +m[2] > 12 || +m[2] < 1 || +m[1] > DIAS_MES[+m[2] - 1] ? null : faltan(+m[2] - 1, +m[1]);
   const dia = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'].findIndex((x) =>
     f.startsWith(x),
   );
   return dia < 0 ? null : (dia - base.getDay() + 7) % 7 || 7;
-}
-
-/* ── texto para grabar: entre comillas, «con el nombre…», «que diga…», «para Ana» ── */
-const FIN_TEXTO =
-  '(?=\\s*(?:[,.;:!?\\n]|$)|\\s+y\\s+(?:una?|otr[ao]s?|\\d+|dos|tres|cuatro|la|las|el|botella|oro|plata|con|que|m[aá]ndala|env[ií]ala)(?![\\p{L}])|\\s+(?:con|para|en|por|a)\\s|\\s+(?:botella|gracias|porfa|por favor)(?![\\p{L}]))';
-/* lo que va después de «que diga…» puede llevar comas y «para», «por» o «con»: solo lo corta algo que ya sea del pedido */
-const ES_PEDIDO =
-  '(?:una?|otr[ao]s?|\\d+|dos|tres|cuatro|quiero|m[aá]nd\\w*|env[ií]\\w*|agr[eé]ga\\w*|que|con|es|son|botella|oro|plata|soy|me\\s+llamo|a\\s+nombre|las?\\s+(?:otr|de|con|caja|botella|dos|\\d)\\w*|el\\s+otro)';
-const FIN_LARGO = new RegExp(
-  '^(?:' +
-    [
-      '\\s*$',
-      '\\s*[;:?\\n]',
-      '\\s*\\.(?:\\s|$)',
-      `\\s*,?\\s+y\\s+${ES_PEDIDO}(?!\\p{L})`,
-      `\\s*,\\s*(?:y\\s+)?(?:${ES_PEDIDO}|a|en|de|por\\s+favor|porfa|gracias|todas?|para\\s+(?:mandar|enviar|entregar|el\\s+\\d|el\\s+d[ií]a))(?!\\p{L})`,
-      '\\s+(?:con|de|en)\\s+(?:(?:la|una|el|un|botella|de|mezcal)\\s+)*(?:oro|plata|rosa|botella|edici[oó]n)(?!\\p{L})',
-      '\\s+para\\s+(?:(?:el|la|este|esta)\\s+)?(?:\\d|d[ií]a|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|ma[ñn]ana|hoy|navidad|nochebuena|reyes|fin\\s+de|pr[oó]xim|mandar|enviar|entregar)',
-      '\\s+(?:por\\s+favor|porfa|a\\s+nombre\\s+de)(?!\\p{L})',
-    ].join('|') +
-    ')',
-  'iu',
-);
-/* corta(«Ana, a Monterrey») → «Ana» */
-function hastaElPedido(x) {
-  let fin = 0;
-  while (fin < x.length && !FIN_LARGO.test(x.slice(fin))) fin++;
-  const f = pliega(x.slice(0, fin));
-  for (const m of f.matchAll(RE_LUGAR)) {
-    const antes = /(?: *,| (?:a|para|en|hasta)) +$/.exec(f.slice(0, m.index));
-    if (antes && antes.index) return x.slice(0, antes.index);
-  }
-  return x.slice(0, fin);
-}
-const NO_ES_TEXTO =
-  /^(?:o|y|que|para|especial\w*|personaliz\w*|de(?: la| el)?|en(?: la)?|va|lleva\w*|cu[aá]nt\w*|puede\w*|tiene\w*|se|es|grabad\w*|del?|la caja|cost\w*|cuesta\w*|por|si|no|hay|incluid\w*|cabe|caben|cab[ií]an?|son|van|m[aá]xima|m[ií]nima|completos?|empresa|marca|mi|su|tu|ustedes|usted|qui[eé]n(?:es)?)(?![\p{L}])/iu;
-const PUNTO = '\u2024'; // guarda el lugar del punto en «A.B.» mientras se busca el final del texto
-const NOMBRE = '[A-ZÁÉÍÓÚÑ][\\p{L}]+';
-const LISTA_NOMBRES = new RegExp(
-  `(?:(?:con\\s+)?(?:los\\s+)?nombres?(?:\\s+de)?\\s*:?|\\bpara)\\s+(${NOMBRE}(?:\\s*,\\s*${NOMBRE})*(?:\\s*,)?\\s+y\\s+${NOMBRE}|${NOMBRE}(?:\\s*,\\s*${NOMBRE}){2,})(?![\\p{L}])`,
-  'gu',
-);
-const PERSONA = new RegExp(
-  `((?:se\\s+llama|llamad[ao]|\\bmi\\s+(?:espos|novi|herman|hij|amig|jef|t[ií]|abuel|suegr|prim|cuñad|mam|pap|comadr|compadr)[\\p{L}]*,?)(?=\\s+[A-ZÁÉÍÓÚÑ])|\\bpara(?=\\s+Rosa(?![\\p{L}])))\\s+(${NOMBRE}(?:\\s+${NOMBRE})*)`,
-  'gu',
-);
-const esPregunta = (s) =>
-  /[¿?]/.test(s) ||
-  /^\W*(?:y\s+)?(?:cu[aá]nt|qué\s|que\s+(?:es|son|trae|incluye|lleva|precio|diferencia|mezcal|tan|tal|pasa|hora|botella|caja|tiene|significa|presentaci|envi|m[eé]todo|formas?|hay|cuesta|vale|costo|grados)|c[oó]mo|d[oó]nde|cu[aá]l|se\s+puede|puedo|hay\s|tienen|quisiera\s+saber|quiero\s+saber)/iu.test(
-    s,
-  );
-function sacaTextos(orig) {
-  const pregunta = esPregunta(orig);
-  orig = orig.replace(/(?<!\p{L})(pa|q)(?=\s)/giu, (x) => (/^q/i.test(x) ? 'que' : 'para'));
-  const textos = [],
-    citas = [];
-  const guarda = (x) => ` §${textos.push(x.replaceAll(PUNTO, '.').replace(/\s+/g, ' ').trim()) - 1} `;
-  let t = orig
-    .replace(/\p{Extended_Pictographic}|\uFE0F/gu, ' ')
-    .replace(/["“”«»]\s*([^"“”«»]{1,60}?)\s*["“”«»]/g, (_, x) => {
-      citas.push(x.trim());
-      return guarda(x);
-    });
-  const pers = /per[sz]onali[sz]|con (el |su |los )?nombre|§/i.test(t);
-  /* «A.B.»: que el punto no corte las iniciales */
-  t = t.replace(/(?<![\p{L}])(?:[A-ZÑ]\.\s?){2,4}/gu, (x) => x.replace(/\s/g, '').replace(/\./g, PUNTO) + ' ');
-  t = t.replace(
-    /(?<!\p{L})(dra?|lic|ing|sr(?:a|es)?|srta|profa?|arq|mtr[oa]|fam|gral|st[oa]|jr)\.(?=\s+\p{L})/giu,
-    `$1${PUNTO}`,
-  );
-  /* «que diga…», «con la frase…»: se guarda completo, con comas y todo */
-  t = t.replace(
-    /((?:que\s+)?(?<!\p{L})(?:digan?|dice)|(?<!\p{L})(?:leyenda|frase|dedicatoria|texto)(?:\s+(?:de|que\s+digan?|es|sea))?)\s*:?\s+(?=[¡¿]?[\p{L}\d])([\s\S]+)/giu,
-    function largo(todo, gatillo, cola) {
-      let x = hastaElPedido(cola);
-      const suelto = x.trim(),
-        resto = cola.slice(x.length);
-      /* puede haber otro «que diga…» más adelante */
-      const sigue = () =>
-        resto.replace(/((?:que\s+)?(?<!\p{L})(?:digan?|dice))\s*:?\s+(?=[¡¿]?[\p{L}\d])([\s\S]+)/giu, largo);
-      const conMayuscula = /^[¡¿]?[A-ZÁÉÍÓÚÑ\d]/.test(suelto);
-      if (
-        !suelto ||
-        suelto.length > 60 ||
-        (NO_ES_TEXTO.test(suelto) && !conMayuscula) ||
-        (pregunta && !conMayuscula) ||
-        /^§|@texto/.test(suelto)
-      )
-        return `${gatillo} ${x}${sigue()}`;
-      x = /^[¡¿]/.test(suelto) ? suelto : suelto.replace(/[!?.]+$/, '');
-      return ` @texto ${guarda(x)}${sigue()}`;
-    },
-  );
-  /* «con los nombres Ana, Luis y Pedro», «para Ana, Luis y Pedro» */
-  t = t.replace(LISTA_NOMBRES, (todo, x) => (pers && !esLugar(x) ? guarda(x) : todo));
-  /* «3 cajas personalizadas con oro: Ana, Beto y Caro» */
-  if (pers && !textos.length)
-    t = t.replace(
-      new RegExp(`:\\s+(${NOMBRE}(?:\\s*,\\s*${NOMBRE})*(?:\\s*,)?\\s+y\\s+${NOMBRE})(?=\\s*(?:[.,;]|$))`, 'u'),
-      (todo, x) => (esLugar(x) ? todo : guarda(x)),
-    );
-  /* «mi esposa, se llama Rosa», «una Plata para Rosa»: es una persona, no una botella */
-  t = t.replace(PERSONA, (_, antes, x) => (pers ? `${antes} ${guarda(x)}` : `${antes} `));
-  let nombre;
-  /* «Me llamo Laura Méndez», «a nombre de juan pérez», «soy Rosa» */
-  t = t.replace(
-    /(?<!\p{L})(?:me\s+llamo|mi\s+nombre\s+(?:completo\s+)?es|(?:va\s+|est[aá]\s+)?a\s+nombre\s+de|(soy))\s+([\p{L}.]+(?:\s+(?!(?:y|e|de(?!\s+la\s|l\s|\s+los\s)|en|a|con|para|por|soy|vivo|estoy|quiero|necesito|tengo|mi|desde|gracias|porfa)(?!\p{L}))[\p{L}.]+){0,4})/giu,
-    (todo, soy, x) => {
-      if (soy && !/^[A-ZÁÉÍÓÚÑ]/.test(x)) return todo;
-      if (esLugar(x) || /^(de|del|una?|uno|el|la|los|mayor|menor|nuev[oa]|alguien|qui[eé]n(es)?)(\s|$)/i.test(x))
-        return todo;
-      nombre = titulo(x.trim());
-      return ' ';
-    },
-  );
-  const dispara = new RegExp(
-    "((?:con\\s+)?(?:(?:el|los|la|las|un|mi|su|tu)\\s+)?(?:nombres?|letras|iniciales|leyenda|frase|texto)(?:\\s+(?:de|del|que\\s+digan?|sea|es|son|a|por|dice))*\\s*:?|(?:que\\s+)?(?:digan?|dice)\\s*:?|grabad[oa]s?(?:\\s+con)?)\\s+([\\p{L}\\d&][\\p{L}\\d &.'’\u2024-]*?)" +
-      FIN_TEXTO,
-    'giu',
-  );
-  t = t.replace(dispara, (todo, gatillo, x) =>
-    NO_ES_TEXTO.test(x) ||
-    x.length > 60 ||
-    (pregunta && !/^[A-ZÁÉÍÓÚÑ\d]/.test(x)) ||
-    (/^grabad/i.test(gatillo) && /^(oro|plata|oro rosa|oro 24 ?k)$/i.test(x))
-      ? todo
-      : ` @texto ${guarda(x)}`,
-  );
-  /* «una dice Ana, la otra Luis» */
-  if (textos.length)
-    t = t.replace(new RegExp(`(?<=(?:la|y)\\s+otra)\\s+(${NOMBRE}(?:\\s+${NOMBRE})*)`, 'gu'), (todo, x) =>
-      esLugar(x) ? todo : guarda(x),
-    );
-  /* «una caja personalizada para Ana y otra para Luis»: solo si el nombre viene con mayúscula */
-  if (/per[sz]onali[sz]|con nombre|§/i.test(t))
-    t = t.replace(
-      /\bpara\s+((?:[A-ZÁÉÍÓÚÑ][\p{L}]+|[A-Z]\.)(?:\s+(?:y\s+)?(?:[A-ZÁÉÍÓÚÑ][\p{L}]+|[A-Z]\.))*)/gu,
-      (todo, x) => (esLugar(x) || RE_FECHA.test(todo) ? todo : guarda(x)),
-    );
-  return { t, textos, citas, nombre };
 }

@@ -41,7 +41,7 @@ def caja_abierta(ed='oro',tapa=True):
     L.append(caja(CX/2-e-x1-.35,.045,.62,(-(CX/2-e+x1+.31)/2,.08,.39),mi,.008,2,'div'));L.append(caja(CX/2-e-x1-.35,.045,.62,((CX/2-e+x1+.31)/2,.12,.39),mi,.008,2,'div'))
     return une(L,'abierta')
 def escena(ed='oro'):
-    caja_abierta();b=botella(ed,fino=FI,hojas=2200,nivel=1.30);b.rotation_euler=(-math.pi/2,0,0);b.scale=(1.0,)*3;b.location=(0,-1.02,.44)
+    caja_abierta();b=botella(ed,fino=FI,hojas=3600,nivel=1.30);b.rotation_euler=(-math.pi/2,0,0);b.scale=(1.0,)*3;b.location=(0,-1.02,.44)
     # acostada: el frente mira hacia arriba
     b.rotation_euler=(math.radians(-90),0,0);b.location=(0,-.98,.42)
     vm=mat_pasto('#d9b98a','#b58a55')

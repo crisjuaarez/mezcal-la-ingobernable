@@ -1,6 +1,7 @@
 /* ───────── 2. La escena: seis tomas modeladas y renderizadas en Blender ─────────
    Cada paso es una placa (vertical u horizontal) con su mapa de profundidad: el sombreador mueve la cámara de verdad.
-   Fuego, humo, burbujas, vapor, gotas y hojuelas se animan encima, anclados a coordenadas 3D (ANC). */
+   La jima, la tahona, la fermentación y el llenado son videos cortos pegados a su toma; fuego, humo, vapor, gotas y hojuelas
+   se animan encima, anclados a coordenadas 3D (ANC). */
 const PASOS = [
   [
     'Maguey',
@@ -12,7 +13,10 @@ const PASOS = [
   ],
   ['Molienda', 'La piedra aplasta el maguey cocido hasta sacarle la fibra y el jugo dulce.'],
   ['Fermentación', 'Las levaduras se comen el azúcar. Lo que sueltan es alcohol y el gas que hace las burbujas.'],
-  ['Destilación', 'El fuego evapora el alcohol, el agua fría lo regresa a líquido y el mezcal cae gota a gota.'],
+  [
+    'Destilación',
+    'El fuego evapora el alcohol, el agua fría lo regresa a líquido y el mezcal cae gota\u00a0a\u00a0gota.',
+  ],
   ['Botella', 'Se embotella en tres ediciones: con hojuelas de plata, de oro de 24K o de oro rosa de 24K.'],
 ];
 const INTRO = [
@@ -105,37 +109,6 @@ const chispa = (() => {
   };
 })();
 
-/* burbuja de gas: centro casi transparente, borde que atrapa luz y un reflejo arriba a la izquierda */
-const burbuja = (() => {
-  let c;
-  return (g, x, y, r, al) => {
-    if (!c) {
-      c = document.createElement('canvas');
-      c.width = c.height = 64;
-      const k = c.getContext('2d');
-      let d = k.createRadialGradient(34, 36, 6, 32, 32, 30);
-      [
-        [0, 'rgba(255,236,190,.10)'],
-        [0.62, 'rgba(255,226,160,.16)'],
-        [0.84, 'rgba(255,240,205,.62)'],
-        [0.95, 'rgba(150,80,20,.35)'],
-        [1, 'rgba(120,60,10,0)'],
-      ].forEach(([p, q]) => d.addColorStop(p, q));
-      k.fillStyle = d;
-      k.fillRect(0, 0, 64, 64);
-      d = k.createRadialGradient(22, 21, 0, 22, 21, 9);
-      d.addColorStop(0, 'rgba(255,255,255,.95)');
-      d.addColorStop(1, 'rgba(255,255,255,0)');
-      k.fillStyle = d;
-      k.fillRect(8, 8, 30, 30);
-    }
-    if (al <= 0) return;
-    g.globalAlpha = al;
-    g.drawImage(c, x - r, y - r, 2 * r, 2 * r);
-    g.globalAlpha = 1;
-  };
-})();
-
 const crearEscena = (() => {
   const DUR = [10, 10, 9, 10, 11, 13],
     TAM = { v: [900, 1600], h: [1728, 1080] };
@@ -178,6 +151,7 @@ const crearEscena = (() => {
     ],
     [
       ['Burbujas de gas', 'espuma', { v: [54, -52], h: [90, -60] }, 0.05],
+      ['Fibra del maguey', 'bagazo', { v: null, h: [-120, -56] }, 0.18],
       ['Primero hay azúcar', 'azucar', { v: [30, 40], h: [30, 46] }, 0.12, 0.52],
       ['Se vuelve alcohol', 'alcohol', { v: [-30, 40], h: [-30, 46] }, 0.54],
       ['Tina de madera', 'tina', { v: [10, -44], h: [-110, -40] }, 0.3],
@@ -195,9 +169,10 @@ const crearEscena = (() => {
     ],
   ];
   /* videos cortos que se pegan a la placa con el mismo movimiento de cámara. zona: [x, y, ancho, alto] en cada toma (si no está aquí, viene en ANC);
-     base: debajo va la toma sin lo que se mueve; vueltas: se repite; sigue: la etiqueta que acompaña al movimiento */
+     base: debajo va la toma sin lo que se mueve; vueltas: se repite; sigue: la etiqueta que acompaña al movimiento;
+     uno: el mismo archivo sirve parado y acostado */
   const VIDEOS = {
-    0: { n: 'jima', base: true, sigue: 'coa' },
+    0: { n: 'jima', uno: true, base: true, sigue: 'coa' },
     2: {
       n: 'tahona',
       base: true,
@@ -205,14 +180,15 @@ const crearEscena = (() => {
       vueltas: true,
       zona: { v: [0, 0.38, 1, 0.46], h: [0.06, 0.22, 0.92, 0.64] },
     },
+    3: { n: 'fer', uno: true, vueltas: true },
     5: { n: 'llena' },
   };
   const LLENA = 0.7; // parte del paso 6 en que la botella ya quedó llena
   const ETQ_VIDEO = {
     0: [
-      ['Pencas anchas, dientes cobrizos', 'pencas', { v: [-20, -92], h: [30, -86] }, 0.03, 0.42],
-      ['Coa: corta las pencas', 'coa', { v: [92, -46], h: [165, -58] }, 0.1, 0.74],
-      ['Piña: el corazón', 'corazon', { v: [-20, -96], h: [-130, -80] }, 0.78],
+      ['Pencas anchas, dientes cobrizos', 'pencas', { v: [-20, -92], h: [30, -86] }, 0.02, 0.18],
+      ['Coa: corta las pencas', 'coa', { v: [92, -46], h: [165, -58] }, 0.2, 0.6],
+      ['Piña: el corazón', 'corazon', { v: [-20, -96], h: [-130, -80] }, 0.66],
     ],
     5: [
       ['Plata', 't_plata', { v: [0, -18], h: [0, -20] }, 0.04],
@@ -334,7 +310,7 @@ const crearEscena = (() => {
     const video = (i) => {
       const d = VIDEOS[i];
       if (!d || !hayVideos()) return null;
-      const k = d.n + '-' + or;
+      const k = d.uno ? d.n : d.n + '-' + or;
       let v = vids.get(k);
       if (!v) {
         v = document.createElement('video');
@@ -621,24 +597,13 @@ const crearEscena = (() => {
         }
       },
       (A, s, e) => {
-        const Q = A.liquido,
-          en = (u, v) => {
-            const a = 1 - v;
-            return [
-              (Q[0][0] * (1 - u) + Q[1][0] * u) * a + (Q[3][0] * (1 - u) + Q[2][0] * u) * v,
-              (Q[0][1] * (1 - u) + Q[1][1] * u) * a + (Q[3][1] * (1 - u) + Q[2][1] * u) * v,
-            ];
-          };
-        for (let i = 0; i < 120; i++) {
-          const col = i % 3 ? Math.floor(az(i) * 11) / 11 + 0.045 : az(i),
-            v = (t * (0.07 + az(i + 2) * 0.13) + az(i + 5)) % 1,
-            u = lim(col + 0.012 * Math.sin(t * 2.2 + i) + (az(i + 8) - 0.5) * 0.03, 0.02, 0.98),
-            [x, y] = s(en(u, v)),
-            r = e * (0.9 + 3.1 * az(i + 4) ** 3) * (0.55 + 0.6 * v),
-            al = 0.75 * Math.min(1, v * 8) * (1 - lin(v, 0.95, 1));
-          burbuja(fx, x, y, r * 1.5, Math.min(1, al * 1.25));
+        /* polvo en la luz de la ventana: las burbujas ya vienen en el video */
+        fx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 26; i++) {
+          const v = (t * (0.014 + az(i) * 0.022) + az(i + 9)) % 1,
+            [x, y] = s([0.05 + 0.9 * az(i + 3) + 0.03 * Math.sin(t * 0.4 + i), 0.62 * az(i + 5) + 0.12 * v]);
+          chispa(fx, x, y, e * (1 + 2 * az(i + 7)), (0.1 + 0.3 * az(i + 2)) * Math.sin(v * Math.PI));
         }
-        fx.globalAlpha = 1;
       },
       (A, s, e) => {
         fx.globalCompositeOperation = 'lighter';
@@ -895,7 +860,8 @@ const crearEscena = (() => {
       });
       if (!W && !medir()) return;
       pide(paso);
-      setTimeout(() => vivo && pide(paso < 0 ? 0 : (paso + 1) % 6), 900);
+      /* lo del paso siguiente se pide después: al abrir la página, primero carga lo que se ve */
+      setTimeout(() => vivo && pide(paso < 0 ? 0 : (paso + 1) % 6), paso < 0 ? 2400 : 900);
       gira();
       alDia();
       etiquetas();
