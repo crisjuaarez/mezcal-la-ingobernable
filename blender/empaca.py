@@ -51,10 +51,15 @@ for ed in ('oro','plata','rosa'):
     pon(f'out/P_bot_{ed}.png' if os.path.exists(f'out/P_bot_{ed}.png') else f'out/p2_{ed}.png',f'bot-{ed}.webp',720,82);pon(f'out/P_mac_{ed}.png' if os.path.exists(f'out/P_mac_{ed}.png') else 'out/t_a.png',f'mac-{ed}.webp',840,78,tono=dora if ed=='oro' else (lambda i:i));pon(f'out/P_ab_{ed}.png' if os.path.exists(f'out/P_ab_{ed}.png') else 'out/abierta_oro.png',f'ab-{ed}.webp',1080,80)
 for a,b,c in (('llavero','llavero','t_b'),('caballitos','caballitos','t_c'),('botana','botana','t_d')):pon(f'out/P_{a}.png' if os.path.exists(f'out/P_{a}.png') else f'out/{c}.png',b+'.webp',400,80)
 for a in ('caja','pers'):pon(f'out/P_{a}.png' if os.path.exists(f'out/P_{a}.png') else f'out/caja_{a}.png',a+'.webp',1080,80)
+for n,e in (('jima',1),('llena',6)):
+    for o in 'vh':
+        if os.path.exists(f'out/zona_{n}_{o}.json'):AN[f'e{e}-{o}']['zona']=json.load(open(f'out/zona_{n}_{o}.json'))
+for o in 'vh': # donde se ven caer las hojuelas, abajo a un lado de la etiqueta
+    q=AN[f'e6-{o}']['oro'];AN[f'e6-{o}']['entran']=[q[0][k]*.27+q[1][k]*.73+.075*(q[2][k]-q[1][k]) for k in (0,1)]
 if os.path.exists('out/via.json'):
     for o,l in json.load(open('out/via.json')).items():AN[f'e3-{o}']['via']=l
 AN['bot']=json.load(open('out/Zbot.json'))
 if os.path.exists('out/caja_pers.json'):AN['pers']=[[x,round(1-y,5)] for x,y in json.load(open('out/caja_pers.json'))]
-R=lambda v:[R(x) for x in v] if isinstance(v,list) else {k:R(x) for k,x in v.items()} if isinstance(v,dict) else round(v,3)
+R=lambda v:[R(x) for x in v] if isinstance(v,list) else {k:R(x) for k,x in v.items()} if isinstance(v,dict) else round(v,4)
 open(SITIO+'js/datos3d.js','w').write('/* Generado por blender/empaca.py: miniaturas borrosas (LQ) y anclas 3D proyectadas a cada toma (ANC). */\nconst LQ='+json.dumps(LQ,separators=(',',':'))+',\nANC='+json.dumps(R({k:({a:b for a,b in v.items()} if isinstance(v,dict) else v) for k,v in AN.items()}),separators=(',',':'))+';')
 print(sum(os.path.getsize(f) for f in glob.glob(D+'*'))//1024,'KB','');[print(os.path.basename(f),os.path.getsize(f)//1024) for f in sorted(glob.glob(D+'*')) if '-z' not in f]

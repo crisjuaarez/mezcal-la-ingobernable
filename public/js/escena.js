@@ -194,10 +194,10 @@ const crearEscena = (() => {
       ['Oro Rosa', 't_rosa', { v: [0, -18], h: [0, -20] }, 0.2],
     ],
   ];
-  /* videos cortos que se pegan a la placa con el mismo movimiento de cámara. zona: [x, y, ancho, alto] en cada toma;
+  /* videos cortos que se pegan a la placa con el mismo movimiento de cámara. zona: [x, y, ancho, alto] en cada toma (si no está aquí, viene en ANC);
      base: debajo va la toma sin lo que se mueve; vueltas: se repite; sigue: la etiqueta que acompaña al movimiento */
   const VIDEOS = {
-    0: { n: 'jima', base: true, sigue: 'coa', zona: { v: [0, 0.16, 0.97, 0.66], h: [0.2, 0.02, 0.54, 0.84] } },
+    0: { n: 'jima', base: true, sigue: 'coa' },
     2: {
       n: 'tahona',
       base: true,
@@ -205,7 +205,7 @@ const crearEscena = (() => {
       vueltas: true,
       zona: { v: [0, 0.38, 1, 0.46], h: [0.06, 0.22, 0.92, 0.64] },
     },
-    5: { n: 'llena', zona: { v: [0.28, 0.1, 0.44, 0.76], h: [0.34, 0.02, 0.32, 0.8] } },
+    5: { n: 'llena' },
   };
   const LLENA = 0.7; // parte del paso 6 en que la botella ya quedó llena
   const ETQ_VIDEO = {
@@ -213,6 +213,12 @@ const crearEscena = (() => {
       ['Pencas anchas, dientes cobrizos', 'pencas', { v: [-20, -92], h: [30, -86] }, 0.03, 0.42],
       ['Coa: corta las pencas', 'coa', { v: [92, -46], h: [165, -58] }, 0.1, 0.74],
       ['Piña: el corazón', 'corazon', { v: [-20, -96], h: [-130, -80] }, 0.78],
+    ],
+    5: [
+      ['Plata', 't_plata', { v: [0, -18], h: [0, -20] }, 0.04],
+      ['Oro Rosa', 't_rosa', { v: [0, -18], h: [0, -20] }, 0.04],
+      ['Hojuelas de oro de 24K', 'entran', { v: [0, 74], h: [110, 70] }, 0.14, 0.62],
+      ['Oro 24K', 't_oro', { v: [0, -18], h: [0, -20] }, 0.68],
     ],
   };
   const VS =
@@ -510,7 +516,7 @@ const crearEscena = (() => {
       gl.bindTexture(gl.TEXTURE_2D, tex(conVideo ? 'vid' : 'gris'));
       if (conVideo) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
-        gl.uniform4f(U.lr, ...d.zona[or]);
+        gl.uniform4f(U.lr, ...(A.zona || d.zona[or]));
       }
       {
         const [m, q] =
@@ -851,7 +857,7 @@ const crearEscena = (() => {
       if (vid && VIDEOS[paso].sigue && (!vid.paused || !anda || giraba != girando)) acomoda();
       /* mientras la piedra pasa por lo que señala una etiqueta, esa etiqueta se esconde */
       const A = ANC[nom(paso)],
-        pasa = girando && VIDEOS[paso].vueltas && A.via ? enVia(A.via) : null;
+        pasa = girando && VIDEOS[paso]?.vueltas && A.via ? enVia(A.via) : null;
       etq.forEach((e) => {
         const tapado =
           pasa &&
@@ -880,6 +886,7 @@ const crearEscena = (() => {
         sale = null;
         ex = 1;
       }
+      girando = false;
       p = anda && !quieto.matches ? 0 : 0.86;
       ps.forEach((x, i) => x.classList.toggle('si', i == (paso < 0 ? 6 : paso)));
       tabs.forEach((x, i) => {

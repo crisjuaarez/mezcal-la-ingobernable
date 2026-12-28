@@ -16,7 +16,7 @@ def mat_corte():
     c1,r1,no1,h1=foto(m,'cliff_side',4.7,'Z',None,'#8a5a34',.35,1.05,d=.05);c2,r2_,no2,h2=foto(m,'coast_land_rocks_01',1.5,'Z',None,'#7a4c2c',.85,1.1,d=.03)
     k=m.rango(m.ruido(co,1.3,6,.6),.50,.66);foto_c=m.mix(k,c1,c2);es=m.rampa(m.rango(zz,-1.95,.02,0,1,'LINEAR'),(0,'#a88a72'),(.45,'#e8cdb0'),(.80,'#d8b796'),(.93,'#8a6a54'),(1,'#5a4236'))
     c=m.mix(1,m.mix(.42,m.mix(1,foto_c,(1.35,1.28,1.22,1),'MULTIPLY'),'#8c7462'),es,'MULTIPLY')
-    ra=m.ma('ABSOLUTE',p[0]);d=m.ma('SUBTRACT',ra,m.rango(p[2],-1.3,0,.70,1.22,'LINEAR'));c=m.mix(m.ma('MULTIPLY',m.rango(d,.0,.30,1,0),.85),c,'#1e0d08')
+    ra=m.ma('ABSOLUTE',p[0]);d=m.ma('MAXIMUM',m.ma('SUBTRACT',ra,m.rango(p[2],-1.3,0,.70,1.22,'LINEAR')),m.ma('MULTIPLY',m.ma('SUBTRACT',-1.34,m.ma('ADD',z,m.ma('MULTIPLY',m.ma('SUBTRACT',n,.5),.30))),.75));c=m.mix(m.ma('MULTIPLY',m.rango(d,.0,.30,1,0),.85),c,'#1e0d08')
     return m.fin(m.mat(Base_Color=c,Roughness=.96,Specular_IOR_Level=.15,Normal=m.bump(m.mix(k,h1,h2),1.,.05)))
 def mat_suelta():
     # tierra floja, recién echada con pala: grano fino y terrones, más oscura donde sigue húmeda
@@ -127,13 +127,13 @@ def mcerro(a,b,hz):
     m=M('cerro');co=m.co();n=m.ruido(co,.09,10,.7);v=m.voro(co,.55);col=m.rampa(m.ma('ADD',m.ma('MULTIPLY',n,.7),m.ma('MULTIPLY',v,.35)),(.3,a),(.7,b));return m.fin(bruma(m,m.mat(Base_Color=col,Roughness=1,Normal=m.bump(m.ma('ADD',n,v),1,3)),*hz))
 sierra(150,-230,230,26,cerro,mcerro('#1f2716','#77602f',('#84584c',60,520,.70,.8)),60);sierra(420,-620,620,95,cerro2,mcerro('#262a20','#4e4028',('#9c6a58',60,1100,.84,.6)),200)
 base=maguey(.95,9,24,26 if LIG else 40,7 if LIG else 9,secas=3);base.location=(0,0,-50);col_=[c for c in base.children];rp=np.random.default_rng(12)
-for i in range(17):
-    for j in range(-10,11):
-        y=2.5+i*1.7+rp.normal()*.18;x=j*1.7+(i%2)*.85+rp.normal()*.2
+for i in range(30):
+    for j in range(-13,14):
+        y=2.5+i*1.7+max(0,i-16)*.035*i+rp.normal()*.18;x=j*1.7+(i%2)*.85+rp.normal()*.2
         if abs(x)>y*.80+2.4 or (y<3.4 and abs(x)<1.7):continue
         e=link(bpy.data.objects.new('i',None));e.location=(x,y,float(LJ(np.array(x),np.array(y)))-.02);e.scale=(.62+.3*rp.random(),)*3;e.rotation_euler=(rp.normal()*.06,rp.normal()*.06,rp.random()*6.28)
         for c in col_:k_=link(bpy.data.objects.new('ic',c.data));k_.parent=e
-B5=[mata_pasto(20+i,26,.3) for i in range(5)];n=2200;Y=3.2+rp.random(n)*34;X=(rp.random(n)*2-1)*(Y*.85+2.5);esparce(B5,np.stack([X,Y,LJ(X,Y)-.01],-1),.6+.9*rp.random(n),mat_pasto('#b08a44','#66622f',haze=HZ),'pasto2',3,1,yaw=True)
+B5=[mata_pasto(20+i,26,.3) for i in range(5)];n=3200;Y=3.2+rp.random(n)**1.2*62;X=(rp.random(n)*2-1)*(Y*.85+2.5);esparce(B5,np.stack([X,Y,LJ(X,Y)-.01],-1),.6+.9*rp.random(n),mat_pasto('#b08a44','#66622f',haze=HZ),'pasto2',3,1,yaw=True)
 B3=[mata_pasto(i,40,.17) for i in range(8)];n=420;X=(r.random(n)*2-1)*5;Y=r.random(n)**.7*6;ok=np.hypot(X,Y)>1.55;esparce(B3,np.stack([X[ok],Y[ok],np.where(Y[ok]<3.3,sup2(X[ok],Y[ok]),LJ(X[ok],Y[ok]))],-1),.5+.8*r.random(ok.sum()),mat_pasto(haze=('#8c6a5c',14,120,.7,.8)),'pasto',2,1,yaw=True)
 n=900;X=(r.random(n)*2-1)*4;Y=r.random(n)*3.2;S=.006+.035*r.random(n)**4;esparce(B,np.stack([X,Y,sup(X,Y)+S*.2],-1),S,mat_roca('#7a5a40','#b89878','#42291a',14),'pied',3,.7)
 if V:c=camara((0,-7.6,.55),(0,0,.42),48,None,sy=0,sens=36);c.data.lens=55;c.data.shift_y=.085
