@@ -38,7 +38,12 @@ const Pedido = (() => {
     n = Math.min(TOPE, Math.max(0, n));
     if (esCaja(id)) {
       const hay = cuenta(id);
-      n > hay ? mete(id, n - hay) : saca(id, hay - n);
+      /* doce iguales → «que sean 15»: las tres nuevas también */
+      const suyas = cajas.filter((c) => c.tipo == id),
+        [una] = suyas,
+        iguales = hay > 1 && una.botella && suyas.every((c) => c.botella == una.botella && c.texto == una.texto);
+      if (n <= hay) saca(id, hay - n);
+      else for (let i = hay; i < n; i++) iguales ? mete(id, 1, una.botella, una.texto || '') : mete(id, 1);
     } else botellas[id] = n;
     if (n) ultimo = id;
   };

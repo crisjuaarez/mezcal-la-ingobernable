@@ -317,6 +317,58 @@ function interpreta(frase, piezas = 0) {
     sueltas: 0,
     mitades: /\bmitad\b/.test(x) && RE_MITADES.test(x),
   };
+  /* primero, el pedido completo de una vez; si algo no cuadra, palabra por palabra */
+  const bien = escritura(casa.resto);
+  const marco =
+    (!Pedido.piezas() || M_SUMA.test(orig) || M_SUMA_DENTRO.test(orig)) &&
+    leeMarco(
+      bien,
+      viendoCaja() || (Pedido.cajas.length ? (cajaTocada || Pedido.cajas[Pedido.cajas.length - 1]).tipo : undefined),
+      lugares(bien.replace(RE_FECHA, (q) => ' '.repeat(q.length))).resto,
+    );
+  /* a su caja le falta botella y dice «con Rosa»: es para esa caja */
+  const leFalta =
+    marco &&
+    Pedido.piezas() &&
+    marco.piezas.some((p) => p.tipo == 'suelta') &&
+    Pedido.sinBotella().length &&
+    !/\b(?:suelt|aparte|extra|otra)/.test(s);
+  /* cotizó «2 con caja» de Oro → «dame dos con caja»: la botella es la que venía viendo */
+  const venia = (hilo.renglones || []).length == 1 && hilo.renglones[0];
+  const faltaLaQueVeia =
+    marco && venia && (METAL.includes(venia.id) || venia.botellas.length) && marco.piezas.some((p) => !p.ed);
+  if (
+    marco &&
+    !faltaLaQueVeia &&
+    (!Pedido.piezas() || esSuma(orig, marco)) &&
+    marco.cabeza &&
+    !marco.preguntando &&
+    !leFalta &&
+    marco.renglones.every((r) => r.claro)
+  ) {
+    /* «Con todo mi cariño, para la mejor mamá»: el texto completo, si lo que sobra no es del pedido */
+    marco.renglones.forEach(
+      (r) =>
+        (r.textos = r.textos.map((q) => {
+          const largo = textos.find((z) => z.length > q.length && z.startsWith(q));
+          const sigue = largo ? limpia(largo.slice(q.length)) : '';
+          return /^, (?:para|de|que|te|por) /.test(sigue) && !/\b(?:oro|plata|rosa|caja|botella|otra|una)\b/.test(sigue)
+            ? largo
+            : q;
+        })),
+    );
+    const dicen = marco.piezas.map((p) => p.dice).filter(Boolean);
+    if (Pedido.piezas()) marco.renglones.forEach((r) => (r.mas = true));
+    return {
+      ...sal,
+      renglones: marco.renglones,
+      marco,
+      textos: dicen,
+      nombre: dicen.some((q) => limpia(q) == limpia(sal.nombre || '')) ? '' : sal.nombre,
+      cero: false,
+      faltan: 0,
+    };
+  }
   const leida = leeRenglones(sal, enSuCaja(x), textos, citas);
   /* tres cajas y tres nombres, uno por uno */
   const varias = leida.renglones.find((r) => r.id == 'pers' && !r.quita && r.n > 1 && r.textos.length < r.n);

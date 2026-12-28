@@ -39,6 +39,8 @@ const N = {
   maxLetras: null,
   grados: null,
   fichaMetal: null,
+  gramosMetal: null, // cuánto metal lleva cada botella
+  zonas: null, // ranchos o zonas a donde no llega el envío
   caballitos: null,
   alergenos: null,
   purezaPlata: null,

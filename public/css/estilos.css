@@ -946,7 +946,7 @@ header {
   }
 }
 /* Teléfono parado y teclado abierto: quedan pregunta, campo y opciones */
-@container app (max-height:480px) and (max-aspect-ratio:12/10) {
+@container app (max-height:480px) and ((max-aspect-ratio:12/10) or (max-width:460px)) {
   #hero p,
   #panel {
     display: none;
@@ -955,14 +955,19 @@ header {
     font-size: 1.75rem;
   }
 }
-@container app (max-height:330px) and (max-aspect-ratio:12/10) {
+@container app (max-height:330px) and ((max-aspect-ratio:12/10) or (max-width:460px)) {
   #opciones div {
     display: flex;
+    gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
+    /* se desvanece a la derecha: hay más opciones */
+    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
   }
   #opciones button {
     flex: none;
+    padding-inline: 12px;
+    font-size: 0.875rem;
   }
   .platica header,
   .platica #legal {
@@ -992,7 +997,7 @@ header {
   }
 }
 /* Teléfono acostado: plática a la izquierda, proceso a la derecha */
-@container app (max-height:480px) and (min-aspect-ratio:12/10) {
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   .inicio #marco {
     grid-template:
       'cab pro' auto 'hero pro' minmax(0, 1fr) 'form pro' auto 'opc pro' minmax(0, 1.4fr) / minmax(0, 1fr)
@@ -1079,7 +1084,7 @@ header {
     padding-top: 6px;
   }
 }
-@container app (max-height:480px) and (min-aspect-ratio:12/10) and (max-width:640px) {
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:461px) and (max-width:640px) {
   #panel {
     padding-inline: 10px;
   }
@@ -1087,7 +1092,7 @@ header {
     width: 36px;
   }
 }
-@container app (max-height:240px) and (min-aspect-ratio:12/10) {
+@container app (max-height:240px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   header {
     display: none;
   }
@@ -1148,7 +1153,7 @@ header {
     padding-right: 204px;
   }
 }
-@container app (max-height:480px) and (min-aspect-ratio:12/10) {
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   .insig .inicio #panel {
     padding-bottom: var(--insignia);
   }
@@ -1156,12 +1161,12 @@ header {
     min-height: calc(var(--insignia) - 2px);
   }
 }
-@container app (max-height:330px) and (max-aspect-ratio:12/10) {
+@container app (max-height:330px) and ((max-aspect-ratio:12/10) or (max-width:460px)) {
   .insig .platica #form {
     padding-bottom: var(--insignia);
   }
 }
-@container app (max-height:240px) and (min-aspect-ratio:12/10) {
+@container app (max-height:240px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   .insig .platica #form {
     padding-bottom: var(--insignia);
   }
@@ -1313,7 +1318,7 @@ header {
   margin-top: 8px;
   display: block;
 }
-@container app (max-height:480px) and (min-aspect-ratio:12/10) {
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   #jPanel {
     top: 8px;
     transform: translate(-50%, 0);
@@ -1393,6 +1398,7 @@ header .marca {
 }
 #jugar img {
   display: block;
+  flex: none;
   width: 44px;
   height: 34px;
   object-fit: contain;
@@ -1408,6 +1414,29 @@ header .marca {
   }
   #jugar img {
     margin: -4px 0;
+  }
+}
+/* acostado y angosto (568 × 320): el encabezado cabe en media pantalla y las opciones no tocan el borde */
+@container app (max-height:480px) and (min-width:461px) and (max-width:640px) {
+  .inicio #fondo {
+    bottom: 80px;
+  }
+  .inicio #jugar span {
+    display: none;
+  }
+  .inicio #jugar {
+    padding: 0 4px;
+  }
+  .inicio #hero h1 {
+    font-size: 1.375rem;
+  }
+  .inicio #legal {
+    padding-top: 2px;
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+  .inicio #marco {
+    grid-template-rows: auto minmax(0, 0.5fr) auto minmax(0, 1.9fr);
   }
 }
 @container app (max-width:370px) {
@@ -1875,9 +1904,14 @@ header .marca {
 .noche #jPista {
   color: #fff1d8;
 }
-@container app (max-height:480px) and (min-aspect-ratio:12/10) {
+@container app (max-height:480px) and (min-aspect-ratio:12/10) and (min-width:461px) {
   .inicio #app #fondo::after {
-    background: linear-gradient(0deg, #0f0603f0 0, #0f060300 44%), linear-gradient(90deg, #160a06 0, #160a0600 14%);
+    background:
+      linear-gradient(0deg, var(--bg) 0, #140a06d9 10%, #140a0600 32%), linear-gradient(90deg, #160a06 0, #160a0600 14%);
+  }
+  /* la toma termina donde empieza el texto: el fuego y la leña no quedan debajo de las letras */
+  .inicio #fondo {
+    bottom: 62px;
   }
   .marca svg {
     width: 22px;
@@ -2064,6 +2098,7 @@ input[type='checkbox'] {
 }
 .lin b {
   font-weight: 500;
+  overflow-wrap: normal;
 }
 .cajita {
   display: grid;
@@ -2084,6 +2119,22 @@ input[type='checkbox'] {
     500 1.1875rem/1.2 Antonio,
     'Arial Narrow',
     sans-serif;
+}
+.cajita .cab b {
+  overflow-wrap: normal;
+}
+/* 320 px: «Plata» y «personalizada» no se parten a la mitad */
+@container app (max-width:370px) {
+  .lin {
+    grid-template-columns: minmax(min-content, 1fr) auto 58px;
+    gap: 6px;
+  }
+  .cajita .cab {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cajita .cab b {
+    grid-column: 1/-1;
+  }
 }
 .cajita .metal {
   padding: 0;

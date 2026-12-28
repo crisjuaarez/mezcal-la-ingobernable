@@ -94,7 +94,9 @@ function unaEnCaja(p) {
 const SUAVE = '(?:(?:y|pero|mejor|no|bueno|ok|si|siempre|entonces|quiero|prefiero|ya|,) )*';
 const deUnaVez = (cuerpo) => new RegExp(`^${SUAVE}${cuerpo}(?: (?:por favor|porfa|mejor|entonces|gracias))?$`);
 const X_ = '@(plata|oro|rosa)';
-const RE_PON_ESA = deUnaVez(`(?:pon\\w*|que lleve|con|que sea|es) (?:(?:la|una|de|botella|con) )*${X_}`);
+const RE_PON_ESA = deUnaVez(
+  `(?:la botella (?:mejor )?)?(?:pon\\w*|que lleve|con|que sea|es) (?:(?:la|una|de|botella|con) )*${X_}(?: normal| sencill[ao])?`,
+);
 const RE_LA_CAJA_CON = deUnaVez(
   `(?:(?:que|en) )*(?:la|mi|esa) @(?:caja|pers) (?:mejor )?(?:con|de|en) (?:la )?(?:de )?${X_}`,
 );
@@ -110,7 +112,9 @@ function esaBotella(p) {
     return [`Listo, ${faltan.length > 1 ? 'las cajas van' : 'la caja va'} con la ${producto(pon[1]).n}.`];
   }
   const sueltas = METAL.filter((k) => Pedido.cuenta(k));
-  const m = RE_LA_CAJA_CON.exec(p.x) || (!sueltas.length && (RE_QUE_LLEVE.exec(p.x) || RE_PREFIERE.exec(p.x)));
+  const m =
+    RE_LA_CAJA_CON.exec(p.x) ||
+    (!sueltas.length && (RE_QUE_LLEVE.exec(p.x) || RE_PREFIERE.exec(p.x) || (/\bla botella\b/.test(p.x) && pon)));
   if (m && Pedido.cajas.length == 1 && !faltan.length) {
     const [c] = Pedido.cajas;
     if (c.botella == m[1]) return [`Así va: la caja lleva la ${producto(m[1]).n}.`];
@@ -876,7 +880,8 @@ function laQueAcabaDeTocar(p) {
   )
     return null;
   if (!/^(?:(?:y|ok|,|que|con|ponle|diga|el|nombre|quiero|esa|la) )*(?:texto )?§ ?\d+$/.test(p.x)) return null;
-  return nombra([cajaTocada], p.textos[0]);
+  const falta = Pedido.cajas.filter((c) => c.tipo == 'pers' && !c.texto); // la personalizada sin nombre va primero
+  return nombra(cajaTocada.tipo == 'caja' && falta.length == 1 ? falta : [cajaTocada], p.textos[0]);
 }
 
 /* 2 con nombre y 1 sin → «con Oro las de nombre y la otra con Plata» */
@@ -998,12 +1003,25 @@ function yaVaAsi(p) {
   return [`${ya ? 'Así va' : 'Listo'}: «${suya[0].texto}» con ${producto(q[2]).n}.`];
 }
 
+/* una sola dice «Valentina» → «mejor Vale» */
+function mejorDice(frase) {
+  const dicen = Pedido.cajas.filter((c) => c.texto);
+  const q =
+    /^\s*(?:[Nn]o,?\s+)?[Mm]ejor\s+["“«]?(\p{Lu}[\p{L}.]*(?:\s+(?:y\s+|de\s+|la\s+)*\p{Lu}[\p{L}.]*){0,4})["”»]?[.!\s]*$/u.exec(
+      frase,
+    );
+  if (!q || dicen.length != 1 || esLugar(q[1])) return null;
+  if (/^(?:oro|plata|rosa|con|sin|en|a|la|el|que|una?|dos|tres|no|solo|otra)(?!\p{L})/iu.test(q[1])) return null;
+  return [q[0], dicen[0].texto, q[1]];
+}
+
 /* una caja dice «Vale» → «Vale es Valeria» */
 function esEnRealidad(p, frase) {
   const m =
     /^\s*(?:y\s+|no,?\s+)?["“«]?(\p{Lu}[\p{L}. ]{1,30}?)["”»]?\s+(?:es|va|se\s+escribe|en\s+realidad\s+es)\s+["“«]?(\p{Lu}[\p{L}. ]{1,38}?)["”»]?[.!\s]*$/u.exec(
       frase,
     ) ||
+    mejorDice(frase) ||
     /* «no Chuy no, Jesús» */
     /^\s*[Nn]o,?\s+["“«]?(.{2,30}?)["”»]?(?:\s+no)?\s*,\s*(?:(?:es|que\s+diga|sino|mejor)\s+)?["“«]?(\p{Lu}[\p{L}. ]{1,38}?)["”»]?[.!\s]*$/u.exec(
       frase,
@@ -1073,6 +1091,19 @@ function otrasIguales(p) {
   ];
 }
 
+/* lleva 2 Plata → «mejor tres y una de ellas en caja» */
+function tantasYUnaEnCaja(p) {
+  const m =
+    /^(?:(?:mejor|no|que sean|ok|,) )*(\d{1,2}) ?,? (?:y|pero) (\d{1,2}) (?:de (?:ellas|esas) )?en (?:su |1 )?@(caja|pers)$/.exec(
+      p.x,
+    );
+  const hay = METAL.filter((k) => Pedido.cuenta(k));
+  if (!m || p.pregunta || hay.length != 1 || Pedido.cajas.length || +m[2] >= +m[1] || +m[1] > TOPE) return null;
+  Pedido.pon(hay[0], +m[1]);
+  meteVarias(m[3], hay[0], +m[2]);
+  return [`Listo: ${+m[1] - +m[2]} × ${producto(hay[0]).n} y ${m[2]} en caja.`];
+}
+
 /* «quita la que no tiene nombre» */
 function quitaLasLisas(p) {
   if (
@@ -1086,7 +1117,9 @@ function quitaLasLisas(p) {
 }
 
 const DIRECTOS = [
+  ...CAMBIOS_DE_CAJA,
   unaCon,
+  tantasYUnaEnCaja,
   conTantasBasta,
   quitaLaMia,
   otrasIguales,

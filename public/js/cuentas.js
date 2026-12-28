@@ -39,7 +39,9 @@ function tarjetaPedido(hechos, p, tm = [], nuevo = false) {
   hilo = { texto: sinTexto > 0, sueltas: p.faltan || 0 };
   /* «3 cajas para Ana, Luis y Pedro»: ¿las quiere con el nombre? */
   if (p.paraQuien && Pedido.cuenta('caja') && !Pedido.cuenta('pers'))
-    t.push(`Si quieres que cada caja diga el nombre, es la personalizada: ${px(producto('pers'))}.`);
+    t.push(
+      `Si quieres que ${Pedido.cuenta('caja') > 1 ? 'cada caja' : 'la caja'} diga el nombre, es la personalizada: ${px(producto('pers'))}.`,
+    );
   if (p.faltan)
     t.push(
       `¿Y ${p.faltan > 1 ? `las ${p.faltan} botellas sueltas` : 'la botella suelta'}? Hay Plata, Oro 24K y Oro Rosa.`,
@@ -173,7 +175,7 @@ const comoOrden = (l) =>
     .map((r) => {
       const con = [...new Set(r.botellas || [])],
         dice = [...new Set(r.textos || [])];
-      return `${r.n} ${producto(r.id).n}${con.length == 1 && con[0] ? ` con ${producto(con[0]).n}` : ''}${dice.length == 1 ? ` que diga "${dice[0]}"` : ''}`;
+      return `${r.n} ${enPlural(r.id, r.n)}${con.length == 1 && con[0] ? ` con ${producto(con[0]).n}` : ''}${dice.length == 1 ? ` que diga "${dice[0]}"` : ''}`;
     })
     .join(' y ');
 /* precio de algo concreto, sin tocar el pedido */
@@ -278,6 +280,9 @@ function presupuesto(p) {
         }),
       ),
     ],
+    ...(tope >= producto('caja').$ && tope < producto('caja').$ + N.envio
+      ? { d: [`La caja de regalo cuesta ${px(producto('caja'))} y con envío son ${$(producto('caja').$ + N.envio)}.`] }
+      : {}),
     q: caben.slice(0, 3).map((q) => `Quiero una ${q.n}`),
   };
 }

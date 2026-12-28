@@ -618,6 +618,9 @@ if (typeof Juego == 'undefined')
       dichos.push({ yo: texto, r });
       c.innerHTML = '';
       [r.t || []].flat().filter(Boolean).forEach(parrafo);
+      /* «Deshacer» va junto a lo que se acaba de cambiar: debajo de la tarjeta, en un teléfono, no se ve */
+      const arriba = (r.q || []).includes('Deshacer') && (r.c || []).includes('pedido');
+      if (arriba) c.append(chips(['Deshacer'], 'sug'));
       for (const llave of r.c || []) {
         const [k, arg] = String(llave).split(':');
         if (!Object.hasOwn(CARTAS, k)) continue; // plática guardada con otra versión de la página
@@ -628,7 +631,8 @@ if (typeof Juego == 'undefined')
         if (n.monta) guardado ? n.replaceWith(chips(['¿Cómo lo hacen?'], '')) : n.monta();
       }
       (r.d || []).filter(Boolean).forEach(parrafo);
-      if (r.q && r.q.length) c.append(chips(r.q, 'sug'));
+      const abajo = (r.q || []).filter((q) => !(arriba && q == 'Deshacer'));
+      if (abajo.length) c.append(chips(abajo, 'sug'));
       if (!guardado) {
         c.classList.add('entra');
         refresca();

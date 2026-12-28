@@ -5,35 +5,104 @@
 /* nombres comunes: sirven para saber si «ana» o «Chuy» es un nombre; los que no están se confirman con quien compra */
 const NOMBRES = new Set(
   `
-  abel abraham abril adan adela adolfo adrian adriana agustin aida aileen alan alba alberto aldo alejandra
-  alejandro alex alexa alexis alfonso alfredo alicia alin alma alondra alvaro amalia amanda amelia america ana
-  anahi andrea andres angel angela angeles angelica anita anna antonia antonio araceli aranza ariadna ariana ariel
-  armando arturo aurora axel azucena barbara beatriz belen benito benjamin berenice bernardo bertha beto betty
-  bety blanca brandon brayan brenda bruno camila camilo candelaria carla carlos carmen carolina caro catalina
-  cecilia celia cesar chayo chelo chema christian chucho chuy citlali clara claudia claudio concepcion conchita
-  consuelo cristian cristina cristobal cristofer cris cruz cuauhtemoc damian dana daniel daniela dario david
-  debora delia denisse diana diego dolores domingo dora edgar edith eduardo efrain elena elias elisa elizabeth
-  eloisa elsa elvira emilia emiliano emilio emma enrique erick erika ernestina ernestino ernesto esmeralda
-  esperanza estela esteban esther estrella eugenia eugenio eva evelyn ezequiel fabian fabiola fatima federico
-  felipe felix fer fermin fernanda fernando fidel flor francisca francisco frida gabi gabriel gabriela gael genaro
-  gerardo german gilberto gisela gloria gonzalo graciela gregorio griselda guadalupe guillermina guillermo gus
-  gustavo hector hernan hilda homero horacio hugo ignacio ileana imelda ines ingrid irene iris irma isaac isabel
-  isabela isaias ismael israel itzel ivan ivonne jacinto jacobo jaime janet javier jazmin jennifer jenny jeronimo
-  jessica jesus joana joaquin joel jonathan jorge jose josefa josefina josue juan juana juancho juanita juanito
-  judith julia julian juliana julieta julio karen karina karla kevin kike lalo lara laura lauro leonardo leonel
-  leonor leopoldo leslie leticia lety lidia liliana lilia linda lizbeth lolita lorena lorenzo lourdes lucas lucero
-  lucia luciana lucio luis luisa lupe lupita luz mafer magdalena manuel manuela marcela marcelo marco marcos
-  margarita mari maria mariana mariano maribel maricela mario marisol marlene martha martin martina mateo matheo
-  matias matilde mauricio maximiliano mayra melissa memo mercedes micaela miguel mireya miriam misael moises
-  monica montserrat nancy natalia nayeli nestor nicolas noe noemi nora norma octavio ofelia olga oliver olivia
-  omar oralia oriana oscar osvaldo pablo paco pancho paola pascual patricia patricio paty paula paulina pedro pepe
-  perla pilar quique rafael rafa ramiro ramon ramona raquel raul rebeca regina renata rene ricardo rigoberto rita
-  roberta roberto rocio rodolfo rodrigo rogelio roman romina rosalba rosalia rosario rosaura ruben ruth salma
-  salvador samantha samuel sandra santiago santos sara saul sebastian selena sergio silvia simon sofia soledad
-  sonia susana tadeo tamara tania teo teresa tere tomas toño tono ulises uriel valentin valentina valeria vanessa
-  veronica vicente victor victoria virginia wendy xavier ximena xochitl yadira yahir yesenia yolanda zaira zoe`
+  abel abigail abner abraham abril abundio adalberto adan adela adelaida adelina adolfina adolfo adrian adriana
+  agapito agripina agustin aida aileen ailyn alan alana alba alberto albino aldair aldo alejandra alejandro alejo
+  alex alexa alexis alfonsina alfonso alfreda alfredo alicia alin alina alisson alma alondra alonso altagracia
+  alvaro amadeo amador amairani amalia amanda amaranta amaya ambrosio amelia america amparo ana anabel anahi anaid
+  analy anastasia anastasio andrea andres anel angel angela angeles angelica angelita angelito aniceto anita anna
+  anselma anselmo antelmo antonella antonia antonieta antonino antonio apolinar apolonia apolonio aquiles araceli
+  arantza aranza arcadio arcelia ariadna ariadne ariana ariel arlen arleth armando armida arnoldo arnulfo arsenio
+  artemio artemisa arturo asael ascension astrid athena augusta aurelia aureliano aurelio aurora axel ayelen
+  azucena balbina baldomero baltazar barbara bartola bartolo basilio beatriz belen belinda benigno benita benito
+  benjamin benjamina berenice bernabe bernarda bernardina bernardo bertha bertin beto betsabe betsy betty bety
+  bibiana blanca blas bonifacio brandon brauilio braulio brayan brenda brianda briseida brissa britany bruno
+  bulmaro calixto camila camilo candelaria candelario carina caritina carla carlos carlota carmela carmelita
+  carmelo carmen carmina caro carolina carolyn casandra casimiro catalina catarina cayetano cecilia cecilio
+  ceferino celedonio celestino celia celina celso cenobio cesar chabela chabelita chabelo chago charo chava
+  chavela chavita chayo checo chela chelo chema chencho chepe chepo chicho chila chole chona chonita christian
+  chucha chuchita chucho chuy chuyita cipriano cira ciro citlali clara clarisa claudia claudio clementina cleofas
+  cleotilde clotilde concepcion conchita conrado constantino constanza consuelo cornelio cosme crescencio cris
+  crisanto crispin cristian cristina cristobal cristofer cruz cuauhtemoc cutberto dafne dagoberto damaris damian
+  dana danae daniel daniela danielita danielito danilo danna dante daria darinka dario david dayana debora deisy
+  delfina delfino delia delma demetrio denise denisse derek desiderio diana diego dilan dimas dionisia dionisio
+  dolores domingo domitila donaciano donaji donato dora dorotea doroteo dylan eder edgar edith edna edson eduardo
+  eduviges edwin efigenia efrain efren eladio elba eleazar elena eleonor eleuterio eli elia eliana elias eliazar
+  elida eligio elina elisa elisabet elisea eliseo eliza elizabeth elodia eloina eloisa eloy elpidio elsa elsy
+  elvia elvira elvis elya emanuel emelia emely emerenciana emeterio emilia emiliana emiliano emilio emir emma
+  emmanuel enedina eneida enoc enrique enriqueta epifania epifanio epigmenio erasmo erendira eriberto eric erick
+  ericka erika ernestina ernestino ernestito ernesto esau escolastica esdras esmeralda esperancita esperanza
+  esteban estefani estefania estefany estela estelita estephanie estevan esther estrella ethan euclides eudocia
+  eufemia eufrasio eugenia eugenio eulalia eulalio eulogio eunice eusebia eusebio eustaquio eustolia eutimio eva
+  evangelina evaristo evelia evelin evelina evelyn everardo ezequias ezequiel fabian fabio fabiola fabricio fatima
+  faustina faustino favian febe federica federico felicia feliciana feliciano felicitas felipe felix fer fermin
+  fermina fernanda fernando ferran fidel fidela fidelia fidencio filemon filiberto filomena filomeno finita
+  fiorella flavia flavio flor florencio florentina florentino florina fortino fortunato fran franchesca francisca
+  francisco frida froylan fulgencio gabi gabino gabriel gabriela gabrielito gael gaspar gaudencio genaro genoveva
+  georgina geovanni geraldine geraldo gerardo german gertrudis getsemani gianna gibran gilberto gilda ginna
+  giovana giovanna giovanni gisela gladis gladys glenda gloria godofredo gonzalo goyo graciano graciela gregoria
+  gregorio greta griselda guadalupana guadalupe gualberto guicho guillermina guillermito guillermo gumaro
+  gumersindo gus gustavito gustavo haide haydee hazael hector heidi helen helena helio heliodoro heraclio
+  heriberto herlinda hermelinda hermenegildo hermila herminia herminio hernan higinio hilario hilda hipolita
+  hipolito homero honoria honorio horacio hortencia hortensia huberto hugo humberto ian idalia ifigenia ignacia
+  ignacio ignacito iker ildefonso ileana ilse imanol imelda indalecio indira ines ingrid iraida irais iram irasema
+  irene iridian iris irma irvin irving isaac isabel isabela isabelita isabella isai isaias isauro isela isidora
+  isidoro isidro ismael isolda israel itzel ivan ivanna iveth ivette ivonne izabel izel jaciel jacinta jacinto
+  jacob jacobo jacqueline jael jaime jair jairo janet janeth jaqueline jared jasmin javier jaziel jazmin jazmine
+  jeannette jenifer jennifer jenny jennyfer jeremias jeremy jeronimo jessica jesus jesusa jesusita jhonatan jhony
+  jimena joab joana joanna joaquin joaquina joceline jocelyn joel johana johanna jonas jonatan jonathan jorge
+  jorgito josafat jose josefa josefina joselin joselito joselyn josias josselyn josue jovana jovita juan juana
+  juancho juanita juanito juanjo juanpa judit judith julia julian juliana juliancito julieta julieth juliette
+  julio julissa justina justiniano justino juvencio juventino karely karen karime karina karla karol karolina
+  katherine katia katya keila kenia kenya kevin kiara kike kikin kimberly krystal laila lalis lalito lalo landy
+  lara laura laureano lauren laurencio laurita lauro lavinia lazaro leandra leandro leidy leila lenin leo leobardo
+  leocadia leocadio leona leonarda leonardo leonel leonides leonila leonor leonora leopolda leopoldo leovigildo
+  lesli leslie leslye leticia letizia lety leydi libia liborio licha lidia ligia lili lilia lilian liliana
+  lilibeth linda lino lisandro lisbeth lisette livia lizandro lizbeth lizeth lizette llanet loida lola lolita lore
+  lorena lorenza lorenzo loreta lourdes lucas lucero lucha lucia luciana luciano lucina lucio lucrecia lucrecio
+  ludivina luis luisa luisana luisito lulu lupe lupillo lupita luz macarena macario macedonio maciel madai mafer
+  magali magaly magda magdalena maite malena mandy manolo manuel manuela manuelito marbella marcela marcelina
+  marcelino marcelo marcia marcial marciano marco marcos margarita margarito mari maria mariajose mariana
+  marianela mariangel marianita mariano maribel maricarmen maricela maricruz mariela marielena marielos marilu
+  marilyn marina mario marisa marisela marisol maritza marlen marlene marlon marta martha martin martina martita
+  maruca mary mateo matheo matias matilde matildes maura mauricio mauro maximiliano maximina maximino mayela
+  mayolo mayra mayte meche medardo melania melany melchor melina melisa melissa melquiades memo mercedes meztli
+  micaela miguel miguelangel miguelito mikaela mildred milton minerva miranda mirella mireya miriam mirna mirta
+  misael mitzi modesta moises monica monse monserrat montse montserrat myriam myrna nabor nadia nadya nahomi nahum
+  nancy naomi narcisa narciso natacha natalia natalie nataly natanael nayeli nayely nazareth nazario neftali neidy
+  nelida nelly nelson nemesio nereida nereo nery nestor nicanor nico nicolas nicolasa nicole nidia nilda ninfa noe
+  noel noelia noemi noemy nohemi nora norberta norberto norma obdulia obed octavio odalis odette odilia ofelia
+  ofir olaf olegario olga oliver olivia olivo omar ondina onofre oralia oriana orlando oscar osiris osmar osvaldo
+  oswaldo otilia otilio otto oyuki pablo paco pamela panchito pancho pancracio pandora paola pascual patricia
+  patricio patrocinio paty paula paulette paulina paulino paulo pedro pepe pepito perla petra petronila petronilo
+  pilar placida placido plutarco ponciano porfiria porfirio prisca priscila prisciliano priscilla procoro
+  prudenciana prudencio quetzal quetzalli quintin quique rafa rafael rafaela rafita ramiro ramon ramona ramses
+  raquel raul raymunda raymundo raziel rebeca regina regino reinaldo renata rene reyna reynalda reynaldo ricarda
+  ricardito ricardo rigo rigoberto rita robert roberta robertito roberto rocio rodolfo rodrigo rogelia rogelio
+  rolando rolo roman romelia romina romualdo ronaldo roque rosalba rosalia rosalina rosalinda rosana rosario
+  rosaura roselia rosella rosenda rosendo rosita rosy roxana ruben rufina rufino ruperto ruth rutilio sabas sabina
+  sabino sabrina salma salome salomon salvador samantha samara samuel sandra sandro santi santiaga santiago
+  santino santos sara sarahi sarai saray saturnina saturnino saul sayuri sebastian sebastiana secundino selena
+  selene serafin serafina sergio severiana severiano severino sharon sheila sidronio sigifredo silvano silverio
+  silvestre silvia silvina simona siomara sixto sobeida socorro sofi sofia solange soledad sonia stefany
+  stephanie sully susana susy tabata tacho tadea tadeo tamara tania tavo telesforo telma temo tencha teo teodora
+  teodoro teodulo teofila teofilo tere terencia teresa teresita thelma tiburcia tiburcio timoteo tirso toby tomas
+  tomasa tomasito tona tonito tono toribio toño trini triny tristan ubaldo ulices ulises urias uriel ursula
+  valentin valentina valeria valeriano valerio vanessa vania venancio verenice veronica vianey vicenta vicente
+  vicky victor victoria victorino vidal vilma virgilio virginia virginio viridiana vivian viviana vladimir walter
+  wanda wendoly wendolyn wendy wilbert wilfrido william wilma xavier ximena ximenita xiomara xochilt xochitl
+  yadhira yadira yael yahaira yahir yair yamile yamilet yanet yaneth yareli yaretzi yasmin yazmin yesenia yesica
+  yessenia yobana yolanda yoli yolis yolotl yoselin yosselin yovana yuliana yulissa yunuen yuri yuridia zacarias
+  zahid zahira zaida zaira zenaida zenon zita zoe zoila zoraida zuleica zuleima zulema zulma zury`
     .trim()
     .split(/\s+/),
+);
+/* también son palabras comunes: solo cuentan como nombre si van con mayúscula */
+const NOMBRES_AMBIGUOS = new Set(
+  `simon abril amado asuncion augusto azalea azul bautista brisa camelia candida candido celeste clemencia clemente concha
+  cristal cristo dalia dulce encarnacion facundo fausto felicidad florencia franco gema genesis gil grace inocencio
+  jordan judas justo libertad lila lluvia magnolia maximo mayte milagros modesto mona mundo natividad paloma patria paz
+  perla piedad prudencia refugio reina rey reyes roldan romeo rosa ruby santana serena sol toto trinidad urbano
+  valente venustiano vera violeta`.split(/\s+/),
 );
 /* acompañan a un nombre: «Don Chuy», «Familia Ruiz», «Ana y Luis de la Cruz» */
 const CON_NOMBRE =
@@ -54,7 +123,8 @@ function pareceNombre(dicho) {
   if (/^(?:[A-ZÑ]\.?\s?){2,4}$/.test(dicho.trim()) || /^[A-ZÑ]\s*[&y]\s*[A-ZÑ]$/.test(dicho.trim())) return 'si';
   const propias = w.filter((_, i) => !CON_NOMBRE.test(f[i]) && !PARIENTE.test(f[i]));
   if (!propias.length) return f.some((x) => PARIENTE.test(x)) ? 'si' : 'no';
-  if (propias.every((x) => NOMBRES.has(limpia(x)))) return 'si';
+  if (propias.every((x) => NOMBRES.has(limpia(x)) || (/^\p{Lu}/u.test(x) && NOMBRES_AMBIGUOS.has(limpia(x)))))
+    return 'si';
   /* dos palabras con mayúscula, o un título y un apellido: «Grupo Altamira», «Familia Gómez» */
   const conMayuscula = propias.every((x) => /^[\p{Lu}\d]/u.test(x));
   if (conMayuscula && (propias.length > 1 || propias.length < w.length)) return 'si';

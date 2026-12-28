@@ -246,7 +246,9 @@ function cambia(p, frase) {
     p.textos.length == 1 &&
     (m = p.x.match(/^(?:a |y |que )*(?:la|el) @(?:caja|pers)(?: (?:(?:de|con|la|botella) )*@(plata|oro|rosa))?/))
   ) {
-    const l = Pedido.cajas.filter((c) => (!m[1] || c.botella == m[1]) && !c.texto);
+    const todas = Pedido.cajas.filter((c) => (!m[1] || c.botella == m[1]) && !c.texto),
+      sinNombre = todas.filter((c) => c.tipo == 'pers'), // la personalizada que todavía no dice nada va primero
+      l = sinNombre.length ? sinNombre : todas;
     if (l.length == 1 || (l.length > 1 && m[1])) {
       const c = l[l.length - 1];
       Object.assign(c, { tipo: 'pers', texto: p.textos[0] });

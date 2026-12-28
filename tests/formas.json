@@ -248,9 +248,9 @@
         "quiero la personalizada",
         "cambia a la de 2100",
         "mejor la que lleva nombre",
-        "que sea personalizada"
-      ],
-      "caja:oro": ["con nombre mejor"]
+        "que sea personalizada",
+        "con nombre mejor"
+      ]
     }
   },
   {
@@ -551,10 +551,10 @@
         "una oro menos",
         "bájale una a la oro",
         "quítame una de oro",
-        "deja una sola de oro"
+        "deja una sola de oro",
+        "mejor solo una de oro y la plata"
       ],
-      "1oro": ["ya nada más una de oro"],
-      "1plata + 2oro": ["mejor solo una de oro y la plata"]
+      "1oro": ["ya nada más una de oro"]
     }
   },
   {
@@ -800,7 +800,8 @@
     "antes": ["una caja personalizada con oro"],
     "queda": {
       "pers:oro:Feliz cumpleaños papá": ["Feliz cumpleaños papá"],
-      "pers:oro": ["Te amo", "Felicidades", "Gracias por todo", "Amor eterno"],
+      "pers:oro": ["Te amo", "Felicidades", "Gracias por todo"],
+      "pers:oro:Amor eterno": ["Amor eterno"],
       "pers:oro:Con cariño, tu hija": ["Con cariño, tu hija"],
       "pers:oro:Para el mejor jefe": ["Para el mejor jefe"],
       "pers:oro:Feliz Navidad 2026": ["Feliz Navidad 2026"],

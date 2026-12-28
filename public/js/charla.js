@@ -12,6 +12,12 @@ const otrasEdiciones = (id) => METAL.filter((k) => k != id).map(producto);
 /* preguntas válidas cuyo dato todavía no confirma la marca: se nombra lo que falta en vez de un «no sé» a secas */
 const POR_CONFIRMAR = [
   [
+    /\bgramos?\b|\bcuant[oa]s? (?:oro|plata|metal|hojuelas?) (?:real |de verdad )?(?:trae|lleva|tiene|contiene|hay)|\bcantidad de (?:oro|plata|metal|hojuelas?)/,
+    'Cuánto metal lleva cada botella',
+    'gramosMetal',
+    'gramos de hojuela por botella',
+  ],
+  [
     /\bpremi(?:o|os|ad[ao]s?)\b|\bmedallas?\b|reconocimient|\bconcurso/,
     'Premios o reconocimientos',
     'premios',
@@ -85,6 +91,83 @@ const ANTES = [
           }
         : null,
   ]),
+  /* «¿ya trae la botella?», «¿son 1,800 más 900?» */
+  [
+    /\b(?:trae|incluye|lleva|viene con|va con|cuenta con) (?:ya )?(?:la |el |una |su )?(?:botella|mezcal)\b|\b1800\b.*\b(?:mas|aparte)\b.*\b(?:900|800|botella)\b|\bbotella (?:va |es |se paga |se compra |se cobra )?(?:aparte|por separado|incluida)\b|\bmas (?:lo de )?la botella\b/,
+    (p) =>
+      (p.pregunta || /[?]/.test(p.limpio || '')) &&
+      (!/\bcajas?\b/.test(p.s) || /\b(?:1800|2100|aparte|mas)\b/.test(p.s))
+        ? {
+            t: [
+              `Sí, la caja ya incluye una botella de 750 ml a tu elección, y además llavero, caballitos exclusivos de la marca y botana sorpresa. La de regalo cuesta ${px(producto('caja'))} y la personalizada ${px(producto('pers'))}; la botella no se paga aparte.`,
+            ],
+            q: [...verPedido().slice(0, 1), '¿Qué más trae la caja?'],
+          }
+        : null,
+  ],
+  /* «¿cuánto tiempo se hornea?» */
+  [
+    /\bhorne\w*|\bcuanto (?:tiempo |dura )?(?:se |lo |dejan )?(?:cuece\w*|cocina\w*|coce\w*|fermenta\w*)|\bhoras de horno\b/,
+    (p) => ({
+      t: [
+        /fermenta/.test(p.s)
+          ? `El maguey molido se fermenta en tinas. Cuántos días en nuestra fábrica: ${falta('días de fermentación')}.`
+          : `El maguey se cuece bajo tierra, sobre leña y piedra caliente. Cuánto tiempo en nuestra fábrica: ${dato('horno', 'horas de horno')}.`,
+      ],
+      c: pregunta('horno'),
+      q: ['¿Cómo lo hacen?', '¿A qué sabe?'],
+    }),
+  ],
+  /* «¿mandan a un rancho en la sierra?» */
+  [
+    /\b(?:mand|envi|lleg|entreg|viv)\w*\b.*\b(?:rancho|rancheria|ejido|sierra|zona rural|pueblit[oa]|pueblo chico|comunidad)\b/,
+    (p) =>
+      p.pregunta || /^(?:y )?(?:si )?viv/.test(p.s)
+        ? {
+            t: [
+              `Enviamos a todo México por ${$(N.envio)}. A ranchos y lugares apartados: ${dato('zonas', 'si la paquetería entra hasta allá')}. Dime el lugar, lo dejo en tu pedido y te lo confirman por WhatsApp antes de que pagues.`,
+            ],
+            c: pregunta('zonas'),
+            q: ['¿Cuánto cuesta el envío?', ...verPedido().slice(0, 1)],
+          }
+        : null,
+  ],
+  /* «tel. 443 123 4567» */
+  [
+    /^(?:(?:mi|el|numero|es|de|y) )*(?:tel|telefono|cel|celular|whatsapp|whats|numero|contacto)?(?: es)? ?:? ?(?:\+?52 ?)?(?:\d ?-?){10}$/,
+    () => ({
+      t: [
+        'No hace falta que lo dejes aquí: el pedido sale desde tu propio WhatsApp, así que ahí ya les llega tu número.',
+      ],
+      q: verPedido(),
+    }),
+  ],
+  /* «capital de Francia» */
+  [
+    /\bcapital de\b|\bpresidente\b|\bclima\b|\bque hora es\b|\braiz cuadrada\b|\btraduce\b|\btarea\b/,
+    (p) =>
+      p.renglones.some((r) => r.claro)
+        ? null
+        : {
+            t: [
+              'De eso no te sé decir. Yo sé de La Ingobernable: sus botellas, sus cajas, cómo se hace y cómo te llega.',
+            ],
+            q: verPedido(),
+          },
+  ],
+  /* le recomendó varias y dice «ok, esa»: falta saber cuál */
+  [
+    /^(?:(?:ok|okay|va|bueno|sale|si|pues|entonces|,|dame|quiero|me llevo) )*(?:esa|ese|esa mera|esa misma)(?: porfa| por favor)?$/,
+    (p) =>
+      !Pedido.piezas() &&
+      !hayFoco() &&
+      !(foco && (foco.accion || foco.orden || foco.opciones || foco.sugiere || foco.cajas || foco.vio))
+        ? {
+            t: ['¿Cuál de ellas? Tócala y la agrego.'],
+            q: ['Quiero 1 Plata', 'Quiero 1 Oro 24K', 'Quiero 1 Oro Rosa', 'Quiero 1 Caja de regalo'],
+          }
+        : null,
+  ],
   /* «¿tienen sin alcohol?» */
   [
     /\bsin alcohol\b/,
@@ -344,7 +427,7 @@ const ANTES = [
   [
     /^(?:(?:si|ok|va|asi|por favor|,) )*(?:hazl[oa]|adelante|cambial[oa])(?: por favor| porfa| asi)?$/,
     (p) =>
-      anterior && Pedido.piezas() && !Object.keys(hilo).length
+      anterior && recienCambio && Pedido.piezas() && !Object.values(p.antes || {}).some(Boolean)
         ? { t: [`Ya está hecho. Tu pedido, ${conEnvio()}`], c: ['pedido'], q: [] }
         : null,
   ],
@@ -397,6 +480,19 @@ const ANTES = [
 ];
 
 const DESPUES = [
+  /* «no quiero caja, solo botella» */
+  [
+    /\bsolo (?:la |una )?botella\b|\b(?:sin|no quiero) (?:la )?caja\b/,
+    () => {
+      if (Pedido.piezas()) return null;
+      hilo = { sueltas: 1 };
+      return {
+        t: ['Va, la botella sola. ¿Cuál?'],
+        c: ['precios'],
+        q: METAL.map((k) => `Quiero una ${producto(k).n}`),
+      };
+    },
+  ],
   /* «¿es para mujer?», «¿le gusta a los hombres?» */
   [
     /^(?:y )?(?:es|son|seria) (?:mas )?(?:para|de) (?:1 |una? |las? |los? )?(?:mujer|hombre|dama|caballero|senora|senor|viejit|joven)\w*$/,

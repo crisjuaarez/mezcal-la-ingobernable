@@ -23,13 +23,17 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | `public/js/sentido.js` | Decide si una frase es para pedir o solo platica, y si contestó que sí a un precio |
 | `public/js/pedido.js` | `Pedido`: botellas, cajas y total. Sin interfaz |
 | `public/js/interprete.js` | `interpreta(frase)`: qué productos, cuántos y con qué nombre |
+| `public/js/marco.js` | `leeMarco(frase)`: el pedido completo leído de una vez, en cualquier orden («3 cajas con nombre: Ana con Oro, Luis…»). Si algo no cuadra devuelve `null` y sigue la lectura por partes |
 | `public/js/cambios.js` | `cambia(p, frase)`: corregir lo que ya se lleva («quita la Plata», «una que sea Oro») |
+| `public/js/cajas.js` | Cambios a las cajas que ya se llevan: «la de regalo con Plata y la otra con Oro», «hazla personalizada», «otra igual para Luis» |
 | `public/js/directos.js` | Cambios que se entienden de una sola lectura: «ponlas en cajas», «una que diga Mamá», «regresa la Plata». Una función por regla |
 | `public/js/temas.js` | Qué preguntan y qué se contesta |
 | `public/js/charla.js` | Lo que no es venta: esperar, quejarse, pedir una foto, agradecer |
 | `public/js/cuentas.js` | Todo lo que lleva dinero en la respuesta: cotizar, confirmar una pieza, cerrar con el total |
 | `public/js/reparto.js` | Varios nombres para varias cajas: se cuentan antes de anotar y no se tira ninguno |
 | `public/js/hilo.js` | Memoria de la plática: qué se estaba viendo y qué contesta un «sí», «la otra» o «esa» |
+| `public/js/llano.js` | Pasa la frase a su forma directa antes de leerla: quita cortesía, correcciones y rodeos («se me fue el dedo, es 1») |
+| `public/js/cuidado.js` | Revisa cada turno contra el pedido anterior: acomoda lo que quedó suelto y, si la lectura no cuadra, no anota: pregunta «¿es esto?» |
 | `public/js/brava.js` | Entrada (`responder`) y orden en que se atiende una frase (`TURNO`) |
 | `public/js/mensaje.js` | El mensaje de WhatsApp y la revisión del grabado (`textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
@@ -44,6 +48,8 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | `tests/preguntas.test.mjs`, `preguntas.json` | Preguntas de clientes: que conteste de lo que le preguntan, o nombre el dato que falta |
 | `tests/frases.test.mjs` | 720 primeras frases armadas al azar (saludo, piezas, para quién, qué va grabado, ciudad y fecha, en cualquier orden): el pedido tiene que quedar como se dijo |
 | `tests/simulacion.test.mjs` | 600 compras al azar de siete turnos contra un modelo de referencia: pedido y total tienen que coincidir en cada turno |
+| `tests/acuerdos.test.mjs` | Lo que Brava propone y lo que cuenta como sí o como no |
+| `tests/compras.test.mjs`, `compras.json` | 870 pláticas de compra en cuatro bancos, escritas por alguien que no vio el código, con lo que debe quedar en cada turno. Mide cuántas salen exactas y cuántas anotan otra cosa sin preguntar |
 | `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, cierre por WhatsApp, muchas cajas, deshacer y venta sin la escena |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
@@ -59,9 +65,10 @@ paqueteria: 'texto real'    // «Paquetería: texto real»
 ### Cómo entiende un pedido
 
 ```
-frase → texto.js y grabado.js → interprete.js → sentido.js (¿habla de pedir?)
+frase → llano.js (la deja directa) → texto.js y grabado.js → interprete.js, que intenta primero marco.js → sentido.js (¿habla de pedir?)
       → brava.js recorre TURNO y contesta el primero que sepa:
-        directos.js y cambios.js (corrigen) · hilo.js (sigue lo anterior) · Pedido.aplica() (agrega) · temas.js y charla.js (responde)
+        cajas.js, directos.js y cambios.js (corrigen) · hilo.js (sigue lo anterior) · Pedido.aplica() (agrega) · temas.js y charla.js (responde)
+      → cuidado.js compara el pedido de antes con el de después; si algo no cuadra, lo regresa y pregunta
 ```
 
 Cuatro reglas mandan sobre todo lo demás:
@@ -70,6 +77,10 @@ Cuatro reglas mandan sobre todo lo demás:
 2. Un cambio solo se aplica si se entiende completo; si no, el pedido se queda igual y se pregunta.
 3. Todo cambio se puede deshacer, también los que se hacen con botones.
 4. Lo que se graba se confirma letra por letra antes de pasar a WhatsApp, y si cambia se vuelve a confirmar.
+
+### Qué tan bien entiende
+
+Las reglas no cubren todas las maneras de hablar. Con pláticas que el código nunca había visto, de cada 100 salieron exactas, de principio a fin, 55 y 58 en los primeros dos bancos, 42 en el tercero, difícil a propósito, y 71 en el cuarto, parecido a lo que llega por WhatsApp. Después de corregir, esos mismos bancos salen en 100, 100, 78 y 97; esa segunda cifra solo dice que no se ha roto nada. Por eso `cuidado.js` pregunta antes de anotar cuando algo no cuadra, todo cambio se puede deshacer y el pedido siempre está a la vista para ajustarlo con botones.
 
 Si una frase real se entiende mal, agrégala a `tests/conversacion.json` (o la plática completa a `tests/platicas.json`), corrige y corre `ACTUALIZA=1 npm test`. Revisa el diff del archivo antes de guardarlo: es el contrato de lo que Brava cobra y dice.
 

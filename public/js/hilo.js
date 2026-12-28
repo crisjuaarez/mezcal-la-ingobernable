@@ -604,7 +604,7 @@ function faltaElNombre(c) {
     return agrega(p, [{ ...uno('pers'), textos: p.textos.slice(0, 1) }]);
   if (antes.propone && !l.length && !(p.ciudad || p.nombre || p.direccion || p.cp || p.fecha || p.pregunta)) {
     const si =
-      /^(?:(?:si|sip|ok|okay|va|vale|dale|claro|sale|orale|por favor|porfa|cambial[ao]|hazl[ao]|ponsel[oa]|adelante|esta bien|perfecto|de acuerdo|me parece|bueno|asi|que si|,)(?: |$))+$/.test(
+      /^(?:(?:si|sip|ok|okay|va|vale|dale|claro|sale|orale|por favor|porfa|cambial[ao]|hazl[ao]|ahorita|ahora|de una vez|ya|ponsel[oa]|adelante|esta bien|perfecto|de acuerdo|me parece|bueno|asi|que si|,)(?: |$))+$/.test(
         s,
       );
     const dice = p.texto || (si && antes.dice);
@@ -613,7 +613,7 @@ function faltaElNombre(c) {
       return cierra(`Listo, ahora es la personalizada y dice «${esc(dice)}».`);
     }
     if (/\b(no|asi)\b/.test(s)) return { t: ['Va, tu caja se queda como está.'], q: ['Ver mi pedido'] };
-    if (/^(si|ok|va|dale|claro|sale|por favor|si por favor|cambiala)\b/.test(s) || !NO_ES_NOMBRE.test(s))
+    if (si || /^(si|ok|va|dale|claro|sale|por favor|si por favor|cambiala)\b/.test(s) || !NO_ES_NOMBRE.test(s))
       Pedido.cambiaCaja('pers');
     if (si) {
       hilo = { texto: true };
