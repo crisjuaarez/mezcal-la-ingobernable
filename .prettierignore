@@ -1,5 +1,6 @@
 public/js/datos3d.js
 public/index.html
 tests/platicas.json
+tests/compras.json
 blender/
 *.md
