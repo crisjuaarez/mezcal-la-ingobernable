@@ -249,10 +249,10 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   /* dos lecturas distintas: se dan a escoger, con su total, y nada cambia hasta que toque una */
   await p.click('#nueva').catch(() => {});
   await di('Vaciar pedido');
-  await di('una caja de regalo con oro y otra personalizada con plata que diga Team');
+  await di('2 oro');
   const antes = await barra();
-  await di('en la de Team mejor pon oro y que diga equipo y la otra igual pero rosa');
-  const dos = p.locator('.chip.larga');
+  await di('mejor una caja con cada una');
+  const dos = p.locator('.chip', { hasText: /, \$[\d,]+$/ });
   if ((await dos.count()) >= 2) {
     revisa(
       'dos lecturas: cada una dice cuánto es',
