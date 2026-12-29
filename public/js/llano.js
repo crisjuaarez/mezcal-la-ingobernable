@@ -496,6 +496,32 @@ const A_LO_LLANO = [
     /((?:puede[n]?|podr[ií]an?|se\s+puede|le\s+pon[eé]n?)(?!\p{L})[^?]*(?:nombre|letras|logo|texto)[^?]*\?)\s+(\p{Lu}[\p{L}.& ]{2,34})\s*[.!]*$/u,
     'le pueden poner su nombre? se llama $2',
   ],
+  /* «quiero una caja para mi boda, 25 cajas con…»: son 25, no 26 */
+  [
+    /(?<!\p{L})una\s+cajas?\s+para\s+(?:(?:mi|la|el|una?|nuestr[oa]|los|las|mis)\s+)?\p{L}+(?:\s+de\s+\p{L}+)?\s*[,.:;]\s*(?:(?:son|ser[ií]an|necesito|ocupo|como|unas)\s+)?(\d{1,2}|cinco|diez|doce|quince|veinte)\s+cajas/iu,
+    '$1 cajas',
+  ],
+  /* «y si mejor me llevo 3, ¿cuánto sería?» */
+  [
+    new RegExp(
+      `^[\\s¿]*(?:(?:oye|y|ok|pero|bueno)[\\s,]+)*si\\s+(?:mejor\\s+)?(?:me\\s+llevo|llevo|pido|compro|quiero|fueran|son|agarro|te\\s+compro)\\s+(?:mejor\\s+)?(${L_N})(?:\\s+botellas)?\\s*,?\\s*¿?(?:(?:en\\s+)?cu[aá]nto\\s+(?:me\\s+)?(?:ser[ií]an?|es|son|sale|saldr[ií]an?|quedar[ií]an?|queda))[\\s?]*$`,
+      'iu',
+    ),
+    '¿y si son $1?',
+  ],
+  /* «no una de cada una, todas de Oro»: lo primero es lo que no quiere */
+  [
+    /^\s*no\s+(?:quiero\s+|es\s+|son\s+|era\s+)?(?:una\s+de\s+cada(?:\s+una)?|surtid[ao]s?|mixt[ao]s?|variad[ao]s?|revuelt[ao]s?|combinad[ao]s?)\s*[,;.]\s*(?:sino\s+|mejor\s+)?(?=\S)/iu,
+    '',
+  ],
+  /* «la Rosa entonces, 2» */
+  [
+    new RegExp(
+      `^(\\s*(?:(?:ok|va|bueno|pues)\\s*,?\\s+)*(?:la|las)\\s+(?:de\\s+)?(?:${L_E}))\\s+(?:entonces|pues|mejor)\\s*,\\s*(${L_N})\\s*[.!]*$`,
+      'iu',
+    ),
+    '$1, $2',
+  ],
   /* «me late la que se graba, pídemela» */
   [
     /(?<!\p{L})la\s+que\s+(?:se\s+graba|lleva\s+(?:el\s+)?nombre|trae\s+(?:el\s+)?nombre)(?!\p{L})/giu,

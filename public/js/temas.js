@@ -1077,6 +1077,11 @@ const R = {
           : /diferen|distint|igual|mism[oa]|cambia|varia\b/.test(s)
             ? `Las hojuelas no le dan sabor. Si adentro es el mismo mezcal en las tres: ${dato('mismoMezcal', 'si las tres llevan el mismo mezcal')}.`
             : '',
+      /\b(?:oro|plata|hojuel\w*|hojit\w*|metal)\b.*\b(?:sab\w*|sabor)|\b(?:sab\w*|sabor)\b.*\b(?:oro|plata|hojuel\w*|hojit\w*|metal)\b/.test(
+        s,
+      ) && !/diferen|distint|igual|mism[oa]|cambia|varia\b/.test(s)
+        ? 'No: las hojuelas no le dan sabor, van por la vista. Lo que sabe es el maguey y el humo del horno.'
+        : '',
       'Sírvelo derecho, a sorbos chicos y con una rodaja de naranja. Es fuerte: ten agua a la mano y no lleves prisa.',
       `Notas de cata: ${dato('cata', 'notas del maestro mezcalero')}. ${N.cata ? '' : 'Esas prefiero que te las dé quien lo hizo.'}`,
     ],
@@ -1116,16 +1121,19 @@ const R = {
           ],
           q: ['¿Qué diferencia hay?', 'Quiero una Plata', 'Quiero una caja personalizada'],
         },
-  regalo: (s, p) => ({
-    t: [
-      `${p && p.persona ? `Buen regalo para ${esc(p.persona)}` : 'Buen regalo'}. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.`,
-      p.fecha || /\b(hoy|urge|urgente|rapido|de emergencia)\b/.test(s)
-        ? alcanza(p.fecha, s)
-        : `¿Es para una fecha? Dímela y la pongo en tu pedido. La entrega tarda ${dato('entrega', 'días de entrega')}; la personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.`,
-    ],
-    c: ['regalo'],
-    q: ['Quiero una caja personalizada', '¿Cuántos caballitos trae?', '¿Hacen envíos?'],
-  }),
+  regalo: (s, p) => (
+    (hilo = { ...hilo, dosCajas: true }),
+    {
+      t: [
+        `${p && p.persona ? `Buen regalo para ${esc(p.persona)}` : 'Buen regalo'}. Hay dos cajas y las dos traen esto, con la botella que tú elijas. La personalizada lleva además nombre o letras especiales.`,
+        p.fecha || /\b(hoy|urge|urgente|rapido|de emergencia)\b/.test(s)
+          ? alcanza(p.fecha, s)
+          : `¿Es para una fecha? Dímela y la pongo en tu pedido. La entrega tarda ${dato('entrega', 'días de entrega')}; la personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.`,
+      ],
+      c: ['regalo'],
+      q: ['Quiero una caja personalizada', '¿Cuántos caballitos trae?', '¿Hacen envíos?'],
+    }
+  ),
   comopido: () => ({
     t: [
       'Son tres pasos:',
@@ -1173,14 +1181,16 @@ const R = {
   nada: (s, p) => ({
     t: [
       p && !p.pregunta
-        ? 'No te entendí bien. Dímelo en corto, por ejemplo «2 Oro a Monterrey», o te dejo el mensaje escrito para WhatsApp.'
+        ? Pedido.piezas()
+          ? 'No te entendí eso. Tu pedido sigue igual; si ya está, mándalo por WhatsApp.'
+          : 'No te entendí bien. Dímelo en corto, por ejemplo «2 Oro a Monterrey», o te dejo el mensaje escrito para WhatsApp.'
         : [
             'Eso no lo sé, y prefiero decírtelo a inventarte algo.',
             'De eso no tengo el dato.',
             'Eso no te lo puedo asegurar.',
           ][vueltas++ % 3] + ' Si es sobre tu compra, te dejo la pregunta escrita para WhatsApp.',
     ],
-    c: ['pregunta'],
-    q: ['¿Cuánto cuesta?', '¿Cómo lo hacen?'],
+    c: p && !p.pregunta && Pedido.piezas() ? ['pedido', 'pregunta'] : ['pregunta'],
+    q: Pedido.piezas() ? [] : ['¿Cuánto cuesta?', '¿Cómo lo hacen?'],
   }),
 };

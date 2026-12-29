@@ -14,7 +14,7 @@ for (const f of readdirSync(DIR)) {
 }
 
 export default [
-  { ignores: ['node_modules/', 'blender/', 'public/js/datos3d.js'] },
+  { ignores: ['node_modules/', 'dist/', 'blender/', 'public/js/datos3d.js'] },
   js.configs.recommended,
   {
     files: ['public/js/*.js'],
@@ -22,7 +22,7 @@ export default [
     rules: { 'no-unused-vars': 'off', 'no-redeclare': 'off', 'no-empty': ['error', { allowEmptyCatch: true }] },
   },
   {
-    files: ['tests/*.mjs', '*.mjs'],
+    files: ['tests/*.mjs', 'herramientas/*.mjs', '*.mjs'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser, __escena: 'readonly', textoPedido: 'readonly' },
     },

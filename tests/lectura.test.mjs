@@ -71,20 +71,19 @@ for (const si of ['Sí, así es', 'sí', 'va', 'correcto', 'perfecto gracias', '
 for (const no of ['No, te lo digo de otra forma', 'no', 'no gracias', 'mejor no', 'déjalo así'])
   test(`«${no}» lo deja como estaba`, () => assert.equal(lleva(nueva([ENREDADA, CAMBIO, no])), '2 oro'));
 test('«no» en el primer pedido no anota nada', () =>
-  assert.equal(
-    lleva(
-      nueva([
-        'mira, quiero quedar bien con mi suegro, así que échame la que va con nombre, Don Beto, con la dorada',
-        'no',
-      ]),
-    ),
-    '',
-  ));
-test('si sigue con su pedido, lo leído se da por bueno', () => {
-  const a = nueva([ENREDADA, CAMBIO, 'a Mérida']);
-  assert.equal(lleva(a), QUEDARIA);
-  assert.equal(a.datos().ciudad, 'Mérida');
-  assert.equal(lleva(nueva([ENREDADA, CAMBIO, 'soy Laura Pérez'])), QUEDARIA);
+  assert.equal(lleva(nueva(['quiero 4 botellas', 'no una de cada una, todas de oro', 'no'])), ''));
+test('dar la ciudad acepta un primer pedido, pero no un cambio: ese espera el «sí»', () => {
+  const primero = nueva(['dame 2 de cada una', 'a Mérida']);
+  assert.equal(lleva(primero), '2 plata + 2 oro + 2 rosa');
+  for (const dato of ['a Mérida', 'soy Laura Pérez']) {
+    const a = nueva([ENREDADA, CAMBIO, dato]);
+    assert.equal(lleva(a), '2 oro', dato);
+    assert.match(a.r.d.join(' '), /¿queda así\?/);
+    a.responder('sí');
+    assert.equal(lleva(a), QUEDARIA, dato);
+  }
+  const b = nueva([ENREDADA, CAMBIO, 'a Mérida']);
+  assert.equal(b.datos().ciudad, 'Mérida');
 });
 test('si corrige lo leído, el cambio va sobre lo leído', () => {
   assert.equal(lleva(nueva([ENREDADA, CAMBIO, 'la de Sofi con plata'])), 'pers plata «Sofi» + pers oro «Beto»');

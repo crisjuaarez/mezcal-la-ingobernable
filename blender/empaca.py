@@ -66,6 +66,9 @@ for o in 'vh': # donde se ven caer las hojuelas, abajo a un lado de la etiqueta
 if os.path.exists('out/via.json'):
     for o,l in json.load(open('out/via.json')).items():AN[f'e3-{o}']['via']=l
 AN['bot']=json.load(open('out/Zbot.json'))
+# fermentación: puestas a mano sobre la toma ya cocida, para que cada etiqueta caiga en lo que nombra (burbuja, fibra, jugo)
+AN['e4-v'].update(espuma=[.5926,.5658],bagazo=[.72,.597],azucar=[.43,.622],alcohol=[.56,.652])
+AN['e4-h'].update(espuma=[.559,.374],bagazo=[.37,.443],azucar=[.43,.508],alcohol=[.56,.555])
 if os.path.exists('out/caja_pers.json'):AN['pers']=[[x,round(1-y,5)] for x,y in json.load(open('out/caja_pers.json'))]
 R=lambda v:[R(x) for x in v] if isinstance(v,list) else {k:R(x) for k,x in v.items()} if isinstance(v,dict) else round(v,4)
 open(SITIO+'js/datos3d.js','w').write('/* Generado por blender/empaca.py: miniaturas borrosas (LQ) y anclas 3D proyectadas a cada toma (ANC). */\nconst LQ='+json.dumps(LQ,separators=(',',':'))+',\nANC='+json.dumps(R({k:({a:b for a,b in v.items()} if isinstance(v,dict) else v) for k,v in AN.items()}),separators=(',',':'))+';')

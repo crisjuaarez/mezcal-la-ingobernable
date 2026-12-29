@@ -290,7 +290,7 @@ if (typeof Juego == 'undefined')
     },
     pregunta: () => {
       const d = el('div', 'acc');
-      d.innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(waURL('Hola, La Ingobernable. Tengo esta duda: ' + ultima))}">Preguntar por WhatsApp</a>`;
+      d.innerHTML = `<a class="btn${Pedido.piezas() ? ' sec' : ''}" target="_blank" rel="noopener" href="${esc(waURL('Hola, La Ingobernable. Tengo esta duda: ' + ultima))}">Preguntar por WhatsApp</a>`;
       return d;
     },
     /* un problema con algo que ya compró: el mensaje lleva lo que contó */
@@ -634,7 +634,9 @@ if (typeof Juego == 'undefined')
     };
     const chips = (l, clase) => {
       const d = el('div', 'chips ' + clase);
-      d.innerHTML = l.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join('');
+      d.innerHTML = l
+        .map((q) => `<button type="button" class="chip${q.length > 40 ? ' larga' : ''}">${esc(q)}</button>`)
+        .join('');
       return d;
     };
     const pon = () => {

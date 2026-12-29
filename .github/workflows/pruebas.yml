@@ -27,3 +27,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:pagina
+      # lo mismo sobre lo que de verdad se sirve
+      - run: npm run build && PUBLICO=dist npm run test:pagina

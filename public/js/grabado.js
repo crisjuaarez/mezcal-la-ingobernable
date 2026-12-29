@@ -583,13 +583,20 @@ const vuelveRosa = (x) =>
         .replace(/rosaura/g, 'rosa')
         .replace(/ROSAURA/g, 'ROSA')
     : x;
-function conNombreRosa(orig, lee) {
-  if (/rosaura/i.test(orig) || Pedido.cajas.some((c) => /rosaura/i.test(c.texto || ''))) return lee(orig);
+/* la misma frase, con la persona ya cambiada de nombre */
+function sinRosaPersona(orig) {
+  if (/rosaura/i.test(orig) || Pedido.cajas.some((c) => /rosaura/i.test(c.texto || ''))) return orig;
   let t = ES_ROSA.reduce((q, re) => q.replace(re, OTRA_ROSA), orig);
   if (!ELLA_CON.test(t)) t = t.replace(ROSA_DE_ELLA, OTRA_ROSA);
   /* ya lleva una caja que dice Rosa: «la de Rosa mejor con Plata», «quita la de Rosa» */
   if (Pedido.cajas.some((c) => /(?<!\p{L})Rosa(?!\p{L})/u.test(c.texto || '')))
     t = t.replace(/(?<=(?<!\p{L})(?:la\s+(?:caja\s+)?de|a|para)\s+)Rosa(?!\p{L})/gu, OTRA_ROSA);
+  return t;
+}
+const aRosaura = (x) => (x || '').replace(/(?<!\p{L})Rosa(?!\p{L})/gu, OTRA_ROSA);
+function conNombreRosa(orig, lee) {
+  if (/rosaura/i.test(orig) || Pedido.cajas.some((c) => /rosaura/i.test(c.texto || ''))) return lee(orig);
+  const t = sinRosaPersona(orig);
   if (t != orig) hayRosa = true;
   if (!hayRosa) return lee(orig);
   if (t != orig)

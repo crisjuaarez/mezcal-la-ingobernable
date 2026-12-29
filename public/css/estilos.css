@@ -383,6 +383,12 @@ header {
 .chip:hover {
   background: var(--card);
 }
+.chip.larga {
+  padding: 10px 16px;
+  border-radius: 16px;
+  text-align: left;
+  line-height: 1.35;
+}
 .puntos {
   display: flex;
   gap: 5px;
@@ -2339,5 +2345,42 @@ img.rota {
   }
   .inicio #jugar img {
     margin: -4px 0;
+  }
+}
+
+/* pedido guardado al volver al inicio: la barra no toca el subtítulo */
+.inicio #barra.si {
+  margin-top: 14px;
+}
+/* 320 px: el texto de pedir cabe completo dentro de la barra */
+@container app (max-width: 350px) {
+  #barra button {
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 0.875rem;
+  }
+}
+/* tres botellas a elegir en un teléfono: cada botón mide lo que pide su nombre */
+@container app (max-width: 430px) {
+  .metal {
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr) minmax(0, 1.14fr);
+  }
+}
+/* en el teléfono, «Jugar» va debajo del murciélago: un dibujo solo no dice qué hace */
+@container app (max-width: 440px) {
+  .inicio #jugar {
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 8px;
+  }
+  .inicio #jugar img {
+    width: 36px;
+    height: 24px;
+    margin: 0;
+  }
+  .inicio #jugar span {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1;
   }
 }

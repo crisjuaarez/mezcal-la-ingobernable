@@ -246,6 +246,25 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
     'pedido: la caja de regalo se ve con la botella elegida',
     /ab-rosa/.test(await p.getAttribute('.ped [data-suya]', 'src')),
   );
+  /* dos lecturas distintas: se dan a escoger, con su total, y nada cambia hasta que toque una */
+  await p.click('#nueva').catch(() => {});
+  await di('Vaciar pedido');
+  await di('una caja de regalo con oro y otra personalizada con plata que diga Team');
+  const antes = await barra();
+  await di('en la de Team mejor pon oro y que diga equipo y la otra igual pero rosa');
+  const dos = p.locator('.chip.larga');
+  if ((await dos.count()) >= 2) {
+    revisa(
+      'dos lecturas: cada una dice cuánto es',
+      /\$\d/.test(await dos.first().innerText()),
+      await dos.first().innerText(),
+    );
+    revisa('dos lecturas: nada cambia hasta escoger', (await barra()) == antes, await barra());
+    const total = (await dos.first().innerText()).match(/\$[\d,]+$/)[0];
+    await dos.first().click();
+    await p.waitForTimeout(1500);
+    revisa('dos lecturas: queda la que tocó', (await barra()).includes(total), await barra());
+  } else revisa('dos lecturas: se dan a escoger', false, await p.innerText('#hilo > :last-child').catch(() => ''));
   revisa('leer de vuelta: sin errores', !errores.length, errores.join(' | '));
   await contexto.close();
 }

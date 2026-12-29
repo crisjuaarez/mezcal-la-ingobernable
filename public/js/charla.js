@@ -204,7 +204,7 @@ const ANTES = [
   ],
   /* «¿cuántas llevo?» */
   [
-    /^(?:(?:y|entonces|ok|oye|a ver|,) )*(?:cuant[oa]s? (?:llevo|van|son|serian|piezas (?:llevo|van|son))|que (?:llevo|tengo))(?: ya| ahorita| hasta ahorita| en total| pedid[oa]s?| entonces)*$/,
+    /^(?:(?:y|entonces|ok|oye|a ver|,) )*(?:cuant[oa]s? (?:llevo|van|son|serian|(?:piezas|cosas|botellas) (?:llevo|van|son|tengo))|que (?:llevo|tengo)(?: pedido)?)(?: ya| ahorita| hasta ahorita| en total| pedid[oa]s?| entonces)*$/,
     () =>
       Pedido.piezas()
         ? {
@@ -266,6 +266,16 @@ const ANTES = [
             q: ['¿Cuánto cuesta el envío?', ...verPedido().slice(0, 1)],
           }
         : null,
+  ],
+  /* «¿y si pido 3 me sale gratis?» */
+  [
+    /\bsi (?:me |te )?(?:pido|llevo|compro|son|agarro)\b.*\bgratis\b|\bgratis\b.*\bsi (?:me |te )?(?:pido|llevo|compro|son|agarro)\b/,
+    () => ({
+      t: [
+        `Gratis no: el envío cuesta ${$(N.envio)} por pedido. Lo bueno es que es uno solo, lleves una botella o varias.`,
+      ],
+      q: conPedido(['Ver mi pedido'], ['¿Cuánto cuesta?', '¿Hay precio por volumen?']),
+    }),
   ],
   /* «tel. 443 123 4567» */
   [

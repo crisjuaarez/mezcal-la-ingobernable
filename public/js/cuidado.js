@@ -321,6 +321,7 @@ function pideUnSi(foto) {
   Pedido.restaura(foto);
   hilo = {
     queda,
+    sencillo: !foto.piezas && !/(?<!\p{L})(?:no|sin|mejor|quita\p{L}*|menos|siempre)(?!\p{L})/iu.test(comoLoDijo),
     van: esc(describe(cosasDe(queda))),
     hecho: `Listo, agregué ${esc(describe(van))}.`,
     accion: () => {

@@ -24,6 +24,8 @@ const SIN_PANTALLA = [
   'cuidado',
   'adivina',
   'clara',
+  'senala',
+  'lector',
   'brava',
   'mensaje',
 ];

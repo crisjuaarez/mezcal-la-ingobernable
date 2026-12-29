@@ -65,6 +65,19 @@ const mismasLetras = (a, b) => {
   return a != b && (limpia(a) == limpia(b) || casiIgual(a, b) || orden(a) == orden(b));
 };
 const CORRIGE = [
+  /* «quita 1 botella», con una sola edición suelta y cajas aparte */
+  [
+    /^\s*(?:(?:mejor|y|no)\s*,?\s+)*qu[ií]ta(?:me|le)?\s+(una|dos|tres|cuatro|cinco|\d{1,2})\s+(?:de\s+las\s+)?botellas?(?:\s+suelt[ao]s?)?\s*[.!]*$/iu,
+    (todo, n) => {
+      const l = METAL.filter((k) => Pedido.cuenta(k));
+      return l.length == 1 && Pedido.cajas.length ? `quita ${n} ${C_DICHO[l[0]]}` : todo;
+    },
+  ],
+  /* «para regalo, en caja» */
+  [
+    /^\s*(?:(?:es|son|y|mejor)\s+)*(?:para|de)\s+regal(?:o|ar)\s*,?\s+(?:y\s+)?en\s+(?:su\s+|una\s+)?caja\s*[.!]*$/iu,
+    'mejor en caja de regalo',
+  ],
   /* «en las cinco cajas el texto debe decir «Notaría Pública 14»» */
   [
     /^(?:[^:]{0,30}:\s*)?(?:en|a)\s+(?:todas(?:\s+las\s+cajas)?|las\s+(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,2})(?:\s+cajas)?)\s*,?\s+(?:(?:el|que\s+el)\s+(?:texto|nombre)\s+)?(?:(?:debe|tiene\s+que)\s+decir|diga|que\s+digan?|ponles?|va)\s+["“«]([^"”»]{2,40})["”»]\s*[.!]*$/iu,
@@ -938,6 +951,16 @@ const cambiaDeOpinion = (orig) => {
     if (t != tras[1]) return t;
   }
   if (!Pedido.piezas() || /[?¿]/.test(orig)) return orig;
+  /* «con sus nombres, Arturo y Lupita», «que lleven nombre: Pablo, Rita, Hugo y Mar»: uno para cada caja que lleva */
+  const lista =
+    /^\s*(?:(?:y|pero|mejor)\s+)*(?:(?:con|que\s+(?:lleven?|tengan?|digan?)|ponles?)\s+)(?:(?:sus?|el|los)\s+)?(?:nombres?\s*)?(?:de\s+)?[:,]?\s*((?:\p{Lu}[\p{L}.]*(?:\s+\p{Lu}[\p{L}.]*){0,2}\s*,\s*)*\p{Lu}[\p{L}.]*(?:\s+\p{Lu}[\p{L}.]*){0,2}\s*,?\s+y\s+\p{Lu}[\p{L}.]*(?:\s+\p{Lu}[\p{L}.]*){0,2})\s*[.!]*$/u.exec(
+      orig,
+    );
+  if (lista && Pedido.cajas.length > 1) {
+    const nombres = lista[1].split(/\s*,\s*(?:y\s+)?|\s+y\s+/u).filter(Boolean);
+    if (nombres.length == Pedido.cajas.length && !Pedido.cajas.some((c) => c.texto))
+      return `nombres para mis cajas: ${nombres.join('; ')}`;
+  }
   /* «¿cuál te quito?» → «la de Teresa»; «¿cuál cambio?» → «la de Plata»; «¿con cuál botella?» → «a Plata» */
   const cual =
     /^\s*(?:pues\s+|ah\s+|es\s+)?((?:la|las|el)\s+.{2,40}?|una\s+(?:oro|plata|rosa).*?)\s*(?:,?\s*por\s*fa(?:vor)?)?\s*[.!]*$/iu.exec(

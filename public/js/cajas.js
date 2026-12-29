@@ -889,7 +889,19 @@ function todoEn(p) {
   Pedido.cajas.forEach((c) => (c.botella = m[1]));
   return [`Listo, todo con ${producto(m[1]).n}.`];
 }
+/* corrige.js ya contó: hay un nombre para cada caja, en el orden en que las pidió */
+function unNombrePorCaja(p, frase) {
+  const m = /^nombres para mis cajas: (.+)$/u.exec(frase),
+    l = m && m[1].split('; ');
+  if (!l || l.length != Pedido.cajas.length) return null;
+  const mas = Pedido.cajas.filter((c) => c.tipo == 'caja').length;
+  Pedido.cajas.forEach((c, i) => Object.assign(c, { tipo: 'pers', texto: l[i] }));
+  return [
+    `Listo, un nombre en cada caja: ${juntaY(Pedido.cajas.map((c) => `«${esc(c.texto)}»${c.botella ? ` con ${producto(c.botella).n}` : ''}`))}.${mas ? ` Ahora son personalizadas: ${$(producto('pers').$ - producto('caja').$)} más cada una.` : ''}`,
+  ];
+}
 const CAMBIOS_DE_CAJA = [
+  unNombrePorCaja,
   deCualesCajas,
   todoEn,
   unaDeEsasA,

@@ -11,7 +11,7 @@ const K_BOT = '(?:botellas?|botellitas?|mezcal(?:es)?|piezas?)';
 const K_CASA = `(?:mi|su|un|una|el|la)\\s+(?:${DE_CASA}|clientes?|patr[oó]n|patrona|compa[ñn]er[ao]s?|equipo)`;
 const K_PRE = new RegExp(
   '^[\\s¡¿,.]*(?:(?:hola+|holi|buen[oa]s?(?:\\s+(?:d[ií]as?|tardes?|noches?))?|qu[eé]\\s+(?:tal|onda)|oye|oiga|disculp[ae]|porfa(?:vor)?|por\\s+favor|s[ií]|ok(?:ay)?|va|sale|bueno|pues|entonces|perfecto|listo|y|tambi[eé]n|adem[aá]s|aparte|ah|mira)(?!\\p{L})[\\s,.!¡¿]*)*' +
-    '(?:(?:(?:me|nos)\\s+)?(?:gustar[ií]a|interesan?|quiero|queremos|quisiera|deseo|dame|d[ae]s?|d[eé]me|denme|dan|m[aá]nda(?:me|nos)?|m[aá]nd[ae]s?|m[aá]nde(?:me|nos)|mandan|ponme|pones?|p[oó]ngame|ap[aá]rta(?:me)?|apartas?|ap[aá]rteme|apartan|necesito|necesitamos|ocupo|llevo|llevamos|llevar[ií]a|agr[eé]ga(?:me|le)?|agregas?|a[ñn][aá]de(?:me|le)?|s[uú]ma(?:me|le)?|an[oó]ta(?:me)?|ap[uú]nta(?:me)?|[eé]cha(?:me|le)|vendes?|v[eé]ndeme|p[aá]same|pongan?(?:me|le)?|p[oó]nle|agreguen?(?:me|le)?|agr[eé]gue(?:me|le)|incluy[ea]n?(?:me)?|s[uú]be(?:me|le)|m[eé]te(?:me|le)|llevar[eé]|p[oó]nganme|que\\s+(?:tambi[eé]n\\s+)?(?:vaya|sean?)|ser[ií]an?|son|van\\s+a\\s+ser|encargo|pido|puedes?\\s+(?:dar|mandar|apartar|agregar))(?!\\p{L})\\s*)?' +
+    '(?:(?:(?:me|nos|les?)\\s+)?(?:gustar[ií]a|interesan?|quiero|queremos|quisiera|deseo|dame|d[ae]s?|d[eé]me|denme|dan|m[aá]nda(?:me|nos)?|m[aá]nd[ae]s?|m[aá]nde(?:me|nos)|mandan|ponme|pones?|p[oó]ngame|ap[aá]rta(?:me)?|apartas?|ap[aá]rteme|apartan|necesito|necesitamos|ocupo|llevo|llevamos|llevar[ií]a|agr[eé]ga(?:me|le)?|agregas?|a[ñn][aá]de(?:me|le)?|s[uú]ma(?:me|le)?|an[oó]ta(?:me)?|ap[uú]nta(?:me)?|[eé]cha(?:me|le)|vendes?|v[eé]ndeme|p[aá]same|pongan?(?:me|le)?|p[oó]nle|agreguen?(?:me|le)?|agr[eé]gue(?:me|le)|incluy[ea]n?(?:me)?|s[uú]be(?:me|le)|m[eé]te(?:me|le)|llevar[eé]|p[oó]nganme|que\\s+(?:tambi[eé]n\\s+)?(?:vaya|sean?)|ser[ií]an?|son|van\\s+a\\s+ser|encargo|pido|puedes?\\s+(?:dar|mandar|apartar|agregar))(?!\\p{L})\\s*)?' +
     '(?:(?:pedir(?:te|les)?|comprar(?:te|les)?|ordenar|encargar(?:te|les)?|llevar(?:me)?|agregar(?:le)?|hacer\\s+un\\s+pedido\\s+de|tambi[eé]n|m[aá]s|otr[ao]s?(?=\\s+(?:dos|tres|cuatro|cinco|\\d)))(?!\\p{L})\\s*)*',
   'iu',
 );
@@ -43,10 +43,32 @@ function kTexto(x) {
   return { texto: t, largo: m[0].length };
 }
 const kItem = (tipo, botella, texto = '') => ({ tipo, botella: botella || '', texto });
-/* una sola cosa al principio de la frase: { van, largo }, o null si no empieza con una */
-function kUno(t) {
+/* «Ana, Luis y Pedro»: { textos, largo } */
+function kLista(x, n) {
+  const textos = [];
+  let largo = 0;
+  while (textos.length < n) {
+    const sep = textos.length
+        ? /^\s*(?:,\s*(?:y\s+)?|\s+y\s+)(?:(?:otra|una)\s+(?:que\s+diga|para|de)\s+)?/iu.exec(x.slice(largo))
+        : [''],
+      q = sep && kTexto(x.slice(largo + sep[0].length));
+    if (!q) return null;
+    textos.push(q.texto);
+    largo += sep[0].length + q.largo;
+  }
+  return { textos, largo };
+}
+/* una sola cosa al principio de la frase: { van, largo }, o null si no empieza con una. `hay`: ya nombró una caja */
+function kUno(t, hay) {
   let x = t;
   const van = [];
+  const corta =
+    hay &&
+    new RegExp(
+      `^\\s*(${K_NUM})\\s+(?=(?:de\\s+regalo|personalizadas?|grabadas?|normal(?:es)?|sencillas?|con\\s+nombre)(?!\\p{L}))`,
+      'iu',
+    ).exec(x);
+  if (corta) x = `${corta[0]}cajas ${x.slice(corta[0].length)}`; // «… y 1 personalizada»
   let m = new RegExp(
     `^\\s*(${K_NUM})\\s+cajas?(?:\\s+(de\\s+regalo|normal(?:es)?|sencillas?|sin\\s+nombre|personalizadas?|con\\s+(?:su\\s+)?nombre(?=\\s*(?:$|,|y\\s|con\\s))|grabadas?))?(?:\\s+m[aá]s)?(?![\\p{L}\\d])`,
     'iu',
@@ -57,6 +79,7 @@ function kUno(t) {
     let tipo = m[2] && /person|nombre|grab/i.test(m[2]) && !/sin/i.test(m[2]) ? 'pers' : 'caja',
       ed = '',
       texto = '',
+      textos = null,
       mismo = false;
     x = x.slice(m[0].length);
     for (;;) {
@@ -67,6 +90,18 @@ function kUno(t) {
       if (b && !ed) {
         ed = kEd(b[1]);
         x = x.slice(b[0].length);
+        continue;
+      }
+      /* «2 personalizadas que digan Ana y Luis», «1 personalizada para Karla» */
+      const l =
+          tipo == 'pers' &&
+          !texto &&
+          !textos &&
+          /^\s*,?\s*(?:que\s+digan?|para(?=\s+\p{Lu})|con\s+(?:los\s+)?nombres?(?:\s+de)?)\s*:?\s*/u.exec(x),
+        varios = l && (n > 1 || /para/.test(l[0])) && kLista(x.slice(l[0].length), n);
+      if (varios && !/^\s*(?:,|y\s)\s*\p{Lu}/u.test(x.slice(l[0].length + varios.largo))) {
+        textos = varios.textos;
+        x = x.slice(l[0].length + varios.largo);
         continue;
       }
       const d =
@@ -91,7 +126,7 @@ function kUno(t) {
       break;
     }
     if (texto && n > 1 && !mismo) return null;
-    for (let i = 0; i < n; i++) van.push(kItem(tipo, ed, texto));
+    for (let i = 0; i < n; i++) van.push({ ...kItem(tipo, ed, textos ? textos[i] : texto), deCual: !!m[2] });
     return { van, largo: t.length - x.length };
   }
   m = new RegExp(
@@ -106,15 +141,48 @@ function kUno(t) {
 }
 /* «2 Oro, una Plata y una caja con Rosa que diga Ana» → piezas, o null si algo no cabe */
 function kPedido(t) {
-  let x = t.replace(K_PRE, '').replace(K_POS, '');
+  const cola = K_POS.exec(t);
+  let x = t;
+  /* «una personalizada para Karla» no es cola: es el nombre */
+  if (cola && !(/(?<!\p{L})(?:para|pa)\s+\p{Lu}/u.test(cola[0]) && /personaliz|grabad|nombre/iu.test(t)))
+    x = x.slice(0, cola.index);
+  x = x.replace(K_PRE, '');
   const van = [];
   if (!x.trim()) return null;
   while (x.trim()) {
     const s = /^\s*(?:,|\+|y|e|m[aá]s|,\s*y|y\s+tambi[eé]n|tambi[eé]n)\s+/iu.exec(x);
+    /* «…, todas con Oro Rosa», «las 3 con Plata» */
+    const fin = new RegExp(
+      `^[\\s,]*(?:(?:y|pero)\\s+)?(tod[ao]s|ambas|las\\s+(${K_NUM}))\\s+(?:ellas\\s+)?(?:(?:con|de|en)\\s+)?(?:la\\s+)?(?:botella\\s+)?(?:de\\s+)?(${K_ED})\\s*$`,
+      'iu',
+    ).exec(x);
+    if (fin && van.length) {
+      const cuantas = fin[2] ? kN(fin[2]) : /^a/i.test(fin[1]) ? 2 : van.length;
+      if (van.some((q) => q.botella) || cuantas != van.length) return null;
+      van.forEach((q) => (q.botella = kEd(fin[3])));
+      return van;
+    }
     if (van.length && !s) return null;
     if (s) x = x.slice(s[0].length);
-    const u = kUno(x);
+    /* «dos cajas, una con Plata y la otra con Oro»: es el reparto de las mismas cajas */
+    if (van.length && van.every((q) => q.tipo != 'suelta' && !q.botella)) {
+      const r = x
+        .split(/\s*(?:,\s*(?:y\s+)?|\s+y\s+)/iu)
+        .map((q) =>
+          new RegExp(`^\\s*(${K_NUM}|la\\s+otra)\\s+(?:con|de)\\s+(?:la\\s+)?(?:de\\s+)?(${K_ED})\\s*$`, 'iu').exec(q),
+        );
+      if (r[0]) {
+        const eds = r.every(Boolean) ? r.flatMap((q) => Array(/^la/i.test(q[1]) ? 1 : kN(q[1])).fill(kEd(q[2]))) : [];
+        if (eds.length != van.length) return null;
+        van.forEach((q, i) => (q.botella = eds[i]));
+        return van;
+      }
+    }
+    const hay = van.find((q) => q.tipo != 'suelta'),
+      u = kUno(x, !!hay);
     if (!u) return null;
+    /* «2 cajas y 1 personalizada»: ¿son tres, o una de las dos? */
+    if (hay && !hay.deCual && !/^\s*\S+\s+cajas?/iu.test(x) && u.van[0].tipo == 'pers') return null;
     van.push(...u.van);
     x = x.slice(u.largo);
   }
@@ -144,6 +212,16 @@ function pedidoEnHistoria(orig) {
       )
       .filter((x) => x && !/\?\s*$/.test(x)),
     van = partes.filter((x) => !NO_ES_PEDIDO.test(x)).flatMap(kBusca);
+  /* «traigo ganas de probar el de Oro, mándame uno a CDMX» */
+  if (!van.length && !/(?<!\p{L})caja|personaliz/iu.test(t)) {
+    const eds = [...new Set([...t.matchAll(new RegExp(`(?<![\\p{L}\\d])${K_ED}`, 'giu'))].map((m) => kEd(m[0])))],
+      pide = new RegExp(
+        `(?<!\\p{L})(?:m[aá]nda(?:me|nos)|dame|deme|ponme|quiero|ap[aá]rtame|env[ií]a(?:me|nos)|me\\s+llevo|v[eé]ndeme)\\s+(una?|un[ao]|dos|tres|cuatro|cinco|\\d{1,2})(?=\\s*(?:$|[,.!]|a\\s|para\\s|porfa|por\\s+favor))`,
+        'iu',
+      ).exec(t),
+      n = pide && mNum(limpia(pide[1]).replace(/^uno$/, 'una'));
+    if (eds.length == 1 && n && n <= TOPE) for (let i = 0; i < n; i++) van.push(kItem('suelta', eds[0]));
+  }
   if (!van.length || van.length > TOPE) return null;
   const pide =
     P_PIDE.test(t) ||
@@ -417,10 +495,9 @@ function kCambio(t, foto) {
   }
   return null;
 }
-/* ¿se anota directo? */
-function seLeeClaro(orig, foto) {
-  const ya = kFirma(kPiezas(Pedido.foto())),
-    casa = domicilio(escritura(orig)).resto,
+/* la única oración que pide algo, sin ciudad, fecha ni preguntas */
+function kFrase(orig, foto) {
+  const casa = domicilio(escritura(orig)).resto,
     sinPreguntas = casa.replace(/\s*,?\s*(?:y\s+)?¿[^?]*\?+/g, ' '),
     quitaLugar = lugares(
       (P_COSA.test(sinPreguntas) || foto.piezas ? (sinPreguntas.trim() ? sinPreguntas : casa) : casa).replace(
@@ -435,9 +512,16 @@ function seLeeClaro(orig, foto) {
     piden = frases.filter(
       (x) => P_COSA.test(x) || /\d|(?<!\p{L})(?:dos|tres|cuatro|cinco)(?!\p{L})/iu.test(x) || foto.piezas,
     );
-  if (piden.length != 1) return false;
-  const mas = kPedido(piden[0]);
+  return piden.length == 1 ? piden[0] : null;
+}
+/* ¿se anota directo? */
+function seLeeClaro(orig, foto) {
+  const ya = kFirma(kPiezas(Pedido.foto())),
+    frase = kFrase(orig, foto);
+  if (!frase || /(?<!\p{L})(?:no\s+es\s+cierto|al\s+contrario|perd[oó]n|me\s+equivoqu[eé]|digo)(?!\p{L})/iu.test(orig))
+    return false;
+  const mas = kPedido(frase);
   if (mas && kFirma([...kPiezas(foto), ...mas]) == ya) return true;
-  const queda = foto.piezas && kCambio(piden[0], foto);
+  const queda = foto.piezas && kCambio(frase, foto);
   return !!queda && kFirma(queda) == ya;
 }

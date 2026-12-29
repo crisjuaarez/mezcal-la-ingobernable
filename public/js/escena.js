@@ -885,7 +885,11 @@ const crearEscena = (() => {
       }
       if (anda && !quieto.matches) {
         t += dt;
-        if (Img(nom(paso)).ok || Img(nom(paso)).mal) p += dt / larga();
+        /* si hay un video que corre una sola vez, manda su reloj: en un teléfono lento las etiquetas no se quedan atrás */
+        const suReloj =
+          vid && !VIDEOS[paso].vueltas && !vid.paused && !vid.ended && vid.readyState > 2 && vid.currentTime > 0;
+        if (suReloj) p = Math.max(p, vid.currentTime / larga());
+        else if (Img(nom(paso)).ok || Img(nom(paso)).mal) p += dt / larga();
         px += (tx - px) * Math.min(1, dt * 2.5);
         py += (ty - py) * Math.min(1, dt * 2.5);
         if (p >= 1) {

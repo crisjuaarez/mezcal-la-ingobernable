@@ -2,16 +2,18 @@
 
 Landing conversacional para vender mezcal artesanal de Zihuaquio, Guerrero, a todo México. El chat es la página principal: Brava, la asistente, cotiza, explica el proceso y deja el pedido escrito en WhatsApp.
 
-Sitio estático: HTML, CSS y JavaScript, sin dependencias en producción ni paso de build. Todo lo que carga vive en `public/`.
+Sitio estático: HTML, CSS y JavaScript, sin dependencias en producción. El código vive en `public/` y así mismo abre; para publicarlo, `npm run build` junta los scripts y los estilos en un archivo cada uno, con su huella en el nombre, y los deja en `dist/`.
 
 ```bash
 npx serve public      # verlo en local (con doble clic también abre, pero sin el movimiento de cámara)
 npm test              # Brava sin navegador: pláticas completas con su pedido, su total y lo que contesta
 npm ci && npm run test:pagina  # recorrido en un navegador real, en siete tamaños
 npm run revisa        # ESLint y Prettier
+npm run build         # dist/: lo que se publica
+PUBLICO=dist npm run test:pagina  # el mismo recorrido sobre lo que se publica
 ```
 
-Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
+Netlify corre `npm run build` y publica `dist/` en cada push a `main` (ver `netlify.toml`).
 
 ## Dónde está cada cosa
 
@@ -38,7 +40,9 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | `public/js/cuidado.js` | Revisa cada turno contra el pedido anterior: acomoda lo que quedó suelto y, si la lectura no cuadra, no anota: pregunta «¿es esto?» |
 | `public/js/adivina.js` | Última lectura de un cambio que ninguna regla entendió: arma cómo quedaría y siempre pide un «sí» antes de tocar el pedido |
 | `public/js/clara.js` | Gramática corta y estricta: ¿la frase se lee de una sola manera? Si no, `brava.js` lee el pedido de vuelta y espera un «sí» |
-| `public/js/brava.js` | Entrada (`responder`) y orden en que se atiende una frase (`TURNO`) |
+| `public/js/senala.js` | «a la del abuelo ponle Oro», «ponle nombre a una»: cambios que señalan una sola caja de varias |
+| `public/js/lector.js` | Segunda lectura, independiente de todo lo anterior: parte la frase en fichas, arma las cosas que nombra y dice cómo quedaría el pedido |
+| `public/js/brava.js` | Entrada (`responder`), orden en que se atiende una frase (`TURNO`) y qué se hace cuando las dos lecturas no coinciden (`compara`) |
 | `public/js/mensaje.js` | El mensaje de WhatsApp y la revisión del grabado (`textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
 | `public/js/escena.js` | Seis tomas con profundidad real (WebGL), videos de la jima, la tahona, la fermentación y el llenado, fuego, humo, hojuelas y etiquetas |
@@ -53,9 +57,11 @@ Netlify publica `public/` en cada push a `main` (ver `netlify.toml`).
 | `tests/frases.test.mjs` | 720 primeras frases armadas al azar (saludo, piezas, para quién, qué va grabado, ciudad y fecha, en cualquier orden): el pedido tiene que quedar como se dijo |
 | `tests/simulacion.test.mjs` | 600 compras al azar de siete turnos contra un modelo de referencia: pedido y total tienen que coincidir en cada turno |
 | `tests/acuerdos.test.mjs` | Lo que Brava propone y lo que cuenta como sí o como no |
+| `tests/senala.test.mjs` | Pedidos con varias cajas: cambiar una sin tocar las demás, aceptar una cotización con un cambio, cerrar el pedido |
 | `tests/lectura.test.mjs` | Leer de vuelta: qué se anota directo, qué se pregunta, y qué pasa si el cliente dice que sí, que no, corrige, pregunta otra cosa o sigue como si nada |
-| `tests/compras.test.mjs`, `compras.json` | 1,590 pláticas de compra en ocho bancos, escritas por alguien que no vio el código, con lo que debe quedar en cada turno. Mide cuántas salen exactas y cuántas anotan otra cosa sin preguntar |
+| `tests/compras.test.mjs`, `compras.json` | 1,910 pláticas de compra en diez bancos, escritas por alguien que no vio el código, con lo que debe quedar en cada turno. Mide cuántas salen exactas y cuántas anotan otra cosa sin preguntar |
 | `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, cierre por WhatsApp, muchas cajas, deshacer y venta sin la escena |
+| `herramientas/junta.mjs` | El build: `public/` → `dist/` |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
 
 ### Cambiar precios o datos
@@ -75,14 +81,16 @@ frase → partes.js (separa mensajes largos) → llano.js y corrige.js (la dejan
         cajas.js, directos.js y cambios.js (corrigen) · hilo.js (sigue lo anterior) · Pedido.aplica() (agrega) · temas.js y charla.js (responde)
       → cuidado.js compara el pedido de antes con el de después; si algo no cuadra, lo regresa y pregunta
         adivina.js propone cómo quedaría un cambio que nadie entendió
-      → clara.js vuelve a leer la frase con una gramática mínima. ¿Coincide? Se anota. ¿No? «Tu pedido quedaría así… ¿Lo dejo así?»
+      → lector.js lee la misma frase por su cuenta y clara.js con una gramática mínima
+        ¿coinciden? Se anota · ¿solo una la entendió? «Tu pedido quedaría así… ¿Lo dejo así?»
+        ¿entendieron cosas distintas? «Te entendí de dos maneras», con las dos para escoger
 ```
 
 Cinco reglas mandan sobre todo lo demás:
 
 1. Platicar o preguntar nunca cambia el pedido. `sentido.js` no lista lo que no es un pedido, sino las pocas palabras que sí caben en uno: si sobra una, se pregunta.
 2. Un cambio solo se aplica si se entiende completo; si no, el pedido se queda igual y se pregunta.
-3. Lo que no se lee de una sola manera se lee de vuelta antes de anotarlo, como hace quien vende por teléfono. Si el cliente sigue con su pedido («a Mérida»), se da por bueno; si pregunta otra cosa, queda pendiente.
+3. Dos lecturas que no se conocen tienen que coincidir. Si no, se lee de vuelta o se dan a escoger las dos, como hace quien vende por teléfono. Dar la ciudad acepta un primer pedido sencillo; un cambio espera siempre el «sí».
 4. Todo cambio se puede deshacer, también los que se hacen con botones.
 5. Antes de WhatsApp se revisa el pedido completo: piezas, botellas y cada letra de lo que se graba. Si algo cambia, se vuelve a revisar.
 
@@ -93,15 +101,19 @@ Las reglas no cubren todas las maneras de hablar. Cada banco de pláticas lo esc
 | Banco | Cómo es | Exactas a la primera | Hoy |
 |---|---|---|---|
 | 1 | Compras comunes | 55 % | 100 % |
-| 2 | Compras comunes | 58 % | 100 % |
-| 3 | Difícil a propósito | 42 % | 94 % |
-| 4 | Parecido a WhatsApp | 71 % | 99 % |
-| 5 | Difícil: correcciones y varias personas | 54 % | 97 % |
+| 2 | Compras comunes | 58 % | 99 % |
+| 3 | Difícil a propósito | 42 % | 95 % |
+| 4 | Parecido a WhatsApp | 71 % | 100 % |
+| 5 | Difícil: correcciones y varias personas | 54 % | 98 % |
 | 6 | Difícil: mensajes largos | 60 % | 94 % |
-| 7 | Parecido a WhatsApp | 67 % | 93 % |
-| 8 | Parecido a WhatsApp, ya con lectura de vuelta | 75 % | 97 % |
+| 7 | Parecido a WhatsApp | 67 % | 95 % |
+| 8 | Parecido a WhatsApp, ya con lectura de vuelta | 75 % | 96 % |
+| 9 | Escrito contra lo que peor se leía: arrepentirse, historias largas, «la de mi suegro» | 33 % | 69 % |
+| 10 | Parecido a WhatsApp, ya con dos lecturas | 78 % | 92 % |
 
-«Exacta» es la plática completa, turno por turno. La cifra que más importa es otra: cuántas anotan algo distinto **sin haberlo leído antes**. En el banco 7 fueron 7 de cada 100; desde que Brava lee de vuelta lo que no es claro, en el banco 8 fueron 2. Lo demás que falla se queda en una pregunta. Brava lee de vuelta más o menos una de cada cuatro frases; «2 Oro a Puebla» o «mejor con Plata» se anotan sin preguntar. La columna «Hoy» solo dice que no se ha roto nada.
+«Exacta» es la plática completa, turno por turno. La cifra que más importa es otra: cuántas anotan algo distinto **sin haberlo leído antes**. A la primera fueron 7 de cada 100 en el banco 7, 2 en el 8, 8 en el 9 y 2 en el 10; la versión anterior a la segunda lectura sacaba 4 en ese mismo décimo. Lo demás que falla se queda en una pregunta. Brava lee de vuelta 12 de cada 100 frases y da a escoger en 7; «2 Oro a Puebla» o «mejor con Plata» se anotan sin preguntar. La columna «Hoy» solo dice que no se ha roto nada.
+
+Esto es lo que dan las reglas. De una plática nueva, una de cada cinco todavía necesita que el cliente repita algo o toque un botón; un modelo de lenguaje detrás lo bajaría (ver abajo).
 
 Si una frase real se entiende mal, agrégala a `tests/conversacion.json` (o la plática completa a `tests/platicas.json`), corrige y corre `ACTUALIZA=1 npm test`. Revisa el diff del archivo antes de guardarlo: es el contrato de lo que Brava cobra y dice.
 

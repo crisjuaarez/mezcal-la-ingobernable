@@ -33,13 +33,18 @@ let ofrecidas = []; // los botones de la última respuesta: tocar uno es decir e
 const DICE_QUE_NO =
   /^(?:(?:no|nel|nop|nah|ya no|mejor no|asi no|gracias|,) ?)+$|^(?:no ?,? )?(?:deja\w*|esta bien) (?:asi|como (?:esta|estaba))$|^no,? te lo digo de otra forma$/;
 const CIERRA_Y_YA =
-  /^(?:(?:ok|perfecto|excelente|gracias|muchas gracias|listo|eso es todo|es todo|seria todo|nada mas|super|genial|muy bien|correcto|exacto|todo bien|asi esta bien|eso|asi mero|ya|ya quedo|,|\.) ?)+$/;
+  /^(?:(?:ok|perfecto|excelente|gracias|muchas gracias|listo|eso es todo|es todo|seria todo|nada mas|super|genial|muy bien|correcto|exacto|todo bien|asi esta bien|eso|asi mero|asi|asi quedo|asi queda|ya|ya quedo|,|\.) ?)+$/;
 function responder(orig) {
   if (hondo) return conNombreRosa(orig, unTurno);
   hondo++;
   try {
-    const r = hilo.queda && leeDeVuelta ? conPropuesta(orig) : conLectura(orig, Pedido.foto());
+    const iba = Pedido.foto(),
+      r =
+        (hilo.lecturas && eligeLectura(orig)) ||
+        (hilo.queda && leeDeVuelta ? conPropuesta(orig) : conLectura(orig, iba));
+    if (!mismoPedido(iba, Pedido.foto())) pasado = [...pasado.slice(-7), cosasDeFoto(iba)];
     ofrecidas = r.q || [];
+    anotaPlatica(orig);
     return r;
   } finally {
     hondo--;
@@ -49,11 +54,258 @@ const BOTELLAS_SIN_DECIR = new RegExp(
   `(?<![\\p{L}\\d])(${K_NUM})\\s+botellas?(?:\\s+suelt[ao]s?)?(?!\\s+(?:(?:de|con|en|que|sin)\\s|suelt|oro|plata|rosa|dorad|platead))(?=\\s*(?:,|y|m[aá]s|\\+)\\s+(?:(?:tambi[eé]n|otr[ao])\\s+)?(?:${K_NUM})\\s+cajas?)\\s*(?:,|y|m[aá]s|\\+)?|\\s*(?:,|y|m[aá]s|\\+)\\s*(?<=cajas?(?:\\s+(?:de\\s+regalo|personalizadas?|con\\s+nombre))?\\s*(?:,|y|m[aá]s|\\+)\\s*)(?:tambi[eé]n\\s+)?(${K_NUM})\\s+botellas?(?:\\s+suelt[ao]s?)?(?=\\s*(?:[.!]|,(?!\\s*(?:una?|otra|las?|con|de|todas?|ambas)(?!\\p{L}))|$|a\\s|para\\s|porfa))`,
   'iu',
 );
+const ponPiezas = (van) =>
+  van.forEach((x) =>
+    x.tipo == 'suelta'
+      ? Pedido.pon(x.botella, Pedido.cuenta(x.botella) + 1)
+      : Pedido.cajas.push({ tipo: x.tipo, botella: x.botella || null, texto: x.texto }),
+  );
+/* «2 cajas y 1 personalizada»: ¿tres, o una de las dos? */
+const DOS_LECTURAS = new RegExp(
+  `(?<!\\p{L})cajas?\\s*(?:,|y|,\\s*y)\\s*(?:${K_NUM})\\s+(?:personalizad|grabad|con\\s+nombre)`,
+  'iu',
+);
 const mismoPedido = (a, b) => JSON.stringify([a.botellas, a.cajas]) == JSON.stringify([b.botellas, b.cajas]);
+/* ── la segunda lectura (lector.js) ── */
+let pasado = []; // cómo iba el pedido antes de cada cambio: «vuelve a poner la de Rosa»
+let sueltasDe = []; // de quién es cada botella suelta: «la de mi tío mejor Plata»
+const conQuien = (l) => {
+  const quedan = sueltasDe.slice();
+  return l.map((q) => {
+    if (q.tipo != 'suelta') return q;
+    const i = quedan.findIndex((x) => x.botella == q.botella);
+    return i < 0 ? q : { ...q, para: quedan.splice(i, 1)[0].para };
+  });
+};
+const cosasDeFoto = (f) =>
+  conQuien([
+    ...kPiezas({ ...f, cajas: [] }),
+    ...f.cajas.map((c) => ({ ...kItem(c.tipo, c.botella, c.texto), para: c.para })),
+  ]);
+/* de qué se viene platicando antes de pedir: «¿la rosa es la más suave?» → «échame una de ésa» */
+let platica = { ed: null, tipo: null, dos: [] };
+function anotaPlatica(orig) {
+  const s = limpia(escritura(orig)),
+    eds = METAL.filter((k) =>
+      (k == 'oro'
+        ? /(?:^| )(?:oro|dorad[ao])(?! ?rosa| de rosa)(?= |$)/
+        : k == 'rosa'
+          ? /(?:^| )(?:rosa|rosit[ao]|rosad[ao])(?= |$)/
+          : /(?:^| )(?:plata|platead[ao])(?= |$)/
+      ).test(s),
+    );
+  if (
+    /oro (?:de )?rosa/.test(s) &&
+    eds.length == 2 &&
+    !/(?:^| )(?:plata|platead[ao]|dorad[ao]|oro 24|la de oro(?! ?rosa| de rosa)|el oro(?! ?rosa| de rosa)) ?/.test(s)
+  )
+    eds.splice(eds.indexOf('oro'), 1); // «¿la de oro rosa trae oro?»
+  if (eds.length) platica.ed = eds.length == 1 ? eds[0] : null;
+  eds.forEach((k) => (platica.dos = [...platica.dos.filter((x) => x != k), k].slice(-2)));
+  if (/(?:^| )(?:cajas?|cajitas?|estuches?)(?= |$)/.test(s))
+    platica.tipo = /personaliz|nombre|grab/.test(s) ? 'pers' : 'caja';
+  else if (/(?:^| )(?:botellas?|sueltas?)(?= |$)/.test(s)) platica.tipo = null;
+}
+function otraLectura(orig, foto) {
+  const vio = (hilo.renglones || []).length == 1 ? hilo.renglones[0] : null;
+  let sin;
+  try {
+    const esPersona = sinRosaPersona(orig) != orig,
+      pone = (l) =>
+        esPersona
+          ? l.map((q) => ({ ...q, texto: aRosaura(q.texto), ...(q.para ? { para: aRosaura(q.para) } : {}) }))
+          : l;
+    const limpio = domicilio(escritura(sinRosaPersona(orig))).resto;
+    sin = Lector.pide(limpio);
+    /* «¿cuánto me saldrían 2 de Plata y una caja?», «si quiero 10, ¿hay descuento?»: es un precio, no un pedido */
+    const supone = /^\s*y\s+si\s+(?:quiero|compro|llevo|pido|encargo|son|fueran)(?!\p{L})/iu.test(orig);
+    if (
+      !foto.piezas &&
+      (supone || /[?¿]/.test(orig)) &&
+      (supone ||
+        /(?<!\p{L})(?:cu[aá]nto(?!\s+(?:se\s+)?(?:tard|tiemp|demor|dur|mid|pesa|alcohol|falta|llega))|precio|costo)(?!\p{L})/iu.test(
+          orig,
+        ) ||
+        /^\s*(?:y\s+)?si\s+(?:quiero|compro|llevo|pido|encargo|son|fueran)(?!\p{L})/iu.test(orig)) &&
+      !QUIERE_YA.test(orig.replace(/^\s*(?:y\s+)?si\s+quiero/iu, ' '))
+    ) {
+      const c = Lector.lee(limpio.replace(/[?¿]/g, ' '), [], {
+        historia: [],
+        vista: supone && vio ? vio.id : null,
+        pide: true,
+      });
+      if (
+        c &&
+        !c.malo &&
+        c.items.length &&
+        c.items.length <= TOPE * 2 &&
+        (supone || c.cosas.some((x) => x.n && (x.base.ed || x.base.caja || x.base.tipo)))
+      )
+        return { ...c, cotiza: true, precio: true };
+    }
+    if (!/[\p{L}\d]/u.test(sin)) return null;
+    const r = Lector.lee(sin, pone(cosasDeFoto(foto)), {
+      historia: pasado,
+      tocada: cajaTocada ? kItem(cajaTocada.tipo, cajaTocada.botella, cajaTocada.texto) : null,
+      vista: vio ? vio.id : hilo.vio || (hilo.cajas ? 'caja' : null),
+      vistaEd: vio && (vio.botellas || [])[0],
+      platica: foto.piezas ? null : platica,
+    });
+    if (!r || r.malo || r.items.length > TOPE * 2) return null;
+    if (esPersona)
+      r.items = r.items.map((q) => ({
+        ...q,
+        texto: vuelveRosa(q.texto),
+        ...(q.para ? { para: vuelveRosa(q.para) } : {}),
+      }));
+    return r;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+const ponCosas = (l) => {
+  Pedido.vacia();
+  l.forEach((x) =>
+    x.tipo == 'suelta'
+      ? Pedido.pon(x.botella, Pedido.cuenta(x.botella) + 1)
+      : Pedido.cajas.push({
+          tipo: x.tipo,
+          botella: x.botella || null,
+          texto: x.texto,
+          ...(x.para ? { para: x.para } : {}),
+        }),
+  );
+  sueltasDe = l.filter((x) => x.tipo == 'suelta' && x.para);
+};
+/* le cotizó 2 Oro y una caja, y dice «sí, la caja con Rosa»: va todo lo cotizado y encima el ajuste */
+const LO_PIENSA =
+  /\b(?:deja(?:me)? (?:lo|la|los|las|ver|checo|pienso|pregunto|platico)|platic\w*|lo pienso|pensar\w*|luego|despues|al rato|(?:te|les) (?:aviso|digo|confirmo|marco|escribo)|consult\w*|a que hora|horario)\b/;
+const DICE_VA =
+  /(?<!\p{L})(?:s[ií]+|va|autorizad[oa]|proced\p{L}+|ok(?:ay)?|sale|claro|dale|perfecto|excelente|s[uú]per|[aá]ndale|[oó]rale|arre|fierro|jalo|sim[oó]n|hecho|trato|de\s+acuerdo|est[aá]\s+bien|muy\s+bien|me\s+parece|me\s+late|me\s+encanta|me\s+animo|acepto|adelante|listo|vale|an[oó]t\p{L}*|ap[uú]nt\p{L}*|(?:l[ao]s?\s+)(?:quiero|llevo)|m[aá]ndal\p{L}*|m[aá]ndem?el\p{L}*)(?!\p{L})/iu;
+/* las cosas que cotizó, como lista */
+const cosasCotizadas = (l) =>
+  l.flatMap((x) =>
+    Array.from({ length: x.n }, (_, i) =>
+      METAL.includes(x.id)
+        ? kItem('suelta', x.id)
+        : kItem(x.id, (x.botellas || [])[i] || (x.botellas || [])[0], (x.textos || [])[i] || (x.textos || [])[0]),
+    ),
+  );
+const comoRenglones = (items) => {
+  const l = [];
+  items.forEach((q) => {
+    const id = q.tipo == 'suelta' ? q.botella : q.tipo,
+      ya = l.find((x) => x.id == id);
+    if (ya) {
+      ya.n++;
+      if (esCaja(id)) {
+        ya.botellas.push(q.botella);
+        ya.textos.push(q.texto);
+      }
+    } else l.push({ ...uno(id), n: 1, botellas: esCaja(id) ? [q.botella] : [], textos: esCaja(id) ? [q.texto] : [] });
+  });
+  return l.map((x) => ({
+    ...x,
+    botellas: x.botellas.some(Boolean) ? x.botellas : [],
+    textos: x.textos.some(Boolean) ? x.textos : [],
+  }));
+};
+function aceptaCotizacion(orig, foto) {
+  const l = hilo.cotizo && hilo.renglones;
+  if (!l || esPregunta(orig) || LO_PIENSA.test(limpia(orig)) || DICE_QUE_NO.test(limpia(orig))) return null;
+  const S = cosasCotizadas(l),
+    si = DICE_VA.test(orig.split(/\s+/).slice(0, 8).join(' '));
+  let otra = null;
+  try {
+    otra = Lector.lee(Lector.pide(domicilio(escritura(orig)).resto), S, { historia: pasado, vista: null });
+  } catch (error) {
+    console.error(error);
+  }
+  const cambia = otra && kFirma(otra.items) != kFirma(S);
+  /* «arre, échamelas» */
+  if (
+    !cambia &&
+    si &&
+    S.length > 1 &&
+    (!otra || (!otra.raras && !otra.cosas.length)) &&
+    S.every((x) => x.tipo != 'suelta' || x.botella)
+  ) {
+    hilo = {};
+    comoLoDijo = orig;
+    leido = lee(orig, limpia(orig));
+    ponCosas([...cosasDeFoto(foto), ...S]);
+    const r = tarjetaPedido([`Agregué ${describe(cosasDe(Pedido.foto()))}.`], leido, [], !foto.piezas);
+    if (foto.piezas) r.t[0] = r.t[0].replace(/^Agregué/, 'Ahora llevas');
+    return r;
+  }
+  if (!cambia) return null;
+  /* «ok, agrega 4 de Oro»: pide otra cosa, no lo que se le cotizó */
+  if (
+    otra.cosas.every((x) => x.numero && !x.otra && (x.base.ed || x.base.tipo)) &&
+    /^\s*(?:\p{L}+[\s,]+){0,2}(?:agr[eé]g|p[oó]n|s[uú]m|dame|m[aá]nd|quiero|ap[uú]nt|an[oó]t)/iu.test(orig) &&
+    !/(?<!\p{L})(?:tambi[eé]n|tmb|adem[aá]s|aparte|y|m[aá]s|esa?s?|l[ao]s?)(?!\p{L})/iu.test(orig)
+  )
+    return null;
+  /* sin un «va», solo cuenta si habla de lo que se le cotizó: «la caja con Plata» */
+  if (!si && !otra.cosas.every((x) => x.det || x.verbo || x.modo == 'fija' || x.op)) return null;
+  if (
+    S.length < 2 &&
+    (!si || otra.malo || otra.cosas.some((x) => x.n && !x.otra && !x.mas && x.modo != 'suma' && !x.op))
+  )
+    return null;
+  if (otra.malo || otra.raras > 4) {
+    if (!si) return null;
+    Pedido.restaura(foto);
+    ponCosas([...cosasDeFoto(foto), ...S]);
+    const pide = proponerlo(foto);
+    return { ...pide, t: [...pide.t, 'Lo que me dijiste después no lo entendí; dímelo aparte.'], c: [] };
+  }
+  const van = [...cosasDeFoto(foto), ...otra.items];
+  if (!van.length) return null;
+  hilo = {};
+  comoLoDijo = orig;
+  leido = lee(orig, limpia(orig)); // la ciudad y la fecha que venga diciendo
+  Pedido.restaura(foto);
+  ponCosas(van);
+  return { ...proponerlo(foto), c: [], d: [] };
+}
 /* un turno normal; `foto` es el pedido que vale mientras no diga que sí */
 function conLectura(orig, foto) {
+  /* «¿La cambio en tu pedido?» → «la de Plata» */
+  const cual = new RegExp(
+      `^\\s*(?:(?:s[ií]|va|ok|mejor|c[aá]mbiala|por|a|con|la|una|de)[\\s,]+)*(${K_ED})[\\s.!]*$`,
+      'iu',
+    ).exec(orig),
+    cambio = cual && ofrecidas.find((q) => new RegExp(`^Cambia .+ por ${producto(kEd(cual[1])).n}$`).test(q));
+  if (cambio) orig = cambio;
+  /* «¿Agrego 1 Oro Rosa a tu pedido?» → «mejor 2» */
+  const ofrece = ofrecidas.map((q) => /^S[ií], agrega (?:1|una) (.+)$/u.exec(q)).find(Boolean),
+    cuantas =
+      ofrece &&
+      new RegExp(
+        `^\\s*(?:(?:s[ií]|va|ok|pero|mejor|que\\s+sean|dame|ponme|agrega)[\\s,]*)*(${K_NUM})(?:\\s+(?:mejor|porfa|por\\s+favor|de\\s+esas))*[\\s.!]*$`,
+        'iu',
+      ).exec(orig);
+  if (cuantas && kN(cuantas[1]) <= TOPE) {
+    hilo = {};
+    ofrecidas = [`Agrega ${kN(cuantas[1])} ${ofrece[1]}`];
+    orig = ofrecidas[0];
+  }
+  /* con el pedido ya armado, «dale, es para Salamanca» solo dice a dónde */
+  const dale =
+    foto.piezas &&
+    !hilo.accion &&
+    !hilo.orden &&
+    /^\s*(?:dale|ok(?:ay)?|va|sale|s[ií]+|perfecto|excelente|muy\s+bien|[oó]rale|bueno|listo)[\s,.!]+(?=(?:es|va|ser[ií]a|m[aá]nd\p{L}+|env[ií]\p{L}+|para|a|hasta)\s)/iu.exec(
+      orig,
+    );
+  if (dale && lugares(orig).ciudad && !P_COSA.test(orig)) orig = orig.slice(dale[0].length);
+  const cotizado = leeDeVuelta && aceptaCotizacion(orig, foto);
+  if (cotizado) return cotizado;
   /* «dos botellas y una caja»: la caja se anota y falta saber de cuál son las botellas */
-  const sinDecir = leeDeVuelta && !/[?¿]/.test(orig) && BOTELLAS_SIN_DECIR.exec(orig);
+  const sinDecir =
+    leeDeVuelta && !/[?¿]|(?<!\p{L})al\s+(?:contrario|rev[eé]s)(?!\p{L})/iu.test(orig) && BOTELLAS_SIN_DECIR.exec(orig);
   if (sinDecir) {
     const r = conLectura(orig.replace(sinDecir[0], ' '), foto),
       n = mNum(limpia(sinDecir[1] || sinDecir[2]));
@@ -71,14 +323,301 @@ function conLectura(orig, foto) {
   const era = Pedido.foto(),
     antes = hilo,
     toco = ofrecidas.some((q) => limpia(q) == limpia(orig)),
+    otra = leeDeVuelta && !toco && !bloqueo ? otraLectura(orig, era) : null,
     r = conNombreRosa(orig, unTurno);
-  if (!leeDeVuelta || toco) return r;
+  /* preguntó cuál, y la otra lectura sí sabe */
+  const sabeCual =
+    r.claro &&
+    /^¿Cuál/.test(r.t[0] || '') &&
+    otra &&
+    !otra.raras &&
+    otra.items.length &&
+    mismoPedido(era, Pedido.foto()) &&
+    kFirma(otra.items) != kFirma(kPiezas(era));
+  if (sabeCual) {
+    ponCosas(otra.items);
+    return { ...proponerlo(foto), c: [], d: [] };
+  }
+  if (!leeDeVuelta || toco || r.claro) return r;
+  const dos = compara(orig, era, foto, antes, r, otra);
+  /* habla de una caja que ya lleva («la de Sofi…») y la única lectura agrega otra: no la entendió */
+  if (
+    !dos &&
+    !otra &&
+    era.cajas.length &&
+    !/(?<!\p{L})(?:otr[ao]s?(?!\s+(?:igual|que))|agreg\p{L}*|s[uú]m\p{L}*|m[aá]s|tambi[eé]n|adem[aá]s|quiero|dame)(?!\p{L})/iu.test(
+      orig,
+    )
+  ) {
+    const suyas = era.cajas.filter(
+      (q) =>
+        q.texto &&
+        new RegExp(`(?<!\\p{L})(?:l[ao]|a|en) de ${pliega(q.texto).replace(/[^a-z0-9ñ ]/g, '.')}(?!\\p{L})`, 'u').test(
+          pliega(orig),
+        ),
+    );
+    const queda = hilo.queda || Pedido.foto();
+    if (suyas.length && queda.piezas > era.piezas) {
+      Pedido.restaura(era);
+      hilo = {};
+      return {
+        t: [
+          'No supe qué cambiar, así que tu pedido sigue igual. Toca una opción, usa + y −, o dímelo por partes: primero una caja y luego la otra.',
+        ],
+        c: ['pedido'],
+        q: [],
+      };
+    }
+  }
+  if (dos) return dos;
   if (mismoPedido(era, Pedido.foto())) return ultimaLectura(orig, era, foto, r) || r;
+  /* la gramática corta leyó otra cuenta en un primer pedido: vale esa, y se lee en voz alta */
+  const van =
+    !era.piezas && !(leido && leido.pregunta) && !antes.sueltas && !antes.cajas && kPedido(kFrase(orig, era) || '');
+  if (van && kFirma(van) != kFirma(kPiezas(Pedido.foto()))) {
+    Pedido.restaura(foto);
+    ponPiezas(van);
+    const pide = proponerlo(foto);
+    return { ...r, ...pide, c: (r.c || []).filter((k) => k != 'pedido') };
+  }
   if (seAnotaDirecto(orig, era, antes, r)) return r;
   const otras = r.t.slice(1).filter((t) => t && !DEL_ANOTADO.test(t));
   const pide = proponerlo(foto);
   return pide ? { ...r, ...pide, t: [...pide.t, ...otras], c: (r.c || []).filter((k) => k != 'pedido') } : r;
 }
+/* «dame 2 Oro, ¿cuánto es?» sí está pidiendo */
+const QUIERE_YA =
+  /(?<!\p{L})(?:qu?iero|kiero|dame|me\s+(?:mandas?|das|pones|apartas|env[ií]as)|m[aá]nda(?:me|nos)|ap[aá]rta(?:me)?|p[oó]n(?:me)?|an[oó]ta(?:me)?|ap[uú]nta(?:me)?|me\s+llevo|encargo)(?!\p{L})(?!\s+(?:saber|cotizar|(?:un\s+|el\s+)?(?:precio|costo|total)))/iu;
+/* «mándame una foto», «quiero devolver una botella», «el oro me da alergia»: habla del producto y no lo está comprando */
+const NO_ES_COMPRA =
+  /(?<!\p{L})(?:tom[oó]|prob[oó]|(?:re)?vend\p{L}+|distribu\p{L}+|fotos?|videos?|cat[aá]logos?|devol\p{L}+|devuelv\p{L}+|equivocad\p{L}+|rot[oa]s?|alergi\p{L}*|dolor|duele|reg[aá]lame|trabaj\p{L}+|soy\s+de|visit\p{L}+|conocer)(?!\p{L})/iu;
+/* «mi vecino compró 2», «uno de mis amigos ya les compró»: cuenta algo */
+const YA_COMPRARON =
+  /(?<!\p{L})(?:compr[oó]|compraron|pidi[oó]|pidieron|encarg[oó]|encargaron|impresi[oó]n|recomend(?:[oó]|aron))(?!\p{L})/iu;
+/* «no me gusta la Plata», «se ve padre la Rosa»: opina, no cambia su pedido */
+const OPINA =
+  /(?<!\p{L})(?:(?:me|le|les|nos)\s+(?:gust|encant|convenc|lat|agrad)\p{L}+|se\s+ven?\s+(?:bien|padre|bonit|chid|muy|m[aá]s))/iu;
+/* de dos listas que solo difieren en botellas que a una le faltan, la que las trae todas */
+function masCompleta(a, b) {
+  const orden = (l) =>
+      l
+        .slice()
+        .sort((x, y) =>
+          `${x.tipo}${limpia(x.texto || '')}${x.botella}`.localeCompare(
+            `${y.tipo}${limpia(y.texto || '')}${y.botella}`,
+          ),
+        ),
+    [x, y] = [orden(a), orden(b)];
+  if (
+    x.length != y.length ||
+    x.some((q, i) => q.tipo != y[i].tipo || limpia(q.texto || '') != limpia(y[i].texto || ''))
+  )
+    return null;
+  const cabe = (p, q) => p.every((z, i) => !z.botella || z.botella == q[i].botella);
+  return cabe(x, y) ? b : cabe(y, x) ? a : null;
+}
+/* dos lecturas independientes de la misma frase. Si coinciden, se anota; si no, se lee en voz alta la que mejor cabe */
+function compara(orig, era, foto, antes, r, otra) {
+  if (!otra || bloqueo) return null;
+  /* pregunta el precio: se le cotiza y no se le anota nada */
+  if (
+    otra.cotiza &&
+    !era.piezas &&
+    otra.raras < 6 &&
+    otra.items.length &&
+    otra.items.every((x) => x.tipo != 'suelta' || x.botella)
+  ) {
+    const yaCotizo =
+      hilo.cotizo &&
+      mismoPedido(era, Pedido.foto()) &&
+      kFirma(cosasCotizadas(hilo.renglones || [])) == kFirma(otra.items);
+    if (yaCotizo || (!otra.precio && QUIERE_YA.test(orig))) return null;
+    Pedido.restaura(era);
+    const dice = cotiza({ s: limpia(orig), st: limpia(orig), renglones: comoRenglones(otra.items) });
+    return { ...dice, c: [] };
+  }
+  /* la otra pudo anotarlo o dejarlo en una propuesta */
+  const propuso = hilo.queda || null,
+    dudaba = !propuso && (hilo.accion || hilo.orden),
+    suya = kFirma(otra.items),
+    mia = kFirma(kPiezas(propuso || Pedido.foto())),
+    antesDe = kFirma(kPiezas(era)),
+    pregunta = leido && leido.pregunta;
+  if (suya == antesDe) return null;
+  const corrige =
+    !!era.piezas &&
+    /^\s*(?:no(?!\s+(?:me|nos|le|les)\s)|espera\p{L}*|perd[oó]n|ups|mejor|siempre|ay|oye)(?!\p{L})|(?<!\p{L})correcci[oó]n(?!\p{L})/iu.test(
+      orig,
+    );
+  if (suya == mia) {
+    if (otra.raras > 2) return null;
+    if (propuso) {
+      Pedido.restaura(propuso);
+      hilo = {};
+      r = { ...cierra(`Listo: ${describe(cosasDe(propuso))}.`), q: foto.piezas ? ['Deshacer'] : [] };
+    }
+    pasaQuien(otra.items);
+    return r;
+  }
+  const claro =
+      !!era.piezas &&
+      !OPINA.test(orig) &&
+      otra.raras < 3 &&
+      otra.cosas.length &&
+      otra.cosas.every((x) => x.op || x.modo == 'fija' || (x.det && Object.keys(x.val).length)),
+    aguanta = Math.max(corrige ? 4 : 2, Math.min(9, Math.floor(otra.largo / 5)));
+  if (otra.raras > aguanta || !otra.items.length) return null;
+  if (!claro && !corrige && (YA_COMPRARON.test(orig) || OPINA.test(orig)) && otra.raras < 3 && !(mia != antesDe))
+    return null;
+  if (mia != antesDe && !dudaba) {
+    if (!propuso && seLeeClaro(orig, era)) return null;
+    /* la gramática corta lee lo mismo que ésta: son dos contra una */
+    const van = !era.piezas && !pregunta && !antes.sueltas && !antes.cajas && kPedido(kFrase(orig, era) || '');
+    if (van && kFirma(van) == suya) {
+      Pedido.restaura(foto);
+      ponCosas(otra.items);
+      hilo = {};
+      return tarjetaPedido([`Agregué ${describe(cosasDe(Pedido.foto()))}.`], leido, [], true);
+    }
+    /* lo mismo, pero una sí sabe qué botella lleva cada caja: se lee en voz alta la completa */
+    const completa = masCompleta(kPiezas(propuso || Pedido.foto()), otra.items);
+    if (completa) {
+      Pedido.restaura(foto);
+      ponCosas(completa);
+      return { ...r, ...proponerlo(foto), c: [], d: [] };
+    }
+    /* las dos cambiaron algo y no es lo mismo: que elija */
+    const unaDe = propuso || Pedido.foto();
+    Pedido.restaura(foto);
+    ponCosas(otra.items);
+    const dosDe = Pedido.foto();
+    Pedido.restaura(foto);
+    if (!unaDe.piezas || !dosDe.piezas) return null;
+    return ofreceDos(foto, [dosDe, unaDe], r);
+  }
+  /* faltaba la botella de la caja y la dijo con otras palabras: «botella plata, que es bien clásico el señor» */
+  if (
+    era.piezas &&
+    !propuso &&
+    !/[?¿]/.test(orig) &&
+    !OPINA.test(orig) &&
+    !NO_ES_COMPRA.test(orig) &&
+    masCompleta(kPiezas(era), otra.items) == otra.items
+  ) {
+    Pedido.restaura(foto);
+    ponCosas(otra.items);
+    return { ...r, ...proponerlo(foto), c: [], d: [] };
+  }
+  /* «está muy largo, ¿verdad? Mejor que solo diga Papá» sí pide un cambio */
+  const cambiaAlgo =
+    !!era.piezas &&
+    otra.raras < 2 &&
+    otra.cosas.length &&
+    otra.cosas.every((x) => x.modo == 'fija' || x.op || x.cambia);
+  const pideClaro =
+    otra.pide && otra.raras < 2 && !YA_COMPRARON.test(orig) && !/[?¿]/.test(orig) && otra.cosas.some((x) => x.numero);
+  if (
+    (pregunta && !cambiaAlgo && !pideClaro) ||
+    (soloPlatica(limpia(orig)) && !claro && !corrige && !(otra.pide && otra.raras < 2))
+  )
+    return null;
+  /* «mi vecino compró 2 de Oro»: cuenta algo, no pide */
+  if (
+    !pideClaro &&
+    NO_ES_PEDIDO.test(orig) &&
+    otra.cosas.some((x) => x.n && !x.op && x.modo != 'fija') &&
+    !P_PIDE.test(orig)
+  )
+    return null;
+  /* primer pedido, y las demás reglas creyeron que platicaba: solo si de verdad está pidiendo */
+  const tolera = antes.cotizo || /^¿Agrego /.test(r.t[0] || '') ? 2 : otra.pide ? 1 : 0;
+  if (
+    !era.piezas &&
+    (otra.items.some((x) => x.tipo == 'suelta' && !x.botella) ||
+      NO_ES_COMPRA.test(orig) ||
+      (!pideClaro && NO_ES_PEDIDO.test(orig)))
+  )
+    return null;
+  if (
+    !era.piezas &&
+    !(
+      otra.raras <= tolera &&
+      (otra.pide ||
+        otra.cosas.some((x) => (x.numero && (!otra.raras || (antes.cotizo && DICE_VA.test(orig)))) || x.modo == 'fija'))
+    )
+  )
+    return null;
+  if (
+    !dudaba &&
+    !VACILA.test(r.t[0] || '') &&
+    !(otra.pide || otra.cosas.some((x) => x.op || x.modo == 'fija' || (x.det && Object.keys(x.val).length)))
+  )
+    return null;
+  Pedido.restaura(foto);
+  ponCosas(otra.items);
+  const pide = proponerlo(foto);
+  return { ...r, ...pide, c: [], d: [] };
+}
+/* de quién es cada cosa: solo lo sabe el Lector */
+function pasaQuien(items) {
+  const quedan = items.filter((x) => x.para);
+  sueltasDe = quedan.filter((x) => x.tipo == 'suelta');
+  Pedido.cajas.forEach((c) => {
+    const i = quedan.findIndex((x) => x.tipo == c.tipo && x.botella == (c.botella || '') && x.texto == c.texto);
+    if (i >= 0) c.para = quedan.splice(i, 1)[0].para;
+  });
+}
+/* «¿Cuál de las dos?»: cada lectura es un botón */
+function ofreceDos(foto, lecturas, r) {
+  const hoy = Pedido.foto(),
+    van = lecturas.map((f) => {
+      Pedido.restaura(f);
+      return `${describe(cosasDe(f))}, ${$(datos.exterior ? Pedido.subtotal() : Pedido.total())}`;
+    });
+  Pedido.restaura(hoy);
+  hilo = { lecturas: lecturas.map((queda, i) => ({ queda, van: van[i] })) };
+  return {
+    ...r,
+    t: ['Te entendí de dos maneras. ¿Cómo queda tu pedido?'],
+    c: [],
+    d: [],
+    q: [...van.map(mayuscula), 'Ninguna, te lo digo de otra forma'],
+    dos: lecturas,
+  };
+}
+const mayuscula = (x) => x[0].toUpperCase() + x.slice(1);
+function eligeLectura(orig) {
+  const l = hilo.lecturas,
+    s = limpia(orig).replace(/[.!¡]/g, '').trim(),
+    i = l.findIndex((x) => limpia(x.van) == limpia(orig)),
+    n =
+      i >= 0
+        ? i
+        : /^(?:(?:si|es|la|el|que|sea|como) )*(?:primer[ao]?|1|de arriba|una)$/.test(s)
+          ? 0
+          : /^(?:(?:si|es|la|el|que|sea|como) )*(?:segund[ao]|2|de abajo|ultima|otra)$/.test(s)
+            ? 1
+            : -1,
+    foto = Pedido.foto();
+  if (n < 0) {
+    hilo = {};
+    if (/^ninguna|^no$/.test(s))
+      return {
+        t: ['Va, no anoté nada. Dímelo por partes, por ejemplo «2 Oro» y luego «una caja con Plata que diga Ana».'],
+        c: foto.piezas ? ['pedido'] : [],
+        q: [],
+      };
+    return null;
+  }
+  Pedido.restaura(l[n].queda);
+  hilo = {};
+  anterior = foto;
+  recienCambio = true;
+  return cierra('Listo, así queda.');
+}
+/* lo que contesta cuando no entendió el cambio */
+const VACILA =
+  /^(?:Buen regalo|Sin prisa|Te entiendo, pero el precio|<b>|Va, sin la|No supe|¿Cuál|No te|Por si solo|Eso no lo sé|El nombre va|A ti|Depende|Sí, en la caja|Aquí sigo|¿\d|Sin nombre es|¿|Eso va en)/;
 /* nadie supo qué hacer con la frase, pero parece un pedido o un cambio: se arma lo que se alcanzó a leer y se pregunta */
 function ultimaLectura(orig, era, foto, r) {
   if (hilo.accion || hilo.queda || hilo.orden || bloqueo || !leido) return null;
@@ -93,11 +632,7 @@ function ultimaLectura(orig, era, foto, r) {
     }
     const van = pedidoEnHistoria(orig);
     if (!van) return null;
-    van.forEach((x) =>
-      x.tipo == 'suelta'
-        ? Pedido.pon(x.botella, Pedido.cuenta(x.botella) + 1)
-        : Pedido.cajas.push({ tipo: x.tipo, botella: x.botella || null, texto: x.texto }),
-    );
+    ponPiezas(van);
     const pide = proponerlo(foto);
     return { ...r, ...pide, t: [...pide.t, ...(pregunta ? r.t : [])], c: [], d: [] };
   }
@@ -136,11 +671,27 @@ function seAnotaDirecto(orig, foto, antes, r) {
       'sugiere',
       'vio',
     ].some((k) => antes[k]) || foto.cajas.some((c) => !c.botella || (c.tipo == 'pers' && !c.texto));
+  /* acaba de ver otra y dice «2 mejor»: ¿de la que vio o de la que lleva? */
+  if (
+    palabras <= 4 &&
+    foto.piezas &&
+    (antes.renglones || []).length == 1 &&
+    !Pedido.cuenta(antes.renglones[0].id) &&
+    !(p && /@/.test(p.x))
+  )
+    return false;
   if (contestaba && (palabras <= 5 || (p && ['si', 'va'].includes(acepta(p))))) return true;
   if (seLeeClaro(orig, foto)) return true;
   /* el pedido completo, leído de una vez y sin nada antes */
   return (
-    !foto.piezas && !!p && !!p.marco && !p.marco.parte && !p.marco.dudoso && palabras <= 18 && !faltaCuenta(orig, foto)
+    !foto.piezas &&
+    !!p &&
+    !!p.marco &&
+    !p.marco.parte &&
+    !p.marco.dudoso &&
+    palabras <= 18 &&
+    !faltaCuenta(orig, foto) &&
+    !DOS_LECTURAS.test(orig)
   );
 }
 /* el pedido se queda en `foto` y se pregunta si queda como se leyó */
@@ -210,14 +761,45 @@ function conPropuesta(orig) {
   const sabia = JSON.stringify(datos);
   Pedido.restaura(queda);
   const r = conLectura(sigue, foto);
-  if (hilo.queda) return r;
+  if (hilo.queda || hilo.lecturas) {
+    hilo.sencillo = false;
+    return r;
+  }
   if (!mismoPedido(Pedido.foto(), queda)) {
-    anterior = foto;
+    anterior = queda; // «Deshacer» regresa a lo que se le leyó, no al pedido de antes
     return r;
   }
   if (si) return acepto(r);
   const pregunta = /[?¿]/.test(orig) || (leido && leido.pregunta);
-  if (!pregunta && !no && sabia != JSON.stringify(datos)) return acepto(r);
+  /* dio la ciudad o su nombre: un primer pedido, leído a la primera, se da por bueno; un cambio espera el «sí» */
+  if (!pregunta && !no && sabia != JSON.stringify(datos)) {
+    if (pendiente.sencillo) return acepto(r);
+    r.t = [(r.t[0] || '').replace(/\s*El total de tu pedido[\s\S]*$/, '')].filter(Boolean);
+    r.d = [];
+  }
+  /* «1», cuando lo leído es una sola: es ésa */
+  if (
+    /^(?:(?:solo|nomas|nada mas|si|,) )*(?:1|una?)(?: nomas| nada mas| sola)?$/.test(s) &&
+    queda.piezas - foto.piezas == 1
+  )
+    return acepto({ ...cierra(''), t: [cierra('').t[0].trim()] });
+  /* no se entendió el ajuste: no se le repite «tu pedido sigue igual» */
+  if (NO_ENTENDIO.test(r.t[0] || '') || /^No supe/.test(r.t[0] || '')) {
+    r.t = ['No te entendí ese cambio.'];
+    r.d = [];
+  }
+  /* «¿cuánto quedó?»: de lo que se le acaba de leer */
+  if (
+    /^(?:(?:y|ok|entonces|,|en) ?)*(?:cuanto (?:quedo|queda|quedaria|seria|es|sale|me sale|va|voy|llevo|debo|es todo|sale todo|seria todo)|(?:el |mi )?total)(?: (?:en total|todo|total|con envio))*$/.test(
+      s.replace(/[¿?]/g, '').trim(),
+    )
+  ) {
+    const era = Pedido.foto();
+    Pedido.restaura(queda);
+    r.t = [enTotal().trim()];
+    r.d = [];
+    Pedido.restaura(era);
+  }
   /* preguntó otra cosa: se le contesta y lo leído sigue pendiente */
   Pedido.restaura(foto);
   hilo = pendiente;
@@ -300,7 +882,8 @@ function unTurno(orig) {
     antes = hilo;
   letraDudosa = false;
   leido = null;
-  const r = revisaTurno(contesta(orig, s), { foto, orig, s, p: leido, antes });
+  const suya = !hilo.accion && senala(comoLoDijo),
+    r = suya || revisaTurno(contesta(orig, s), { foto, orig, s, p: leido, antes });
   if (letraDudosa && grabados().length) r.t.push('Revisa la ortografía en la tarjeta: se graba tal como se lee ahí.');
   /* qué caja estaba viendo: si preguntó por una, «dame dos» habla de esa */
   if (
@@ -346,10 +929,31 @@ function unTurno(orig) {
         sinDecir: /^(?:(?:y|agrega\w*|dame|quiero|sumale|,) )*otr[ao]$/.test(s), // «y otro» → «de plata»
       };
     if (foto.piezas) r.q = [...(r.q || []), 'Deshacer'];
-  } else if (!Object.keys(hilo).length && (antes.lejos || 0) < 3) {
+  } else if (!Object.keys(hilo).some((k) => k != 'dosCajas') && (antes.lejos || 0) < 3) {
     /* preguntó otra cosa en medio: «¿cuánto cuesta la Oro?», «¿y tarda mucho?», «mándame 2» */
-    const sigue = ['renglones', 'previo', 'cajas', 'vio', 'cuantas', 'sueltas', 'texto'].filter((k) => antes[k]);
-    if (sigue.length) hilo = { ...Object.fromEntries(sigue.map((k) => [k, antes[k]])), lejos: (antes.lejos || 0) + 1 };
+    const sigue = ['renglones', 'previo', 'cajas', 'vio', 'cuantas', 'sueltas', 'texto', 'dosCajas'].filter(
+      (k) => antes[k],
+    );
+    if (sigue.length)
+      hilo = { ...hilo, ...Object.fromEntries(sigue.map((k) => [k, antes[k]])), lejos: (antes.lejos || 0) + 1 };
+  }
+  /* «ocupo 2 botellas para el sábado, ¿alcanzan a llegar?»: contesta, y falta saber de cuál */
+  const sinCual =
+    !Pedido.piezas() &&
+    leido &&
+    !(hilo.renglones || []).length &&
+    !hilo.sueltas &&
+    !/@/.test(leido.x) &&
+    /\b(?:ocupo|necesito|quiero|quisiera|busco|me urgen?|voy a (?:querer|necesitar)|serian|me llevo) (\d+|una?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce) (?:botell\w*|mezcal\w*)\b/.exec(
+      s,
+    );
+  if (sinCual) {
+    const n = mNum(sinCual[1]);
+    if (n && n <= TOPE) {
+      hilo = { sueltas: n };
+      r.t.push(n > 1 ? `¿De cuál las ${n}?` : '¿De cuál?');
+      r.q = METAL.map((k) => `${n} ${producto(k).n}`);
+    }
   }
   /* miró la Oro y luego la Plata: por si dice «dame las dos» */
   const [ahora] = hilo.renglones || [],
@@ -519,9 +1123,160 @@ const TURNO = [
   pideProducto,
   sinProducto,
 ];
+/* «lo pido», «quiero hacer el pedido», «¿cómo sigo?»: ya decidió */
+const CIERRA_PEDIDO = (() => {
+  const antes =
+      '(?:(?:ok|va|si|sale|listo|bueno|perfecto|excelente|esta bien|asi esta bien|asi|ya|y|entonces|pues|ahora|porfa|por favor|gracias|muy bien|de acuerdo|dale|orale|claro|,|\\.) ?)*',
+    cosa = '(?:pedido|compra|orden|encargo|carrito|cuenta)',
+    hacer =
+      '(?:hacer|pedir|cerrar|finalizar|completar|confirmar|terminar|concretar|realizar|levantar|mandar|enviar|comprar|ordenar|encargar|proceder|continuar|avanzar)(?:l[ao]s?)?',
+    nucleo = [
+      '(?:me )?l[ao]s? (?:pido|compro|encargo|ordeno|aparto|tomo)',
+      `(?:quiero|quisiera|me gustaria|deseo|voy a|vamos a|puedo|podemos|necesito|(?:como|que) (?:le |se )?(?:hago|hacemos|hace) para|como puedo|donde puedo|para) (?:ya )?${hacer}(?: (?:ya )?(?:con )?(?:el|mi|este|la|un|lo)? ?(?:${cosa}|eso|esto)?)?`,
+      `(?:hacer|cerrar|cierra|cierro|cerramos|finaliza|finalizar|finalizo|terminar|termina|termino|confirmar|confirma|confirmo|completar|completa|completo|manda|mandame|mandenme|envia|enviame|procesa|levanta|levantame|haz|hazme|hagamos|tramita|pasa|pasame|prepara|preparame|genera|pide|pido) (?:ya )?(?:el|mi|este|la|un)? ?${cosa}`,
+      `proced(?:e|er|a|an|amos|emos|o)(?: con (?:el|mi|la) ${cosa})?`,
+      `(?:como|que) (?:le )?(?:sigo|sigue|seguimos|procedo|procedemos|hago|hacemos|pido|compro|cierro|termino|finalizo|confirmo|continuo|le sigo)(?: (?:ahora|ya|para (?:pedir|pedirl[ao]s?|comprar|comprarl[ao]s?|cerrar|terminar)|(?:el|mi|la) ${cosa}|l[ao]s?))?`,
+      '(?:que|cual) (?:sigue|es el siguiente paso|hay que hacer|falta)|siguiente(?: paso)?|ahora que(?: sigue)?|y ahora',
+      '(?:quedo|ya quedo|ya esta|ya estuvo|quedo listo|quedo anotado|si quedo)(?: (?:el|mi) pedido)?',
+      'continuar|continua|continuemos|seguimos|sigamos|avancemos|trato hecho|cerrado|cerramos|cerremos|checkout|check out|(?:ver |ir al? )?carrito',
+    ].join('|');
+  return new RegExp(
+    `^${antes}(?:${nucleo})(?: (?:ya|porfa|por favor|gracias|entonces|asi|ahora|hoy|de una vez|pues|,|\\.))*$`,
+  );
+})();
+function cierraPedido(p, s) {
+  const q = s
+    .replace(/[¿?¡!]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!CIERRA_PEDIDO.test(q) || p.renglones.length || p.textos.length) return null;
+  if (!Pedido.piezas())
+    return /\bqued|\besta\b|estuvo/.test(q)
+      ? { ...R.pedido(''), t: ['Todavía no: tu pedido está vacío. Elige y te hago la cuenta.'] }
+      : null;
+  hilo = {};
+  const falta = Pedido.sinBotella().length
+    ? 'Solo falta la botella de la caja: elígela en la tarjeta.'
+    : Pedido.cajas.some((c) => c.tipo == 'pers' && !c.texto)
+      ? 'Solo falta el nombre de la caja: escríbelo en la tarjeta.'
+      : '';
+  if (falta && Pedido.cajas.some((c) => c.tipo == 'pers' && !c.texto)) hilo = { texto: true };
+  return {
+    t: [
+      `${falta || 'Va.'} Tu pedido, ${conEnvio()}`,
+      'Toca «Pedir por WhatsApp» y sale ya escrito. Ahí te dan la cuenta para la transferencia.',
+    ],
+    c: ['pedido'],
+    q: [],
+  };
+}
+/* «¿se le puede poner nombre a la caja?», «¿la caja lleva iniciales?» */
+const PREGUNTA_NOMBRE = (p, s) =>
+  !p.textos.length &&
+  p.renglones.every((r) => esCaja(r.id) && !r.quita && r.n == 1) &&
+  /\b(?:nombres?|apellidos?|mensajes?|letras|iniciales|dedicatorias?|textos?|frases?)\b/.test(s) &&
+  /\b(?:pon\w*|puede\w*|pued\w*|grab\w*|escrib\w*|llev\w*|viene\w*|trae\w*|incluye\w*|personaliz\w*|imprim\w*|hacen)\b/.test(
+    s,
+  ) &&
+  !/\b(?:cuant\w*|larg\w*|caracter\w*|cambi\w*|corri\w*|tard\w*|cuest\w*|precio|cobr\w*|extra|mas car\w*|sin nombre|botellas?|etiqueta|vidrio|logo|tipo de letra|letra es|color|quien|por que|marca|diferencia)\b/.test(
+    s,
+  ) &&
+  (p.pregunta ||
+    /^(?:(?:y|oye|hola|buenas?|disculpa|una pregunta|si compro la caja|,) ?)*(?:(?:se )?(?:les?|la)?s? ?(?:ponen|pueden|puede|graban|escriben)|la caja|las cajas)\b/.test(
+      s,
+    ));
+/* «rosa no, la normal», y no lleva ninguna Rosa */
+function niegaLoQueNoLleva(p) {
+  const m =
+    /^(?:(?:pero|y|ah|ay|oye|no|,) )*(?:(?:la|de|en) )*@(plata|oro|rosa) no(?: ?,? (?:la |el |en |de )*(?:normal|amarill[ao]|dorad[ao]|clasic[ao]|otr[ao]|de siempre|que te dije|es[ae]|gracias|eh|porfa))*$/.exec(
+      p.x,
+    ) ||
+    /^(?:(?:pero|y|ah|ay|oye|,) )*(?:que )?no (?:sea|es|era|quiero|quise|dije|pedi) (?:(?:la|de|en) )*@(plata|oro|rosa)(?: ?,? (?:la |el |en |de )*(?:normal|amarill[ao]|dorad[ao]|clasic[ao]|que te dije|gracias|eh|porfa))*$/.exec(
+      p.x,
+    );
+  if (!m || p.pregunta || !Pedido.piezas() || Pedido.cuenta(m[1]) || Pedido.cajas.some((c) => c.botella == m[1]))
+    return null;
+  return cierra(`Tranquilo, no lleva ${producto(m[1]).n}. Llevas ${esc(describe(cosasDe(Pedido.foto())))}.`);
+}
+/* «a Tijuana ¿cuánto me sale?», con pedido */
+function totalAlla(p, s) {
+  if (!Pedido.piezas() || p.renglones.length || p.textos.length || !/\bcuant[oa]\b|\btotal\b/.test(s)) return null;
+  /* pregunta por el envío, o por el total sin él */
+  if (/\bsin\b/.test(s) || (/\benvi[oa]\b/.test(s) && !/\bcon (?:el |todo y )?envio\b/.test(s))) return null;
+  const sobra = numeros(limpia(domicilio(lugares(comoLoDijo).resto).resto))
+    .replace(/[¿?¡!,.]/g, ' ')
+    .replace(
+      /\b(?:y|ok|va|entonces|bueno|pues|en|por|a|al|hasta|para|cuanto|me|nos|te|se|cuesta|costaria|vale|sale|saldria|seria|serian|es|queda|quedo|quedaria|todo|total|el|la|mi|puest[ao]s?|ya|con|envio|incluid[ao]|mandad[ao]s?|enviad[ao]s?|entregad[ao]s?|llegando|gto|jal|bc|bcs|nl|edo|mex|cdmx|gro|ver|pue|qro|mich|oax|son|sin|chih|coah|tamps|slp|ags|nay|col|mor|hgo|tlax|tab|camp|yuc|qroo|dgo|zac|debo|pago|asi|en total|de)\b/g,
+      ' ',
+    )
+    .trim();
+  if (sobra || /\b(?:cuesta|cobran?|vale|sale) (?:el |de |por )?(?:el )?envio\b/.test(s)) return null;
+  return { t: [`Tu pedido, ${conEnvio()}`], c: ['pedido'], q: [] };
+}
+/* 25 cajas personalizadas sin texto y dice «Sofía y Mateo»: es lo mismo en todas, no dos nombres sueltos */
+function lasDosPalabras(orig) {
+  const vacias = Pedido.cajas.filter((c) => c.tipo == 'pers' && !c.texto),
+    m =
+      /^\s*["“«]?(\p{Lu}[\p{L}.]*(?:\s+\p{Lu}[\p{L}.]*)?\s+(?:y|&)\s+\p{Lu}[\p{L}.]*(?:\s+\p{Lu}[\p{L}.]*)?)["”»]?[\s.!]*$/u.exec(
+        orig,
+      );
+  if (!m || vacias.length < 3) return null;
+  vacias.forEach((c) => (c.texto = m[1]));
+  return tarjetaPedido([`Listo, las ${vacias.length} cajas dicen «${m[1]}».`], leido);
+}
+/* «¿para cuándo llegaría si pago hoy?» */
+function siPagoHoy(p, s) {
+  if (
+    !/\bcuando\b.*\b(?:lleg\w*|tendria\w*|tengo|recib\w*|entreg\w*)\b.*\bsi\b.*\b(?:pag\w*|pid\w*|compr\w*|deposit\w*|transfier\w*)\b|\bsi\b.*\b(?:pag\w*|pid\w*|compr\w*|deposit\w*|transfier\w*)\b.*\bcuando\b.*\b(?:lleg\w*|tendria\w*|tengo|recib\w*|entreg\w*)\b/.test(
+      s,
+    )
+  )
+    return null;
+  p.fecha = '';
+  return {
+    t: [
+      `La entrega tarda ${dato('entrega', 'días de entrega')} a partir de tu pago.${Pedido.cuenta('pers') ? ` La caja personalizada puede sumar ${dato('tiempoPers', 'días para poner el nombre')}.` : ''}`,
+      'Si la necesitas para un día exacto, dímelo y lo pongo en tu pedido.',
+    ],
+    q: Pedido.piezas() ? ['Ver mi pedido', '¿Cómo se paga?'] : ['¿Cuánto cuesta?', '¿Cómo se paga?'],
+  };
+}
+/* «su teléfono es 998 123 4567»: el de quien recibe */
+function suTelefono(s) {
+  const m =
+    /^(?:(?:y|ah|el|la|numero|tel|telefono|cel|celular|whats\w*|contacto|de|del|quien|persona|que|ella|es|su|recibe|mi|herman[oa]|mama|papa|abuel[oa]|prim[oa]|ti[oa]|amig[oa]|espos[oa]|novi[oa]|:|,) ?)*((?:\+?52 ?)?(?:\d[ -]?){10})$/.exec(
+      s,
+    );
+  if (!m || !/\b(?:su|quien|recibe|ella|de (?:mi|la|el))\b/.test(s)) return null;
+  const tel = m[1].trim();
+  datos.indica = [
+    ...(datos.indica || '').split('; ').filter((x) => x && !/^teléfono de quien/.test(x)),
+    `teléfono de quien recibe ${tel}`,
+  ].join('; ');
+  return {
+    t: [`Anotado: el teléfono de quien recibe es <b>${esc(tel)}</b>. Va en el mensaje de tu pedido.`],
+    q: verPedido(),
+  };
+}
 function contesta(orig, s) {
   const p = (leido = lee(orig, s)),
     l = p.renglones;
+  const yaDecidio =
+    cierraPedido(p, s) ||
+    niegaLoQueNoLleva(p) ||
+    totalAlla(p, s) ||
+    lasDosPalabras(orig) ||
+    siPagoHoy(p, s) ||
+    suTelefono(s);
+  if (yaDecidio) return yaDecidio;
+  if (!Pedido.cuenta('pers') && PREGUNTA_NOMBRE(p, s)) {
+    hilo = p.renglones.some((r) => r.id == 'pers')
+      ? { renglones: [uno('pers')] }
+      : hilo.renglones || hilo.vio
+        ? {}
+        : { vio: 'pers' };
+    return R.graban(p.st, p);
+  }
   const tm = TEMAS.filter(
     ([k, re]) =>
       re.test(p.st) &&
@@ -556,12 +1311,22 @@ function contesta(orig, s) {
     if (r) return { ...r, t: [...r.t, 'Y si vas manejando, contesta cuando te estaciones. Aquí sigue tu pedido.'] };
   }
   if (p.marco && p.marco.parte && tm.includes('posventa')) tm.splice(tm.indexOf('posventa'), 1); // cuenta de otra compra, y pide
+  /* «mi hijo tiene 15 y se la quiero regalar a su maestro»: quien la recibe es un adulto */
+  if (
+    tm.includes('paramenor') &&
+    /\b(?:a|para) (?:su|el|la|mi|un|una) (?:maestr[oa]|profesora?|profe|director\w*|entrenador\w*|coach|doctora?|padrino|madrina|abuel\w*|papa|mama|jef[ea]|suegr[oa])\b/.test(
+      s,
+    )
+  )
+    tm.splice(tm.indexOf('paramenor'), 1);
   for (const f of ['ingles', 'posventa', 'salud', 'paramenor', 'manejar', 'cuanto_tomar', 'comestible', 'privacidad'])
     if (tm.includes(f)) {
       hilo = f == 'posventa' ? { queja: true } : {};
       return R[f](p.st, p);
     }
 
+  /* «no me convence, está muy caro»: es una objeción, no una queja */
+  if (tm.includes('caro') && tm.includes('queja')) tm.splice(tm.indexOf('queja'), 1);
   /* «regalo de graduación» no pregunta por los grados */
   if (
     /\bgradua(?:cion)?\b/.test(s) &&
@@ -1794,10 +2559,10 @@ function preguntaDelPedido(c) {
   const pondria =
     p.pregunta &&
     !l.some((r) => METAL.includes(r.id)) &&
-    (/^[^\p{Lu}]*(?<!\p{L})(?:pon|grab|escrib|dig|llev|dec)\p{L}*\s+(?:que\s+diga\s+|(?:el\s+)?nombre\s+(?:de\s+)?)?["“«]?(\p{Lu}[\p{L}.]*(?:\s+(?:(?:de|del|la|y|e)\s+)*\p{Lu}[\p{L}.]*)*)["”»]?(?:\s+(?:a|en)\s+(?:la|mi)\s+caja)?\s*\?*\s*$/u.exec(
+    (/^[^\p{Lu}]*(?<!\p{L})(?:pon|grab|escrib|dig|llev|dec)\p{L}*\s+(?:que\s+diga\s+|(?:el\s+)?nombre\s+(?:de\s+)?)?["“«]?(\p{Lu}[\p{L}.]*(?:\s+(?:(?:de|del|la|y|e)\s+)*\p{Lu}[\p{L}.]*)*(?:\s+\d{1,4}(?:\s+a[ñn]os)?)?)["”»]?(?:\s+(?:a|en)\s+(?:la|mi)\s+caja)?\s*\?*\s*$/u.exec(
       orig.replace(/^\s*[¿"]?\s*\p{Lu}/u, (x) => x.toLowerCase()),
     ) || [])[1];
-  if (pondria && !esLugar(pondria) && !p.ciudad && pareceNombre(pondria) != 'no') {
+  if (pondria && !esLugar(pondria) && !p.ciudad && pareceNombre(pondria.replace(/\s+\d.*$/, '')) != 'no') {
     const vacia = Pedido.cajas.some((c) => c.tipo == 'pers' && !c.texto);
     if (!vacia && Pedido.cuenta('caja') == 1 && !Pedido.cuenta('pers')) {
       hilo = { propone: true, dice: pondria };
@@ -2263,7 +3028,13 @@ function preguntaDeProducto(c) {
           : { cajas: true };
     return R.contenido(p.st);
   }
-  if (tm.includes('diferencia') && !tm.includes('tequila')) return R.diferencia();
+  if (tm.includes('diferencia') && !tm.includes('tequila'))
+    /* acaba de ver las dos cajas: pregunta por ellas */
+    return (antes.cajas || antes.vio || antes.dosCajas) &&
+      !vistos.some((r) => METAL.includes(r.id)) &&
+      !/hojuel|plata|oro|botella/.test(p.s)
+      ? R.cajas_dif()
+      : R.diferencia();
   if (/@\w+ o (la |de |una? )*@/.test(p.x) && !pide && !claro)
     return l.some((r) => esCaja(r.id)) ? R.cajas_dif() : R.diferencia();
   if (vistos.length == 1) hilo = { renglones: [uno(vistos[0].id)] };

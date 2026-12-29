@@ -12,40 +12,49 @@ const A_SOLO =
   /(?<!\p{L})(?:solo|solamente|s[oó]lo|nom[aá]s|nada\s+m[aá]s|[uú]nicamente|me\s+quedo\s+con|deja\p{L}*|d[eé]ja\p{L}*)(?!\p{L})/iu;
 const A_TODO = /(?<!\p{L})(?:todo|todas|todos|ambas|las\s+dos|la\s+caja\s+y\s+las?|completo)(?!\p{L})/iu;
 
-function adivina(foto, orig, p) {
-  if (!foto.piezas || orig.length > 260) return null;
-  const f = JSON.parse(JSON.stringify(foto)),
-    t = escritura(orig),
-    s = limpia(t),
-    l = fichas(t);
+/* platica, opina o pregunta: no está cambiando nada */
+function soloPlatica(s) {
   /* preguntar cuánto saldría, o «¿y si…?», no es pedirlo */
-  if (/\bcuant[oa]s?\b|\bprecio|\bcuesta|\bcobr|^y si\b/.test(s)) return null;
+  if (/\bcuant[oa]s?\b|\bprecio|\bcuesta|\bcobr|^y si\b/.test(s)) return true;
   /* «deja la Rosa» sin decir «solo»: ya la lleva; no se quita lo demás */
   if (
     /\bdeja\w*\b/.test(s) &&
     !/\b(?:solo|solamente|nada mas|nomas|unicamente|me quedo|quit\w*|en (?:\d+|un[ao]|dos|tres))\b/.test(s)
   )
-    return null;
+    return true;
   /* platica u opina: «otro día te escribo», «me late más la de Oro», «el otro día probé la Plata» */
   if (
     /\botr[oa]s? (?:dia|vez|persona|numero|pedido|minuto|momento|rato|duda|pregunta|cosa|lado|ocasion|semana|mes|ano|gente|marca|opcion|informacion|tienda|amig\w*)s?\b/.test(
       s,
     )
   )
-    return null;
+    return true;
   if (
     /\bsi (?:me|te|les|nos|le) (?:gusta\w*|late|convence\w*|piden|encanta)\b|\b(?:luego|despues|mas adelante|otro dia)\b.*\b(?:pido|encargo|compro|escribo|aviso)\b/.test(
       s,
     )
   )
-    return null;
+    return true;
   if (
     /\b(?:me (?:late|gusta) mas|creo que|es mas|son mas|cuentame|platicame|dime|probe|tom(?:e|o|amos|aron)|compr[eo]|compraron|falto una botella|pasada|metales?)\b/.test(
       s,
     ) &&
     !/\b(?:mejor|cambi\w*|agreg\w*|quit\w*|mand\w*|pon\w*)\b/.test(s)
   )
-    return null;
+    return true;
+  return (
+    /\b(?:no me (?:convence|gusta|late|encanta)|les? gusta\w*|se ven? (?:bien|padre|bonit\w*|chid\w*|muy|mas)|me gusto|ver (?:la|las|el|una|como)|de cerca|es (?:mas|muy|la mas|bien) \w+)\b/.test(
+      s,
+    ) && !/\b(?:mejor|cambi\w*|agreg\w*|quit\w*|mand\w*|pon\w*)\b/.test(s)
+  );
+}
+function adivina(foto, orig, p) {
+  if (!foto.piezas || orig.length > 260) return null;
+  const f = JSON.parse(JSON.stringify(foto)),
+    t = escritura(orig),
+    s = limpia(t),
+    l = fichas(t);
+  if (soloPlatica(s)) return null;
   const eds = l.filter((x) => x.k == 'edicion').map((x) => x.v),
     nums = l.filter((x) => x.k == 'num' && !/^una?$/i.test(x.t.trim())).map((x) => x.v),
     dichos = l
