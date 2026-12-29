@@ -235,6 +235,12 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
   await p.check('#fEdad');
   await p.click('.ped [data-wa]');
   revisa(
+    'cierre: no sale sin decir a qué ciudad va',
+    (await p.locator('.ped .err').isVisible()) && /ciudad/.test(await p.innerText('.ped .err')),
+  );
+  await p.fill('#fCiu', 'Mérida');
+  await p.click('.ped [data-wa]');
+  revisa(
     'cierre: no sale sin revisar el pedido',
     (await p.locator('.ped .err').isVisible()) && /Revisa/.test(await p.innerText('.ped .err')),
   );

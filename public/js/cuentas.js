@@ -33,7 +33,9 @@ function tarjetaPedido(hechos, p, tm = [], nuevo = false) {
   const t = [`${hechos.map(esc).join(' ')} ${nuevo ? 'En total' : 'El total de tu pedido'}, ${conEnvio()}`];
   const sinBot = Pedido.sinBotella().length,
     sinTexto = Pedido.cajas.filter((c) => c.tipo == 'pers' && !c.texto).length;
-  if (sinBot) t.push(`¿Qué botella quieres en ${sinBot > 1 ? 'cada' : 'la'} caja? Elígela aquí abajo.`);
+  if (sinBot && sinTexto == 1 && Pedido.cajas.length == 1)
+    t.push('¿Qué nombre lleva la caja y con qué botella? Por ejemplo: «Roberto, con Oro».');
+  else if (sinBot) t.push(`¿Qué botella quieres en ${sinBot > 1 ? 'cada' : 'la'} caja? Elígela aquí abajo.`);
   else if (sinTexto)
     t.push(`¿Qué nombre o letras ${sinTexto > 1 ? 'llevan las cajas' : 'lleva la caja'}? Escríbelo abajo.`);
   hilo = { texto: sinTexto > 0, sueltas: p.faltan || 0 };
@@ -254,11 +256,12 @@ function presupuesto(p) {
   const igual = +(s.match(/(?:\bde |\$ ?)(\d{3,4})\b/) || [])[1];
   const mismos = N.prod.filter((q) => q.$ == igual);
   if (mismos.length > 1 && !/alcanza|presupuesto|tengo/.test(s)) {
-    hilo = { sueltas: 1 };
+    const n = (p.antes && p.antes.sueltas) || 1; // «me das 3» → «de la de 900»
+    hilo = { sueltas: n };
     return {
       t: [`De ${$(igual)} hay ${mismos.length}. ¿Cuál quieres?`],
       c: ['precios'],
-      q: mismos.map((q) => `Quiero una ${q.n}`),
+      q: mismos.map((q) => `Quiero ${n > 1 ? n : 'una'} ${q.n}`),
     };
   }
   const tope = +(s.match(/\balgo de (\d{3,6})\b/) ||

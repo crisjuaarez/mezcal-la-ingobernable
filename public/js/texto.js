@@ -303,6 +303,7 @@ const ALIAS = {
   juarez: 'Ciudad Juárez',
   obregon: 'Ciudad Obregón',
   'playa del carmen': 'Playa del Carmen',
+  slp: 'San Luis Potosí',
 };
 const CORTOS = {
   gto: 'Guanajuato',
@@ -310,7 +311,6 @@ const CORTOS = {
   'edo mex': 'Estado de México',
   qro: 'Querétaro',
   nl: 'Nuevo León',
-  slp: 'San Luis Potosí',
 };
 const CLAVE_LUGAR = new Map(LUGARES.map((n) => [pliega(n), n]));
 const RE_LUGAR = new RegExp(
@@ -398,7 +398,7 @@ function lugares(orig) {
   )
     return { ciudad: distintos[distintos.length - 1].n, varias: false, resto };
   return {
-    ciudad: distintos.map((h, k) => (cuantos.every(Boolean) ? `${cuantos[k]} a ${h.n}` : h.n)).join(' y '),
+    ciudad: distintos.map((h, k) => (cuantos.every((n) => +n > 0) ? `${cuantos[k]} a ${h.n}` : h.n)).join(' y '),
     varias: true,
     resto,
   };

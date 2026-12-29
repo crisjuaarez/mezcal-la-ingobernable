@@ -92,6 +92,7 @@ r_=s.render
 if PLACA:
     r_.use_motion_blur=False;s.frame_set(N-1);borra(c2);render(f'out/F1p_{_OR}.png');sys.exit()
 r_.use_border=True;r_.use_crop_to_border=True;r_.border_min_x,r_.border_max_x=CAJA[0],CAJA[1];r_.border_min_y,r_.border_max_y=1-CAJA[3],1-CAJA[2]
+if os.environ.get('CAJA'):CAJA=tuple(float(q) for q in os.environ['CAJA'].split(','));r_.border_min_x,r_.border_max_x,r_.border_min_y,r_.border_max_y=CAJA[0],CAJA[1],1-CAJA[3],1-CAJA[2] # otra parte del cuadro: a la izquierda también caen pencas
 SAL=os.environ.get('SAL','out/jima');os.makedirs(SAL,exist_ok=True);d0,d1=(int(_A[3]),int(_A[4])) if len(_A)>4 else (0,N);pa=int(_A[5]) if len(_A)>5 else 1
 for fr in range(d0,min(d1,N),pa):
     p=f'{SAL}/{fr:03d}.png'

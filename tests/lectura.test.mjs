@@ -149,6 +149,27 @@ test('«no, regrésame la caja» recuerda la que todavía lleva', () =>
     ),
     '1 plata + caja oro',
   ));
+const RECAPACITA = [
+  [['2 cajas personalizadas con oro: Mario y Paty', 'es Patty con doble t'], 'pers oro «Mario» + pers oro «Patty»'],
+  [
+    ['una caja con plata que diga Bienvenida Renata', 'corrección: Bienvenida Renatta con doble t'],
+    'pers plata «Bienvenida Renatta»',
+  ],
+  [['3 oro', 'ya se rajó uno jaja, 2'], '2 oro'],
+  [['2 oro', 'ya no quiero gracias', 'oigan disculpen sí me las llevo'], '2 oro'],
+  [
+    ['una caja con oro rosa y otra con plata', 'quita la de plata', 'ya lo platiqué con mi marido y sí van las dos'],
+    'caja rosa + caja plata',
+  ],
+  [['4 cajas de regalo', 'yo plata, Dani oro, y las otras dos rosa'], 'caja plata + caja oro + caja rosa + caja rosa'],
+  [['2 cajas de regalo con plata', 'híjole cancélalas, se pospone la fiesta'], ''],
+];
+for (const [platica, queda] of RECAPACITA)
+  test(`cambia de opinión: ${platica.join('  →  ')}`, () => {
+    const a = nueva(platica);
+    if (/^Sí, (?:así es|cancélalo)$/.test((a.r.q || [])[0] || '')) a.responder(a.r.q[0]);
+    assert.equal(lleva(a), queda);
+  });
 test('faltó decir de cuál: pregunta y no lo pierde', () => {
   const a = nueva(['quiero dos botellas y una caja']);
   assert.equal(lleva(a), 'caja');

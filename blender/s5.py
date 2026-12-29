@@ -1,5 +1,5 @@
 from natura import *
-import sys
+import sys,os
 V=sys.argv[1]=='v';q=float(sys.argv[2]);spp=int(sys.argv[3]);FU=float(sys.argv[5]) if len(sys.argv)>5 else 1.;W,H=(900,1600) if V else (1728,1080)
 s=reset(int(W*q),int(H*q),spp,exp=.4,bou=12);r=np.random.default_rng(9)
 # cobre martillado con pátina
@@ -23,7 +23,7 @@ tubo([(OX,.35,1.69),(OX+.02,.35,1.84),(OX+.15,.35,1.945),(OX+.36,.348,1.95),(OX+
 # serpentín
 P=[(BX-.17,.42,1.16)];vu=5.25
 for i in range(int(vu*10)+1):a=2.6-2*np.pi*i/10;P.append((BX+.265*np.cos(a),BY+.02+.215*np.sin(a)+.02,1.08-.80*i/(vu*10)))
-P+=[(BX+.30,BY-.02,.265),(BX+.44,BY-.05,.255),(BX+.56,BY-.06,.24),(BX+.60,BY-.06,.215)];tubo(P,.0265,cu2,'serpentin',14)
+P+=[(BX+.30,BY-.02,.265),(BX+.44,BY-.05,.255),(BX+.56,BY-.06,.24),(BX+.60,BY-.06,.215)];tubo(P,.0285,cu2,'serpentin',20)
 # tina con agua, en corte
 def tina(x0,y0,R0,R1,HT,ND,mats,z0=0,lleno=False):
     RR=lambda z:np.interp(z,[0,HT],[R0,R1])
@@ -47,10 +47,43 @@ for z in (.14,.86):
     for i in range(n-1):F+=[(n+i,n+i+1,3*n+i+1,3*n+i),(2*n+i,2*n+i+1,3*n+i+1,3*n+i)]
     malla('aro',V_,F,mh)
 # agua
-NA=1.0;x=np.linspace(-1,1,2);ag=vidrio('agua','#f0fcfd',1.33,0,.97,abso='#9ccaf4',den=.075);
-t_=ag.node_tree;k_=M.__new__(M);k_.m=ag;k_.t=t_;on=k_.bump(k_.ma('ADD',k_.ruido(k_.co(esc=(1,1,.5)),5.5,3,.5),k_.ma('MULTIPLY',k_.ruido(k_.co(esc=(1,1,.7)),17,3,.5),.35)),.55,.05)
+def esfera_(c,r_,mat):
+    v=[];n=8
+    for j in range(1,n):
+        for k in range(n*2):v.append((c[0]+r_*np.sin(np.pi*j/n)*np.cos(np.pi*k/n),c[1]+r_*np.sin(np.pi*j/n)*np.sin(np.pi*k/n),c[2]+r_*np.cos(np.pi*j/n)))
+    return malla('burbuja',v,[(j*2*n+k,j*2*n+(k+1)%(2*n),(j+1)*2*n+(k+1)%(2*n),(j+1)*2*n+k) for j in range(n-2) for k in range(2*n)],mat)
+NA=1.0;ag=vidrio('agua','#f6fdfd',1.33,0,.97,abso=os.environ.get('AB','#8ed3ea'),den=float(os.environ.get('DE','.25')))
+# la cara del corte va lisa (si ondula, muerde el serpentín); solo se mueve la superficie de arriba
+t_=ag.node_tree;k_=M.__new__(M);k_.m=ag;k_.t=t_;gz_=k_.sep(k_.n('ShaderNodeNewGeometry').outputs[1])[2]
+on=k_.bump(k_.ma('MULTIPLY',k_.rango(gz_,.6,.9),k_.ma('ADD',k_.ruido(k_.co(esc=(1,1,1)),9,3,.5),k_.ma('MULTIPLY',k_.ruido(k_.co(),26,3,.5),.4))),.5,.03)
 for n_ in t_.nodes:
     if 'Normal' in n_.inputs and n_.type in ('BSDF_GLASS','BSDF_PRINCIPLED','BSDF_REFRACTION','BSDF_GLOSSY'):t_.links.new(on,n_.inputs['Normal'])
+# lo que se ve detrás del agua: honda y fría abajo, clara arriba, con las líneas de luz que hace la superficie
+def fondo_agua():
+    m=M('fondo_agua');wp=m.n('ShaderNodeNewGeometry').outputs[0];z=m.sep(wp)[2];col=m.rampa(m.rango(z,.10,1.10),(0,'#1f2d2b'),(.45,'#3e5450'),(.8,'#6f8b84'),(1,'#a3bab0'))
+    w=m.n('ShaderNodeVectorMath',{0:wp,1:m.n('ShaderNodeTexNoise',{'Scale':3.1,'Detail':3}).outputs[1]},operation='ADD').outputs[0]
+    v1=m.n('ShaderNodeTexVoronoi',{'Vector':w,'Scale':6.5},feature='DISTANCE_TO_EDGE').outputs[0];v2=m.n('ShaderNodeTexVoronoi',{'Vector':w,'Scale':11},feature='DISTANCE_TO_EDGE').outputs[0]
+    li=m.ma('ADD',m.rango(v1,.0,.10,1,0),m.ma('MULTIPLY',m.rango(v2,.0,.07,1,0),.5));li=m.ma('MULTIPLY',m.ma('MULTIPLY',li,li),m.rango(z,.05,1.05,.01,.16))
+    p_=m.sep(wp);an=m.ma('ARCTAN2',m.ma('SUBTRACT',p_[1],BY-.12),m.ma('SUBTRACT',p_[0],BX));ta=m.ma('FRACT',m.ma('MULTIPLY',an,20/np.pi));ju=m.ma('MULTIPLY',m.rango(ta,.03,.10),m.rango(ta,.97,.90));tono=m.ruido(m.n('ShaderNodeCombineXYZ',{0:m.ma('FLOOR',m.ma('MULTIPLY',an,20/np.pi)),1:0,2:0}).outputs[0],3.7,1,.5);col=m.mix(1,col,m.rampa(m.ma('MULTIPLY',ju,m.rango(tono,.3,.7,.72,1.)),(0,.22),(1,1.)),'MULTIPLY');col=m.mix(1,col,m.rampa(m.ruido(m.co('Object',esc=(9,9,.9)),6,5,.6),(.3,.68),(.7,1.12)),'MULTIPLY')
+    return m.fin(m.mat(Base_Color=m.mix(m.ma('MINIMUM',li,1),col,'#dfeee6'),Roughness=.8,Specular_IOR_Level=.1,Emission_Color=m.mix(m.ma('MINIMUM',li,1),col,'#dfeee6'),Emission_Strength=.07))
+_a=np.linspace(0,np.pi,60);_z=np.linspace(.05,NA-.004,20)
+if os.environ.get('FA','0')=='1':malla('fondo_agua',[(BX+(RR(z)-.012)*np.cos(t),BY-.12+(RR(z)-.012)*np.sin(t),.10+z) for z in _z for t in _a],[(j*60+i,j*60+i+1,(j+1)*60+i+1,(j+1)*60+i) for j in range(19) for i in range(59)],fondo_agua(),False)
+# el agua se ve porque vela lo de atrás, le baila luz encima y tiene orilla: velo frío que crece hacia el fondo, líneas de luz y menisco
+def velo_agua():
+    m=M('velo_agua');wp=m.n('ShaderNodeNewGeometry').outputs[0];p=m.sep(wp);z=p[2]
+    w=m.n('ShaderNodeVectorMath',{0:wp,1:m.n('ShaderNodeVectorMath',{0:m.n('ShaderNodeTexNoise',{'Vector':wp,'Scale':4.5,'Detail':2}).outputs[1],3:.16},operation='SCALE').outputs[0]},operation='ADD').outputs[0]
+    e=m.n('ShaderNodeVectorMath',{0:w,1:(1,1,.55)},operation='MULTIPLY').outputs[0]
+    v1=m.n('ShaderNodeTexVoronoi',{'Vector':e,'Scale':7},feature='SMOOTH_F1').outputs[0];v2=m.n('ShaderNodeTexVoronoi',{'Vector':e,'Scale':12},feature='SMOOTH_F1').outputs[0]
+    li=m.ma('ADD',m.rango(v1,.34,.62),m.ma('MULTIPLY',m.rango(v2,.36,.60),.5));li=m.ma('MULTIPLY',li,m.rango(z,.25,1.08,.05,1))
+    haz=m.n('ShaderNodeEmission',{'Color':m.rampa(m.rango(z,.12,1.10),(0,'#0f3a44'),(.55,'#2c6a72'),(1,'#7fb9b6')),'Strength':float(os.environ.get('VE','.55'))}).outputs[0]
+    luz_=m.n('ShaderNodeEmission',{'Color':'#d9f4ec','Strength':1.0}).outputs[0];tr=m.n('ShaderNodeBsdfTransparent').outputs[0]
+    a_=m.mezs(m.rango(z,.10,1.10,float(os.environ.get('VF','.50')),.34),tr,haz);return m.fin(m.mezs(m.ma('MULTIPLY',li,float(os.environ.get('LI','.20'))),a_,luz_))
+malla('velo_agua',[(BX+(RR(z)-.03)*np.cos(t),BY-.12+(RR(z)-.03)*np.sin(t),.10+z) for z in np.linspace(.05,NA-.004,20) for t in np.linspace(.02,np.pi-.02,60)],[(j*60+i,j*60+i+1,(j+1)*60+i+1,(j+1)*60+i) for j in range(19) for i in range(59)],velo_agua(),False)
+mb=M('menisco');mb=mb.fin(mb.mat(Base_Color='#d8f2ee',Roughness=.08,Emission_Color='#cfeee8',Emission_Strength=.55));mbu=M('burbuja');mbu=mbu.fin(mbu.mat(Base_Color='#cfe9e6',Roughness=.1,Emission_Color='#bfe3de',Emission_Strength=.28))
+rm=RR(NA)-.003;tubo([(BX-rm,BY-.122,.10+NA),(BX-.3*rm,BY-.122,.0985+NA),(BX+.35*rm,BY-.122,.1005+NA),(BX+rm,BY-.122,.10+NA)],.0042,mb,'menisco',8)
+rb=np.random.default_rng(5)
+for i in range(26):
+    a_=rb.uniform(0,2*np.pi);h_=rb.uniform(.10,.98)**.8;q_=esfera_((BX+.265*np.cos(a_)+rb.normal(0,.02),BY-.08+.10*rb.random(),.12+h_*(NA-.06)),rb.uniform(.0016,.0042),mbu)
 pts=[];aa=np.linspace(0,np.pi,60);V_=[];zz=np.linspace(.046,NA,24)
 for z in zz:V_+= [(BX+(RR(z)-.002)*np.cos(t),BY-.12+(RR(z)-.002)*np.sin(t),.10+z) for t in aa]
 F=[(j*60+i,(j+1)*60+i,(j+1)*60+i+1,j*60+i+1) for j in range(23) for i in range(59)]+[(j*60,(j)*60+59,(j+1)*60+59,(j+1)*60) for j in range(23)]+[tuple(range(60)),tuple(range(23*60+59,23*60-1,-1))];malla('agua',V_,F,ag,False)
@@ -141,4 +174,6 @@ if V:c=camara((.12,-6.0,1.35),(.08,.1,1.0),54,4,(0,0,1));c.data.lens=53;c.data.s
 else:c=camara((.12,-5.4,1.30),(.08,.1,.98),43,4,(0,0,1));c.data.shift_y=.045
 _c=[(OX,.35,1.74),(OX+.02,.35,1.84),(OX+.15,.35,1.945),(OX+.36,.348,1.95),(OX+.62,.342,1.84),(OX+.86,.335,1.62),(BX-.235,.33,1.40),(BX-.20,.36,1.24)];ET.update(cuello=_c,serp=P,fuego=(OX-.05,-.1,.26),vapor=(OX+.36,.348,1.99),agua=(BX+.36,.0,.86),mezcal=(JX,jy-.12,.0),gota=[(BX+.60,BY-.06,.205),(JX+.01,jy,.12)],boca=[(OX-.24,-.1,-.075),(OX+.24,-.1,.40)])
 encuadra([(OX-.76,-.3,-.1),(OX,.35,1.98),(JX+.17,jy,-.05),(BX+.52,.1,1.2)],V,rx=(.13,.89) if V else None)
+if os.environ.get('CAJA'):
+    x0,x1,y0,y1=(float(q) for q in os.environ['CAJA'].split(','));r_=s.render;r_.use_border=True;r_.use_crop_to_border=True;r_.border_min_x,r_.border_max_x,r_.border_min_y,r_.border_max_y=x0,x1,1-y1,1-y0
 render(sys.argv[4] if len(sys.argv)>4 else f'out/s5_{sys.argv[1]}.png')

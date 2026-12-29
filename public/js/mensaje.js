@@ -5,12 +5,8 @@ const grabados = () => [
   ...new Set(Pedido.cajas.filter((c) => c.tipo == 'pers' && c.texto.trim()).map((c) => c.texto.trim())),
 ];
 /* el cliente ya marcó que así va escrito; si después cambia una letra, deja de valer */
-/* con algo grabado, o con más de una cosa en el pedido, se lee completo antes de mandarlo; si cambia, se vuelve a revisar */
-const porRevisar = () => {
-  const { botellas, cajas } = Pedido.foto(),
-    cosas = METAL.filter((k) => botellas[k]).length + cajas.length;
-  return grabados().length || cosas > 1 ? describe(cosasDe({ botellas, cajas })) : '';
-};
+/* se lee completo antes de mandarlo, aunque sea una sola botella; si cambia, se vuelve a revisar */
+const porRevisar = () => (Pedido.piezas() ? describe(cosasDe(Pedido.foto())) : '');
 const revisado = () => !!datos.revisado && datos.revisado == porRevisar();
 const renglonesPedido = () =>
   Pedido.resumen().map((r) => `• ${r.n} × ${r.nombre}${r.detalle ? `, ${r.detalle}` : ''}: ${$(r.importe)}`);
@@ -38,7 +34,9 @@ function textoPedido() {
     '',
     `Nombre: ${datos.nombre || '(lo confirmo aquí)'}`,
     `Ciudad: ${datos.ciudad || datos.exterior || '(la confirmo aquí)'}`,
+    ...(datos.destinos && / y /.test(datos.ciudad || '') ? [`Reparto: ${datos.destinos}`] : []),
     `Dirección: ${datos.direccion || '(la confirmo aquí)'}`,
+    ...(datos.tel ? [`Teléfono: ${datos.tel}`] : []),
     ...(datos.grabado && Pedido.cuenta('pers') ? [`Indicación del grabado: ${datos.grabado}`] : []),
     ...(datos.fecha ? [`Lo necesito para: ${datos.fecha}`] : []),
     ...(datos.indica ? [`Para la entrega: ${datos.indica}`] : []),

@@ -26,6 +26,10 @@ const SIN_PANTALLA = [
   'clara',
   'senala',
   'lector',
+  'cambia',
+  'encamina',
+  'recapacita',
+  'entrega',
   'brava',
   'mensaje',
 ];

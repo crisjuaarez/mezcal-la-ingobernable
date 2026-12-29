@@ -10,6 +10,8 @@ const APARTE =
 const TOPE = 99; // piezas por renglón; arriba de eso se cotiza por WhatsApp
 
 /* ── el pedido ── */
+/* lo que cabe escribir; cuántas letras caben en la placa lo confirma la marca */
+const LETRAS = 140;
 const Pedido = (() => {
   let botellas, cajas, ultimo;
   const vacia = () => {
@@ -273,7 +275,7 @@ const Pedido = (() => {
         .map((c) => ({
           tipo: c.tipo,
           botella: METAL.includes(c.botella) ? c.botella : null,
-          texto: String(c.texto || '').slice(0, 60),
+          texto: String(c.texto || '').slice(0, LETRAS),
           ...(c.para ? { para: String(c.para).slice(0, 40) } : {}),
         }));
       ultimo = f.ultimo || null;

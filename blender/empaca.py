@@ -15,12 +15,6 @@ def postigo(i,o):
     r=f*(1-d[...,None]*np.array([.44,.13,.0],np.float32)) # el blanco pasa a luz de tarde
     g=sum(cv2.resize(cv2.GaussianBlur(cv2.resize(k,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),s*W/2300),(W,H))*a for s,a in ((5,.7),(18,1.1),(60,1.3)))
     r=255-(255-r)*(1-np.clip(g,0,1)[...,None]*np.array([.08,.30,.68],np.float32));return np.clip(r,0,255).astype(np.uint8)
-VENTANA={'h':[(.5278,.5474),(.6571,.5474),(.6488,.7479),(.5348,.7479)],'v':[(.5631,.6198),(.7953,.6198),(.7828,.7500),(.5723,.7500)]} # el corte de la tina en cada toma de s5.py
-def agua(i,o):
-    # el agua fría: el render la da verdosa por la madera de atrás; se aclara y se enfría, sin tocar el serpentín
-    H,W=i.shape[:2];h=cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2HSV);H_=np.where(h[...,0]>300,h[...,0]-360,h[...,0]);m=np.zeros((H,W),np.uint8);cv2.fillConvexPoly(m,np.array([(round(x*W),round(y*H)) for x,y in VENTANA[o]],np.int32),1)
-    cobre=cv2.dilate(cv2.morphologyEx(((H_<34)&(h[...,1]>.40)).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),np.ones((3,3),np.uint8));k=cv2.GaussianBlur((m*(1-cobre)).astype(np.float32),(0,0),W/2300*1.3)[...,None]
-    l=cv2.GaussianBlur(h[...,2],(0,0),W/2300*10);v=np.clip((h[...,2]*.70+l*.30)*1.30+.02,0,1);n=cv2.cvtColor(np.dstack([np.full_like(v,190),np.clip(.36-.24*v,.06,1),v]).astype(np.float32),cv2.COLOR_HSV2BGR)*255;return np.clip(i*(1-k*.80)+n*k*.80,0,255).astype(np.uint8)
 def fuente(e,o):
     for p in (f'out/F{e}_{o}.png',f'out/s{e}_{o}.png'):
         if os.path.exists(p):return p
@@ -29,13 +23,12 @@ for e in range(1,7):
         p=fuente(e,o);W,H=(900,1600) if o=='v' else (1728,1080);i=cv2.imread(p)
         if i.shape[1]<W:i=cv2.resize(i,(W,H),interpolation=cv2.INTER_CUBIC) # las tomas grandes se quedan a su tamaño: así se ven nítidas en pantallas densas
         if e==3:i=postigo(i,o)
-        if e==5:i=agua(i,o)
         n=f'e{e}-{o}';web(i,n+'.webp',86 if e in (1,6) else 78);t=cv2.GaussianBlur(cv2.resize(i,(W//60,H//60),interpolation=cv2.INTER_AREA),(0,0),.7);Image.fromarray(t[...,::-1]).save('/tmp/l.webp','WEBP',quality=40,method=6);LQ[n]=base64.b64encode(open('/tmp/l.webp','rb').read()).decode()
         z=cv2.resize(cv2.imread(f'out/Z{e}_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA)
         if e==1:z=cv2.GaussianBlur(cv2.dilate(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(23,23))),(0,0),5) # el mango de la coa es delgado: se mueve entero, sin doblarse
         web(z,n+'-z.webp',70);AN[n]=json.load(open(f'out/Z{e}_{o}.json'))
         b=f'out/G{e}_{o}.png'
-        if os.path.exists(b):g=cv2.imread(b);g=agua(g,o) if e==5 else g;web(cv2.resize(g,(W//2,H//2),interpolation=cv2.INTER_AREA),n+'-b.webp',74)
+        if os.path.exists(b):g=cv2.imread(b);web(cv2.resize(g,(W//2,H//2),interpolation=cv2.INTER_AREA),n+'-b.webp',74)
 for o in 'vh': # la tahona sin piedra, para que el video la haga girar encima
     if os.path.exists(f'out/F3p_{o}.png'):
         i=postigo(cv2.imread(f'out/F3p_{o}.png'),o);H,W=i.shape[:2];web(i,f'e3-{o}-b.webp',78);web(cv2.resize(cv2.imread(f'out/Z3p_{o}.png'),(W//4,H//4),interpolation=cv2.INTER_AREA),f'e3-{o}-bz.webp',70)

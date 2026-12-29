@@ -17,9 +17,9 @@ const LQ = {
     'e4-h':
       'UklGRnwAAABXRUJQVlA4IHAAAABwBACdASocABIAPu1kpU4ppaMiMBgMATAdiUAToAHpFvCEr+XxEUqu52ZeQAD7It3pJlBj3eRpmseNHWPTlmcETcdW0vtAnI+4Ia5G0QTH5cd+WkSEOJOFXrmoItA7DxlnuRbZmdLD+8Ep61J4OAAA',
     'e5-v':
-      'UklGRmYAAABXRUJQVlA4IFoAAACQAwCdASoPABoAPu1kqk4ppaQiMAgBMB2JZACdMoAC8qvn5OAAAP7r/w+NlcBRjavVuYVYgVB00oTkwDrUy6qA+alfcrpWx7JnP5UzD0xQm+JVNbAs71AAAAA=',
+      'UklGRmYAAABXRUJQVlA4IFoAAACwAwCdASoPABoAPu1kqk4ppaQiMAgBMB2JZACdMoAC8qx/hWKgAAD+6/8PjZXAUY2r1bmFWIFQdNKE5MA61MuqgPkf7C1XqrNHWK/RzD0xQm+JVNbAs71AAAA=',
     'e5-h':
-      'UklGRngAAABXRUJQVlA4IGwAAACwBACdASocABIAPu1mq0+ppaOiMBgIATAdiUAXYAG7ARaCGUe/AmkdN+kQ5T2AAP7p1u62n+NcwRVpJJGnItpm+1gXdJbI92Z1ugVrH8f40KwQehw70djL+yc9AiZCOWt0UhJQ5jYRWAAAAAA=',
+      'UklGRngAAABXRUJQVlA4IGwAAADQBACdASocABIAPu1oq0+ppiOiMBgIATAdiUAXYAG7ARaZAzZSQT3wkgLgyoM2gAD+6dbutp/jXMEVaSSRpnJ0fyb5vyCVwPbRT+zENT+q1oo+3Z+7Im6bMt78fT3s/gLxx+gteiziq4AAAAA=',
     'e6-v':
       'UklGRmQAAABXRUJQVlA4IFgAAACwAwCdASoPABoAPu1oqk6ppiQiMAgBMB2JZACdMoADTcFJUKFugAD+7n76/xRmHICs7JXFqdC/hTeTqz6KXAC+h1oj9zB1SB7L7KywoBe1dqqYFraRIAAA',
     'e6-h':
@@ -194,7 +194,7 @@ const LQ = {
         [1.4639, -0.3177],
       ],
       corazon: [0.4679, 0.6708],
-      zona: [-0.0337, 0.1132, 1.3215, 0.7804],
+      zona: [-0.3265, 0.1131, 1.6126, 0.7807],
     },
     'e1-h': {
       pencas: [0.4982, 0.5306],
@@ -364,7 +364,7 @@ const LQ = {
         [0.8042, -0.4814],
       ],
       corazon: [0.4123, 0.6251],
-      zona: [0.2149, 0.001, 0.52, 0.8736],
+      zona: [0.0997, 0.001, 0.6345, 0.8736],
     },
     'e2-v': {
       tierra: [0.2461, 0.5339],

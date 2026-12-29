@@ -23,6 +23,8 @@ let datos = {
   fecha: '',
   grabado: '',
   indica: '',
+  tel: '',
+  destinos: '',
   exterior: '',
   revisado: '',
   mayor: false,
@@ -190,7 +192,7 @@ const TEMAS = [
   ['acompana', /acompan|marid|con que (se )?(toma|come|va|combina|sirve)|botanear|que (botana|comida) (va|queda)/],
   [
     'incluye_botella',
-    /^sin (?:la )?botellas?$|caja.*(incluy\w*|incluid\w*|trae|viene con|lleva|sin|cuantas).*botella|(solo|solamente|nada mas) la caja|caja (sola|vacia)|botella.*(incluid\w*|aparte|viene en).*caja|cuantas botellas.*caja/,
+    /^(?!.*\b(?:2|dos|tres|varias|mas de una) botellas?)(?:.*(?:botella|mezcal)\b.*\bincluid|.*\bincluid\w*.*botella)|^sin (?:la )?botellas?$|caja.*(incluy\w*|incluid\w*|trae|viene con|lleva|sin|cuantas)(?!.*\b(?:2|dos|tres|varias) botellas).*botella|(solo|solamente|nada mas) la caja|caja (sola|vacia)|botella.*(incluid\w*|aparte|viene en).*caja|cuantas botellas.*caja/,
   ],
   [
     'letras',
@@ -226,7 +228,7 @@ const TEMAS = [
   ],
   [
     'dos_en_caja',
-    /(misma|una sola|cada) caja.*\b(2|dos|tres|varias)\b|\b(2|dos|tres|varias) botellas.*(misma|una( sola)?) caja|caja.*(con|de|para|trae|traer) (2|dos|tres|varias) botellas|(oro|plata|rosa) y (una |la |\d+ (de )?)?(oro|plata|rosa).*(misma|una sola) caja|\bcaben?\b.*\b(2|dos|tres|varias)\b(?! (?:renglon|linea|palabra|nombre|frase|letra|inicial))/,
+    /(misma|una sola|cada) caja.*\b(2|dos|tres|varias)\b|\b(2|dos|tres|varias) botellas.*(misma|una( sola)?) caja|caja.*(con|de|para|trae|traer|lleva|llevar|llevan|meter\w*|poner\w*|pueden ir|puede ir|incluye|incluir) (2|dos|tres|varias) botellas|(oro|plata|rosa) y (una |la |\d+ (de )?)?(oro|plata|rosa).*(misma|una sola) caja|\bcaben?\b.*\b(2|dos|tres|varias)\b(?! (?:renglon|linea|palabra|nombre|frase|letra|inicial))/,
   ],
   ['caja_o_botella', /(caja|botella).* o (la |el |una? )?(botella|caja)|conviene.*(caja|botella)/],
   [
@@ -247,7 +249,7 @@ const TEMAS = [
   ],
   [
     'caro',
-    /\ben \w.*\b(?:cuestan?|valen?|venden|sale)\b.*\b(?:menos|mas barat)|\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|\b(?:vi|he visto|venden|encontre|hay) (?:un[ao]s|otr[ao]s)\b.*mas barat|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|\bes (muy )?(buen|bueno|rico) ?(mezcal|de verdad)?$|(?<!me |ya me )\bconvenc\w*|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
+    /\bmucho dinero\b|^(?:(?:ay|uy|no|pues|ah|,) ?)*(?:es|se me hace|esta) (?:un poco )?mucho(?: dinero)?$|\bdineral\b|\bse me hace (?:mucho|caro)|\ben \w.*\b(?:cuestan?|valen?|venden|sale)\b.*\b(?:menos|mas barat)|\bcar[oa]s?\b(?! (con|y|para|en) )|carisim|por que (cuesta|vale) tanto|\b(?:vi|he visto|venden|encontre|hay) (?:un[ao]s|otr[ao]s)\b.*mas barat|tan (car|alto)|mas barat|vale la pena|mas car[oa]s? que|por que (comprar|elegir|deberia)|que tiene de especial|que l[oa]s? hace (especial|diferente)|\bes (muy )?(buen|bueno|rico) ?(mezcal|de verdad)?$|(?<!me |ya me )\bconvenc\w*|otro mezcal|otra marca|competencia|(oxxo|super|walmart|soriana|chedraui|costco|bodega|tienda)\b.*\b(hay|esta|estan|cuesta|vale|venden|lo dan)\b.*\b(de|a|en|por|menos|\$)\b/,
   ],
   [
     'mayoreo',

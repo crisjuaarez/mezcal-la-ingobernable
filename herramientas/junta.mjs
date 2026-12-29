@@ -20,9 +20,14 @@ cpSync(DE, A, { recursive: true, filter: (ruta) => !/\/(?:js|css)(?:\/|$)/.test(
 let html = lee('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>\s*/g)],
   hoja = /<link rel="stylesheet" href="([^"]+)">/.exec(html);
-if (!scripts.length || !hoja) throw new Error('index.html ya no tiene los scripts o la hoja de estilos donde se esperaban');
+if (!scripts.length || !hoja)
+  throw new Error('index.html ya no tiene los scripts o la hoja de estilos donde se esperaban');
 
-const js = await transform(scripts.map(([, ruta]) => lee(ruta)).join('\n;'), { loader: 'js', minify: true, target: 'es2020' }),
+const js = await transform(scripts.map(([, ruta]) => lee(ruta)).join('\n;'), {
+    loader: 'js',
+    minify: true,
+    target: 'es2020',
+  }),
   /* las rutas url(../img/…) siguen sirviendo: la hoja queda en la misma carpeta */
   css = await transform(lee(hoja[1]), { loader: 'css', minify: true });
 
@@ -31,4 +36,6 @@ scripts.forEach(([etiqueta], i) => {
 });
 html = html.replace(hoja[0], `<link rel="stylesheet" href="${guarda('css', 'css', css.code)}">`);
 writeFileSync(new URL('index.html', A), html);
-console.log(`dist/: ${scripts.length} scripts en uno, ${Math.round(js.code.length / 1024)} KB; estilos ${Math.round(css.code.length / 1024)} KB`);
+console.log(
+  `dist/: ${scripts.length} scripts en uno, ${Math.round(js.code.length / 1024)} KB; estilos ${Math.round(css.code.length / 1024)} KB`,
+);

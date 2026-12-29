@@ -42,6 +42,9 @@ Netlify corre `npm run build` y publica `dist/` en cada push a `main` (ver `netl
 | `public/js/clara.js` | Gramática corta y estricta: ¿la frase se lee de una sola manera? Si no, `brava.js` lee el pedido de vuelta y espera un «sí» |
 | `public/js/senala.js` | «a la del abuelo ponle Oro», «ponle nombre a una»: cambios que señalan una sola caja de varias |
 | `public/js/lector.js` | Segunda lectura, independiente de todo lo anterior: parte la frase en fichas, arma las cosas que nombra y dice cómo quedaría el pedido |
+| `public/js/entrega.js` | Lo primero que se lee: aparta a dónde va, quién recibe, teléfono y fecha, para que «calle Allende 45» no sean 45 botellas. Con varios destinos guarda lo que dijo con sus palabras |
+| `public/js/cambia.js` | Cambios sobre lo que ya lleva: «quita a Mary y pon a Mimi», «las 6 en caja», «¿y sin las platas?», «no, agrega una Rosa» |
+| `public/js/encamina.js`, `recapacita.js` | Lo que se dice de mil maneras y es una sola cosa, y arrepentirse: deletrear, «siempre sí», «ya nada más 2» |
 | `public/js/brava.js` | Entrada (`responder`), orden en que se atiende una frase (`TURNO`) y qué se hace cuando las dos lecturas no coinciden (`compara`) |
 | `public/js/mensaje.js` | El mensaje de WhatsApp y la revisión del grabado (`textoPedido`) |
 | `public/js/interfaz.js` | Plática, tarjetas, edición del pedido, teclado móvil y restauración al recargar |
@@ -60,6 +63,8 @@ Netlify corre `npm run build` y publica `dist/` en cada push a `main` (ver `netl
 | `tests/senala.test.mjs` | Pedidos con varias cajas: cambiar una sin tocar las demás, aceptar una cotización con un cambio, cerrar el pedido |
 | `tests/lectura.test.mjs` | Leer de vuelta: qué se anota directo, qué se pregunta, y qué pasa si el cliente dice que sí, que no, corrige, pregunta otra cosa o sigue como si nada |
 | `tests/compras.test.mjs`, `compras.json` | 1,910 pláticas de compra en diez bancos, escritas por alguien que no vio el código, con lo que debe quedar en cada turno. Mide cuántas salen exactas y cuántas anotan otra cosa sin preguntar |
+| `tests/cambios.test.mjs`, `cambios.txt` | Cambios de opinión escritos por quien no vio el código: el pedido final, y que un «no» o un «ah, ok» nunca aplique lo propuesto |
+| `tests/entrega.test.mjs`, `entrega.json` | Domicilios, ciudades, quién recibe, teléfonos y fechas; que nada se pierda en el mensaje de WhatsApp |
 | `tests/pagina.mjs` | Con Playwright: portada, pasos, etiquetas, pausa, pedido, recarga, cierre por WhatsApp, muchas cajas, deshacer y venta sin la escena |
 | `herramientas/junta.mjs` | El build: `public/` → `dist/` |
 | `blender/` | Fuentes 3D de todas las imágenes ([cómo se hacen](blender/LEEME.md)) |
@@ -76,7 +81,8 @@ paqueteria: 'texto real'    // «Paquetería: texto real»
 ### Cómo entiende un pedido
 
 ```
-frase → partes.js (separa mensajes largos) → llano.js y corrige.js (la dejan directa) → texto.js y grabado.js → interprete.js, que intenta primero marco.js → sentido.js (¿habla de pedir?)
+frase → entrega.js (aparta a dónde va y para cuándo) → cambia.js (¿es un cambio que se puede señalar sin duda?)
+      → partes.js (separa mensajes largos) → llano.js y corrige.js (la dejan directa) → texto.js y grabado.js → interprete.js, que intenta primero marco.js → sentido.js (¿habla de pedir?)
       → brava.js recorre TURNO y contesta el primero que sepa:
         cajas.js, directos.js y cambios.js (corrigen) · hilo.js (sigue lo anterior) · Pedido.aplica() (agrega) · temas.js y charla.js (responde)
       → cuidado.js compara el pedido de antes con el de después; si algo no cuadra, lo regresa y pregunta
@@ -90,9 +96,9 @@ Cinco reglas mandan sobre todo lo demás:
 
 1. Platicar o preguntar nunca cambia el pedido. `sentido.js` no lista lo que no es un pedido, sino las pocas palabras que sí caben en uno: si sobra una, se pregunta.
 2. Un cambio solo se aplica si se entiende completo; si no, el pedido se queda igual y se pregunta.
-3. Dos lecturas que no se conocen tienen que coincidir. Si no, se lee de vuelta o se dan a escoger las dos, como hace quien vende por teléfono. Dar la ciudad acepta un primer pedido sencillo; un cambio espera siempre el «sí».
+3. Dos lecturas que no se conocen tienen que coincidir. Si no, se lee de vuelta o se dan a escoger las dos, como hace quien vende por teléfono. Solo un «sí» claro acepta un cambio: ni un «ok, ya vi», ni la ciudad, ni un «no» seguido de otra cosa.
 4. Todo cambio se puede deshacer, también los que se hacen con botones.
-5. Antes de WhatsApp se revisa el pedido completo: piezas, botellas y cada letra de lo que se graba. Si algo cambia, se vuelve a revisar.
+5. Antes de WhatsApp hacen falta la ciudad, lo que se graba en cada caja personalizada y que el cliente marque que revisó su pedido completo. Si algo cambia, se vuelve a revisar.
 
 ### Qué tan bien entiende
 

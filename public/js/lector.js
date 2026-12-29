@@ -484,7 +484,12 @@ const Lector = (() => {
           break;
         case 'num': {
           if (q.k == 'quien' && !conocido(q.v)) break; // «somos cuatro compadres»
-          if (q.k == 'otro' || t.n > 60 || (p.k == 'det' && /^(?:el|del)$/.test(p.t))) break; // «71 años», «750 ml», «el 15»
+          if (
+            (q.k == 'otro' && !(p.k == 'pide' && /^(?:antes|nada)$/.test(q.t))) ||
+            t.n > 60 ||
+            (p.k == 'det' && /^(?:el|del)$/.test(p.t))
+          )
+            break; // «71 años», «750 ml», «el 15»
           if (q.t == 'en total' && c.length && modo != 'fija') break;
           const sustantivo =
             ['caja', 'botella', 'ed', 'llevanombre', 'sinnombre', 'suelta'].includes(q.k) ||
@@ -763,7 +768,12 @@ const Lector = (() => {
           if (a && a.verbo && !a.det && p.k == 'liga' && /^al?$|^para$/.test(p.t))
             Object.assign(a, { det: true, fase: 'id' });
           if (a && a.base.quien && ['quien', 'Nombre'].includes(p.k)) a.base.quien += ` ${v}`;
-          else if (a && a.n && a.cerrada && ['num', 'otra', 'pide'].includes(q.k))
+          else if (
+            a &&
+            a.n &&
+            ((a.cerrada && ['num', 'otra', 'pide'].includes(q.k)) ||
+              (!/^(?:de|del|para|a)$/.test(p.t) && (q.k == 'pide' || (q.k == 'Nombre' && q2.k == 'pide'))))
+          )
             nueva({ det: true, gente: true, base: { quien: v } }); // «…, y mi prima otra»
           else if (a && a.n && !a.base.quien) a.base.quien = v;
           else if (a && a.det && con == 'para' && !a.cerrada && !vacio(a.base) && !conocido(v))
@@ -1603,7 +1613,7 @@ const Lector = (() => {
       if (r.malo || !r.items.length) return false;
       /* «y otra con Oro»: otra caja, si lo último fue una caja */
       if (
-        np.otra &&
+        (np.otra || np.numero) &&
         np.con == 'con' &&
         !b.botella &&
         !b.suelta &&
@@ -1958,12 +1968,57 @@ const Lector = (() => {
     if (l.length != tapa.length) return tapa == orig ? l : orig;
     return [...Array(orig.length).keys()].map((i) => (tapa[i] == '\u00a4' ? orig[i] : l[i])).join('');
   }
+  /* lleva 4 cajas sin botella → «yo Plata, Dani Oro, y las otras dos Rosa»: cada pedazo una botella, y la cuenta da exacta */
+  function reparte(orig, S) {
+    const faltan = S.filter((q) => q.tipo != 'suelta' && !q.botella);
+    if (faltan.length < 2 || /[?¿]/.test(orig) || orig.length > 140) return null;
+    const partes = orig.split(/\s*[,;.\n]\s*(?:y\s+)?|\s+y\s+/u).filter((x) => /\p{L}/u.test(x)),
+      van = [];
+    for (const x of partes) {
+      const f = fichas_(x),
+        eds = f.filter((t) => t.k == 'ed'),
+        num = f.find((t) => t.k == 'num');
+      if (
+        eds.length != 1 ||
+        f.some((t) => ['quita', 'quitala', 'cambia', 'mas', 'dice', 'suelta', 'botella', 'todas'].includes(t.k))
+      )
+        return null;
+      for (let i = 0; i < (num ? num.n : 1); i++)
+        van.push({ ed: eds[0].v, de: f.find((t) => t.k == 'Nombre' || t.k == 'quien') });
+      if (van.length > faltan.length) return null;
+    }
+    if (van.length != faltan.length || partes.length < 2) return null;
+    const it = S.map((q) => ({ ...q })),
+      libres = it.filter((q) => q.tipo != 'suelta' && !q.botella);
+    /* primero las que dijo de quién son */
+    const suya = (v) => v.de && libres.find((q) => !q.botella && esDe(q, v.de.v || (v.de.nombres || [])[0] || v.de.t));
+    const quedan = van.filter((v) => {
+      const q = suya(v);
+      if (q) q.botella = v.ed;
+      return !q;
+    });
+    quedan.forEach((v) => (libres.find((q) => !q.botella).botella = v.ed));
+    return it;
+  }
   function lee(orig, S, ctx = {}) {
     actual = S;
     platicadas = (ctx.platica && ctx.platica.dos) || [];
     orig = sinLugar(orig);
     const l = fichas_(orig),
       { c, raras, pide } = cosas(l);
+    const justo = S.length > 1 && reparte(orig, S);
+    if (justo)
+      return {
+        items: justo,
+        malo: false,
+        hizo: 1,
+        raras: 0,
+        pide: true,
+        cotiza: false,
+        seguro: true,
+        cosas: [{ det: true, base: {}, val: { ed: true } }],
+        largo: l.length,
+      };
     if (!c.length) return null;
     const x = { historia: [], pide, ...ctx },
       r = S.length ? ajusta(S, c, x) : construye(c, x);

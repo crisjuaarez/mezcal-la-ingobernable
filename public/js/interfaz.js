@@ -393,7 +393,7 @@ if (typeof Juego == 'undefined')
             t = n > 1 ? `${n} × ${p.n}` : todos.length > 1 ? `${p.n} ${i + 1}` : p.n;
           return `<section class="cajita" data-tipo="${tipo}"><div class="cab"><b>${t}</b><span>${px(p, n)}</span><button type="button" class="quitar" data-quita="${tipo}:${ix}" aria-label="Quitar ${t}">Quitar</button></div>${tipo == 'caja' ? `<img class="suya" data-suya="${ix}" alt="" width="1080" height="810" decoding="async" draggable="false">` : ''}${chipsBotella(ix, n > 1 ? `Botella para las ${n}` : 'Botella')}${
             tipo == 'pers'
-              ? `<label for="fTxt${i}">${n > 1 ? `Nombre o letras en las ${n}` : 'Nombre o letras'}<input id="fTxt${i}" data-texto="${ix}" maxlength="40" autocomplete="off" placeholder="Ej.: Ana" aria-describedby="nTxt${i}"></label><p class="nota" id="nTxt${i}"></p>`
+              ? `<label for="fTxt${i}">${n > 1 ? `Nombre o letras en las ${n}` : 'Nombre o letras'}<input id="fTxt${i}" data-texto="${ix}" maxlength="${LETRAS}" autocomplete="off" placeholder="Ej.: Ana" aria-describedby="nTxt${i}"></label><p class="nota" id="nTxt${i}"></p>`
               : ''
           }${n > 1 ? `<button type="button" class="chip" data-aparta="${tipo}:${g[n - 1]}">${tipo == 'pers' ? 'Apartar una con otro nombre' : 'Apartar una con otra botella'}</button>` : ''}</section>`;
         })
@@ -760,16 +760,28 @@ if (typeof Juego == 'undefined')
     } else if ('wa' in b.dataset) {
       const f = Pedido.sinBotella().length,
         p = tarjeta.querySelector('.err');
-      const g = porRevisar() && !revisado();
-      if (f || g || !datos.mayor) {
+      const g = porRevisar() && !revisado(),
+        /* sin qué grabar no hay caja personalizada, y sin ciudad no hay envío */
+        muda = Pedido.cajas.filter((c) => c.tipo == 'pers' && !(c.texto || '').trim()).length,
+        sinCiudad = !(datos.ciudad || datos.exterior || '').trim();
+      if (f || muda || sinCiudad || g || !datos.mayor) {
         e.preventDefault();
         p.textContent = f
           ? `Elige la botella de ${f > 1 ? 'tus cajas' : 'tu caja'} para continuar.`
-          : g
-            ? `Revisa ${grabados().length ? 'cómo se graba el nombre' : 'que tu pedido esté bien'} y márcalo para continuar.`
-            : 'Marca que eres mayor de 18 para continuar.';
+          : muda
+            ? `Escribe qué ${muda > 1 ? 'dicen tus cajas personalizadas' : 'dice tu caja personalizada'} para continuar.`
+            : sinCiudad
+              ? 'Escribe a qué ciudad va para continuar.'
+              : g
+                ? `Revisa ${grabados().length ? 'cómo se graba el nombre' : 'que tu pedido esté bien'} y márcalo para continuar.`
+                : 'Marca que eres mayor de 18 para continuar.';
         p.hidden = false;
-        const x = tarjeta.querySelector(f ? '.pend button' : g ? '#fGrab' : '#fEdad');
+        const x = f
+          ? tarjeta.querySelector('.pend button')
+          : muda
+            ? [...tarjeta.querySelectorAll('[data-texto]')].find((i) => !i.value.trim()) ||
+              tarjeta.querySelector('[data-texto]')
+            : tarjeta.querySelector(sinCiudad ? '#fCiu' : g ? '#fGrab' : '#fEdad');
         x.scrollIntoView({ block: 'center', behavior: quieto.matches ? 'auto' : 'smooth' });
         x.focus({ preventScroll: true });
         return;

@@ -15,6 +15,7 @@ BLEND=botella.blend python3 s6.py h 1 36 x   # guarda la escena editable en luga
 | `s1.py` … `s6.py` | Las seis tomas: maguey, horno, molienda, fermentación, destilación y botella. `v` = 900×1600 y `h` = 1728×1080 a escala 1; se publican a 1.33 |
 | `s3loop.py`, `s3via.py`, `giro.py` | Vuelta completa de la tahona, ruta de su etiqueta y video con máscara de movimiento |
 | `une_coa.py` | La hoja de la coa se renderiza aparte, a más muestras y sin barrido (`SOLO=1 SAL=out/jima2 python3 s1jima.py .9 8`), y aquí se pega en cada cuadro: así se ve de metal al pausar |
+| `une_izq.py` | A la izquierda también caen pencas: esa franja se renderiza aparte (`CAJA=.10,.235,.46,.875 SAL=out/jizq python3 s1jima.py .9 8 20 161`) y aquí se une a cada cuadro, para que no se vea dónde empieza el video |
 | `s1jima.py`, `s4.py video`, `s6llena.py`, `cuadros.py` | La jima, la fermentación y el llenado a 24 por segundo, y su video con máscara: solo se pega lo que se mueve, el resto es la toma fija. En el llenado se renderiza uno de cada cuatro cuadros mientras sube el mezcal y `entrecuadros.py` completa los demás; donde el embudo sale y el corcho entra, todos son render. La jima y la fermentación usan un mismo video en vertical y horizontal |
 | `prod.py` | Botella por edición, hojuelas de cerca, llavero, caballitos y botana |
 | `cajas.py`, `abierta.py` | Caja con moño, caja con placa, caja abierta por edición |

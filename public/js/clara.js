@@ -21,7 +21,7 @@ const K_POS = new RegExp(
 );
 const K_NO_NOMBRE =
   /(?<!\p{L})(?:mejor|porfa\p{L}*|favor|gracias|bien|parece|nada|entonces|tambi[eé]n|est[aá]\p{L}*|con|para|una?|cajas?|botellas?|oro|plata|que|no|s[ií]|ya|pero|por|las?|los?|el|les?|me|te|se|cada|otr[ao]s?|igual|ambas|las\s+dos|quiero|env[ií]o|acento|letras?|nombre)(?!\p{L})/iu;
-const kEd = (x) => (/ros/i.test(x) ? 'rosa' : /oro|dor/i.test(x) ? 'oro' : 'plata');
+const kEd = (x) => (/(?:^|[^o])ros/i.test(x) ? 'rosa' : /oro|dor/i.test(x) ? 'oro' : 'plata');
 const kN = (x) => (/^otr/i.test(x) ? 1 : mNum(limpia(x)));
 /* lo que va grabado: entre comillas, o nombres con mayúscula */
 function kTexto(x) {
@@ -519,6 +519,13 @@ function seLeeClaro(orig, foto) {
   const ya = kFirma(kPiezas(Pedido.foto())),
     frase = kFrase(orig, foto);
   if (!frase || /(?<!\p{L})(?:no\s+es\s+cierto|al\s+contrario|perd[oó]n|me\s+equivoqu[eé]|digo)(?!\p{L})/iu.test(orig))
+    return false;
+  /* «2 con Oro y 1 con Plata», y lo que lleva son cajas: ¿cajas o botellas? */
+  if (
+    foto.cajas.length &&
+    new RegExp(`(?:^|[,y]\\s*)(?:${K_NUM})\\s+con\\s+(?:la\\s+)?(?:${K_ED})`, 'iu').test(frase) &&
+    !/caja|botella/iu.test(frase)
+  )
     return false;
   const mas = kPedido(frase);
   if (mas && kFirma([...kPiezas(foto), ...mas]) == ya) return true;

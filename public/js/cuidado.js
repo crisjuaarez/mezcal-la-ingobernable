@@ -308,7 +308,10 @@ function corrigioOSumo(foto, p) {
 
 /* no se anota hasta que diga que sí */
 const enTotal = () =>
-  datos.exterior ? `Sin contar el envío, ${$(Pedido.subtotal())}.` : `Con envío, ${$(Pedido.total())}.`;
+  (datos.exterior
+    ? `Sin contar el envío, ${$(Pedido.subtotal())}.`
+    : `Con envío${datos.ciudad ? ` a ${esc(datos.ciudad)}` : ''}, ${$(Pedido.total())}.`) +
+  (datos.fecha ? ` Para: ${esc(datos.fecha)}.` : '');
 function pideUnSi(foto) {
   const queda = Pedido.foto(),
     van = cosasDe(queda),
@@ -522,7 +525,7 @@ function quedariaAsi(foto) {
     },
   };
   return {
-    t: [`Tu pedido quedaría así: <b>${esc(van)}</b>. ${cuesta} ¿Lo dejo así?`],
+    t: [`Tu pedido quedaría así: <b>${esc(van)}</b>. ${cuesta} ¿Hago el cambio?`],
     q: ['Sí, así es', 'No, te lo digo de otra forma'],
   };
 }

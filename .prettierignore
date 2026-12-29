@@ -4,3 +4,4 @@ tests/platicas.json
 tests/compras.json
 blender/
 *.md
+tests/entrega.json
