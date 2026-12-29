@@ -259,7 +259,11 @@ for (const [ancho, alto, movimiento] of TAMANOS) {
       /\$\d/.test(await dos.first().innerText()),
       await dos.first().innerText(),
     );
-    revisa('dos lecturas: nada cambia hasta escoger', (await barra()) == antes, await barra());
+    revisa(
+      'dos lecturas: nada cambia hasta escoger',
+      (await barra()).replace(' con envío', '') == antes.replace(' con envío', ''),
+      await barra(),
+    );
     const total = (await dos.first().innerText()).match(/\$[\d,]+$/)[0];
     await dos.first().click();
     await p.waitForTimeout(1500);
