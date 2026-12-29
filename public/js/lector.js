@@ -47,6 +47,7 @@ const Lector = (() => {
     ['coma', '[,:()/+-]'],
     ['nada', `(?:ya )?(?:dijo|decidio|escogio|prefirio|quiso|eligio) (?:que )?(?:mi|la|el|su) (?:${GENTE})`],
     ['unayuna', '(?:una|1) y (?:una|1)(?! (?:de|con|en|oro|plata|rosa|cajas?|botellas?|personal\\w*)(?= |$))'],
+    ['encaja', '(?:una caja|cajas?|su caja) (?:con|para|a|por) cada (?:una|botella)(?: de ellas)?'],
     [
       'cadauna',
       '(?:una|dos|tres|cuatro|cinco|\\d{1,2}) (?:botella )?(?:de cada(?: (?:una|edicion|tipo|color|sabor|mezcal|botella))?|con cada (?:una|edicion|tipo|color|sabor|mezcal|botella))',
@@ -283,6 +284,11 @@ const Lector = (() => {
           nombra = l.some((x) => x.k == 'llevanombre' || (x.k == 'dice' && !x.textos));
         if (
           (hubo && ['orden', 'otra', 'num'].includes(u.k)) ||
+          (u.k == 'otra' &&
+            v.k == 'det' &&
+            !conocido(t0(f)) &&
+            actual.some((x) => x.texto) &&
+            actual.filter((x) => x.tipo != 'suelta' && !x.texto).length == 1) ||
           (u.k == 'pon' &&
             /^pon/.test(u.t) &&
             (!conocido(t0(f)) || l.some((x) => ['quien', 'Nombre'].includes(x.k)))) ||
@@ -530,6 +536,10 @@ const Lector = (() => {
           if (eds.length == 2) eds.forEach((k) => nueva({ n: 1, numero: true, modo: 'fija', base: { ed: k } }));
           break;
         }
+        case 'encaja': // «mejor una caja con cada una»
+          if (actual.some((x) => x.tipo == 'suelta'))
+            nueva({ det: true, todas: true, plural: true, base: { botella: true }, val: { caja: true } });
+          break;
         case 'cadauna':
           if (p.k == 'no') break;
           METAL.forEach((k) => nueva({ n: t.n, numero: true, cada: true, base: { ed: k } }));
@@ -913,7 +923,7 @@ const Lector = (() => {
             c.length = 0;
             a = null;
           }
-          if (a && a.n && vacio(a.base) && /^(?:que )?sean?$/.test(t.t) && actual.length > a.n)
+          if (a && a.n && vacio(a.base) && /^(?:(?:que )?sean?|mejor)$/.test(t.t) && actual.length > a.n)
             Object.assign(a, { det: true, parte: a.n, n: 0, plural: true, fase: 'val' });
           else if (a && a.det && a.base.ed && vacio(a.val) && ['fin', 'coma'].includes(q.k)) a.modo = 'fija';
           else if (a && a.det) a.fase = 'val';
@@ -1819,6 +1829,25 @@ const Lector = (() => {
             .forEach((q, k) =>
               ponle(q, { ed, quien: b.quien }, b.textos.length == n && n > 1 ? b.textos[k] : une(b.textos)),
             );
+          hizo++;
+          continue;
+        }
+        /* lleva 2 de regalo iguales → «una que diga Papá»: es una de ésas */
+        const lisas = cajas().filter((q) => !q.texto);
+        if (
+          b.textos &&
+          b.textos.length == n &&
+          lisas.length > n &&
+          igualitos(lisas) &&
+          !sustantivo &&
+          !np.otra &&
+          !np.mas &&
+          np.modo != 'suma'
+        ) {
+          lisas.slice(0, n).forEach((q, k) => {
+            ponle(q, { ed, quien: b.quien }, b.textos[k]);
+            ultima = q;
+          });
           hizo++;
           continue;
         }

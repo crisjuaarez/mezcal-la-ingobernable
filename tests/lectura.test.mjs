@@ -100,6 +100,55 @@ test('si pregunta otra cosa, se le contesta y lo leído sigue pendiente', () => 
 });
 test('«Deshacer» regresa lo que se aceptó', () =>
   assert.equal(lleva(nueva([ENREDADA, CAMBIO, 'sí', 'Deshacer'])), '2 oro'));
+const DOS = ['2 oro', 'mejor una caja con cada una'];
+test('dos lecturas distintas: se dan a escoger, con su total, y no se anota ninguna', () => {
+  const a = nueva(DOS);
+  assert.equal(a.r.dos.length, 2);
+  assert.equal(lleva(a), '2 oro');
+  for (const q of a.r.q.slice(0, 2)) assert.match(q, /\$[\d,]+$/);
+});
+test('escoge con el botón, con «la primera» o con «la segunda»', () => {
+  assert.equal(lleva(nueva([...DOS, nueva(DOS).r.q[0]])), 'caja oro + caja oro');
+  assert.equal(lleva(nueva([...DOS, 'la primera'])), 'caja oro + caja oro');
+  assert.equal(lleva(nueva([...DOS, 'la segunda'])), 'caja plata + caja oro + caja rosa');
+});
+test('«sí» no dice cuál: se vuelve a preguntar', () => {
+  const a = nueva([...DOS, 'sí']);
+  assert.equal(lleva(a), '2 oro');
+  assert.equal(a.r.dos.length, 2);
+});
+test('si pregunta otra cosa o da su ciudad, se le atiende y las dos siguen ahí', () => {
+  const a = nueva([...DOS, '¿cuánto tarda?', 'a Mérida']);
+  assert.equal(a.datos().ciudad, 'Mérida');
+  assert.equal(a.r.dos.length, 2);
+  a.responder('la primera');
+  assert.equal(lleva(a), 'caja oro + caja oro');
+});
+test('si sigue pidiendo sin escoger, lo nuevo va sobre las dos', () => {
+  const a = nueva([...DOS, 'y agrega una plata']);
+  assert.equal(lleva(a), '2 oro');
+  a.responder('la primera');
+  assert.equal(lleva(a), '1 plata + caja oro + caja oro');
+});
+for (const no of ['Ninguna, te lo digo de otra forma', 'no', 'así como estaban'])
+  test(`dos lecturas: «${no}» lo deja igual`, () => assert.equal(lleva(nueva([...DOS, no])), '2 oro'));
+test('2 cajas iguales: «una que diga Papá» y «la otra Mamá» son esas dos', () =>
+  assert.equal(
+    lleva(nueva(['2 cajas de regalo con oro', 'una que diga Papá', 'y la otra Mamá', 'sí'])),
+    'pers oro «Papá» + pers oro «Mamá»',
+  ));
+test('«no, regrésame la caja» recuerda la que todavía lleva', () =>
+  assert.equal(
+    lleva(
+      nueva([
+        'una de plata y una caja de regalo con oro',
+        'quítele lo de la caja y déjeme dos de plata',
+        'No, regréseme la caja, y una de plata nomás, como le dije primero.',
+        'la primera',
+      ]),
+    ),
+    '1 plata + caja oro',
+  ));
 test('faltó decir de cuál: pregunta y no lo pierde', () => {
   const a = nueva(['quiero dos botellas y una caja']);
   assert.equal(lleva(a), 'caja');

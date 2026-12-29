@@ -479,6 +479,17 @@ function compara(orig, era, foto, antes, r, otra) {
       hilo = {};
       return tarjetaPedido([`Agregué ${describe(cosasDe(Pedido.foto()))}.`], leido, [], true);
     }
+    /* «y la otra, Mamá» habla de una que ya lleva: la lectura que agrega otra no es */
+    if (
+      !otra.raras &&
+      /(?<!\p{L})l[ao]s?\s+otr[ao]s?(?!\p{L})/iu.test(orig) &&
+      otra.items.length == era.piezas &&
+      (propuso || Pedido.foto()).piezas > era.piezas
+    ) {
+      Pedido.restaura(foto);
+      ponCosas(otra.items);
+      return { ...r, ...proponerlo(foto), c: [], d: [] };
+    }
     /* lo mismo, pero una sí sabe qué botella lleva cada caja: se lee en voz alta la completa */
     const completa = masCompleta(kPiezas(propuso || Pedido.foto()), otra.items);
     if (completa) {
@@ -600,14 +611,53 @@ function eligeLectura(orig) {
             : -1,
     foto = Pedido.foto();
   if (n < 0) {
+    const ninguna =
+      /^ninguna|^no$|^(?:no )?(?:mejor )?(?:asi )?(?:dejal[ao]s? |quedate )?(?:asi )?(?:como|igual que) (?:estaban?|iban?|antes)$|^(?:no )?dejal[ao]s? (?:asi|igual)$/.test(
+        s,
+      );
+    /* no escogió y siguió pidiendo: lo nuevo se lee sobre cada una de las dos */
+    if (!ninguna && !/[?¿]/.test(orig)) {
+      const sigue = [];
+      for (const x of l) {
+        const o = otraLectura(orig, x.queda);
+        if (!o || o.raras > 2 || !o.items.length || kFirma(o.items) == kFirma(kPiezas(x.queda))) continue;
+        Pedido.restaura(x.queda);
+        ponCosas(o.items);
+        const queda = Pedido.foto();
+        if (!sigue.some((y) => mismoPedido(y, queda))) sigue.push(queda);
+      }
+      Pedido.restaura(foto);
+      if (sigue.length == 2) return ofreceDos(foto, sigue, { t: [] });
+      if (sigue.length == 1) {
+        hilo = {};
+        Pedido.restaura(sigue[0]);
+        return { ...proponerlo(foto), c: [], d: [] };
+      }
+    }
     hilo = {};
-    if (/^ninguna|^no$/.test(s))
+    if (ninguna)
       return {
         t: ['Va, no anoté nada. Dímelo por partes, por ejemplo «2 Oro» y luego «una caja con Plata que diga Ana».'],
         c: foto.piezas ? ['pedido'] : [],
         q: [],
       };
-    return null;
+    /* «sí», «va»: ¿cuál de las dos? */
+    const otraVez = (r) => {
+      hilo = { lecturas: l };
+      return {
+        ...r,
+        q: [...l.map((x) => mayuscula(x.van)), 'Ninguna, te lo digo de otra forma'],
+        dos: l.map((x) => x.queda),
+      };
+    };
+    if (
+      /^(?:(?:si+|va|ok|sale|claro|dale|correcto|exacto|asi es|esa?|ese|perfecto|listo|por favor|gracias) ?)+$/.test(s)
+    )
+      return otraVez({ t: ['¿Cuál de las dos? Toca la que es.'], c: [], d: [] });
+    /* preguntó o dijo otra cosa: se le atiende y la duda sigue ahí */
+    const r = conLectura(orig, foto);
+    if (!mismoPedido(Pedido.foto(), foto) || hilo.queda || hilo.lecturas || hilo.accion) return r;
+    return otraVez({ ...r, d: [...(r.d || []), 'Y de tu pedido, ¿cuál de las dos es?'] });
   }
   Pedido.restaura(l[n].queda);
   hilo = {};
@@ -760,7 +810,10 @@ function conPropuesta(orig) {
   /* lo que diga ahora habla del pedido que se le acaba de leer */
   const sabia = JSON.stringify(datos);
   Pedido.restaura(queda);
+  const habia = pasado;
+  pasado = [...pasado, cosasDeFoto(foto)]; // «no, regrésame la caja»: la que todavía lleva
   const r = conLectura(sigue, foto);
+  pasado = habia;
   if (hilo.queda || hilo.lecturas) {
     hilo.sencillo = false;
     return r;
